@@ -1,0 +1,32 @@
+{
+  "name": "Đóng Dấu Bản Quyền - Giới Trẻ Giáo Xứ Thượng Thụy",
+  "short_name": "GX Thượng Thụy",
+  "description": "Công cụ tự động gắn logo bản quyền Truyền Thông Giới Trẻ Giáo Xứ Thượng Thụy hàng loạt chất lượng gốc / 4K.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FAF5EC",
+  "theme_color": "#5E3214",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

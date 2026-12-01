@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#5E3214" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="GX Thượng Thụy" />
+  <title>Đóng Dấu Bản Quyền Ảnh - Giới Trẻ Giáo Xứ Thượng Thụy</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./assets/icon-192.png" />
+  <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img src="./assets/icon-192.png" alt="Logo Giáo Xứ Thượng Thụy" class="brand-emblem" />
+        <div class="brand-text">
+          <h1>Truyền Thông Giới Trẻ Thượng Thụy</h1>
+          <p>Gắn logo bản quyền hàng loạt • Chuẩn gốc / Full HD / 4K</p>
+        </div>
+      </div>
+      <button id="btnInstallPwa" class="btn-install" type="button">📲 Cài App<span class="hide-mobile"> lên màn hình</span></button>
+    </div>
+  </header>
+
+  <!-- Cảnh báo thông minh khi mở trên điện thoại qua HTTP thường hoặc Chrome iOS -->
+  <div id="iosHttpsAlert" class="ios-https-alert" hidden>
+    <div class="ios-https-box">
+      <div id="iosHttpsAlertText" style="flex: 1 1 240px;"></div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <a id="btnOpenInSafari" class="btn btn-green" style="padding: 8px 13px; font-size: 0.82rem;" hidden>🧭 Mở bằng Safari</a>
+        <a id="btnSwitchHttps" class="btn btn-primary" style="padding: 8px 13px; font-size: 0.82rem;" hidden>🔒 Mở cổng HTTPS</a>
+      </div>
+    </div>
+  </div>
+
+  <main class="container">
+    <!-- Cột trái: Thiết lập chế độ & chất lượng -->
+    <aside class="card">
+      <h2 class="card-title">1. Logo & Chế độ căn chỉnh</h2>
+
+      <div class="logo-preview-box">
+        <img id="currentLogoPreview" src="./assets/logo-trimmed.png" alt="Logo Giới Trẻ Giáo Xứ Thượng Thụy" />
+        <div class="logo-actions">
+          <span id="logoStatusLabel" style="color: var(--text-muted);">Logo chuẩn Giáo xứ</span>
+          <div>
+            <button id="btnChangeLogo" class="link-btn" type="button">Đổi logo khác</button>
+            <button id="btnResetLogo" class="link-btn" type="button" hidden>Khôi phục gốc</button>
+            <input id="inputCustomLogo" type="file" accept="image/png,image/webp,image/svg+xml" hidden />
+          </div>
+        </div>
+      </div>
+
+      <div class="mode-group" role="radiogroup" aria-label="Chế độ căn chỉnh">
+        <label class="mode-option active" data-mode-card="hybrid">
+          <input type="radio" name="alignMode" value="hybrid" checked />
+          <div>
+            <strong>Phối hợp Tiêu chuẩn + Thông minh <span class="badge-rec">Khuyên dùng</span></strong>
+            <span class="mode-desc">Giữ đồng bộ góc chuẩn như 9 ảnh mẫu, tự động né sang góc thoáng nếu đè trúng mặt người và tự cân bằng bóng đổ.</span>
+          </div>
+        </label>
+
+        <label class="mode-option" data-mode-card="standard">
+          <input type="radio" name="alignMode" value="standard" />
+          <div>
+            <strong>Mức Tiêu chuẩn (Đồng bộ 100%)</strong>
+            <span class="mode-desc">Cố định 1 góc duy nhất cho cả bộ ảnh, tự co giãn tỷ lệ ngang/dọc chuẩn xác theo mẫu.</span>
+          </div>
+        </label>
+
+        <label class="mode-option" data-mode-card="smart">
+          <input type="radio" name="alignMode" value="smart" />
+          <div>
+            <strong>Mức Thông minh Toàn diện (AI 4 góc)</strong>
+            <span class="mode-desc">Tự chấm điểm cả 4 góc trên từng bức ảnh để chọn vị trí ít chi tiết rối & không vướng người.</span>
+          </div>
+        </label>
+      </div>
+
+      <div class="field">
+        <label>Góc ưu tiên mặc định</label>
+        <div class="corner-pills" id="preferredCornerGroup">
+          <button type="button" class="corner-pill active" data-corner="top-left">↖ Trên - Trái (Mẫu)</button>
+          <button type="button" class="corner-pill" data-corner="top-right">↗ Trên - Phải</button>
+          <button type="button" class="corner-pill" data-corner="bottom-left">↙ Dưới - Trái</button>
+          <button type="button" class="corner-pill" data-corner="bottom-right">↘ Dưới - Phải</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="rangeScale">
+          <span>Kích thước logo</span>
+          <span id="labelScale">100% (Chuẩn mẫu)</span>
+        </label>
+        <input id="rangeScale" type="range" min="65" max="155" step="5" value="100" />
+      </div>
+
+      <div class="field">
+        <label for="rangeMargin">
+          <span>Khoảng cách cách mép ảnh</span>
+          <span id="labelMargin">100%</span>
+        </label>
+        <input id="rangeMargin" type="range" min="50" max="200" step="10" value="100" />
+      </div>
+
+      <div class="field">
+        <label for="selectResolution">Độ phân giải đầu ra</label>
+        <select id="selectResolution">
+          <option value="original" selected>Giữ nguyên độ nét gốc 100% (Full HD / 4K / Máy cơ)</option>
+          <option value="min-fhd">Đảm bảo tối thiểu Full HD (1920px+ không hạ ảnh lớn)</option>
+          <option value="4k">Chuẩn 4K Ultra HD (3840px cạnh dài)</option>
+          <option value="facebook">Chuẩn nét đăng Facebook (2048px - chống vỡ chữ)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="selectFormat">Định dạng xuất ảnh</label>
+        <select id="selectFormat">
+          <option value="jpeg-max" selected>JPG Siêu nét (98% - Tối ưu lưu Bộ sưu tập ĐT & PC)</option>
+          <option value="auto-high">Giữ theo định dạng gốc (JPG 98% / PNG gốc)</option>
+          <option value="png">PNG Không nén (Lossless 100% - Dung lượng lớn)</option>
+        </select>
+      </div>
+
+      <button id="btnReprocessAll" class="btn btn-outline btn-block" type="button" hidden>
+        🔄 Áp dụng lại cấu hình cho toàn bộ ảnh
+      </button>
+    </aside>
+
+    <!-- Cột phải: Tải ảnh hàng loạt, Tiến độ, Lưu Bộ sưu tập & Danh sách ảnh -->
+    <section>
+      <div class="card">
+        <div id="dropzone" class="dropzone">
+          <div class="dropzone-icon">🖼️</div>
+          <h2>Tải lên 1 hoặc 100+ ảnh sự kiện cùng lúc</h2>
+          <p>Xử lý trực tiếp trên máy của bạn • Không giảm độ nét • Không gửi ảnh lên mạng</p>
+          <div class="dropzone-btns">
+            <button id="btnPickPhotos" class="btn btn-primary" type="button">➕ Chọn nhiều ảnh (100+ ảnh)</button>
+            <button id="btnPickFolder" class="btn btn-outline" type="button">📂 Chọn cả thư mục (Máy tính)</button>
+          </div>
+          <input id="inputPhotos" type="file" accept="image/*" multiple hidden />
+          <input id="inputFolder" type="file" accept="image/*" webkitdirectory directory multiple hidden />
+        </div>
+
+        <!-- Thanh tiến trình xử lý hàng loạt -->
+        <div id="statusBar" class="status-bar" hidden>
+          <div class="progress-head">
+            <span id="statusText">Đang xử lý...</span>
+            <span id="statusCounter">0 / 0</span>
+          </div>
+          <div class="progress-track">
+            <div id="progressFill" class="progress-fill"></div>
+          </div>
+        </div>
+
+        <!-- Khung Lưu ảnh thông minh (tự nhận diện Điện thoại iOS/Android hay Máy tính) -->
+        <div id="savePanel" class="save-panel" hidden>
+          <h3 id="savePanelTitle">✅ Đã gắn bản quyền xong!</h3>
+          <p id="savePanelHint" class="save-hint"></p>
+
+          <div class="save-actions">
+            <!-- Nút chính cho Điện thoại iPhone (Safari) / Android: Lưu thẳng vào Bộ sưu tập Ảnh -->
+            <button id="btnSaveGalleryMobile" class="btn btn-green" type="button" hidden>
+              📲 Lưu thẳng vào Bộ sưu tập Ảnh
+            </button>
+
+            <!-- Nút mở nhanh sang Safari khi người dùng đang mở bằng Chrome trên iPhone -->
+            <a id="btnSaveOpenSafari" class="btn btn-green" hidden>
+              🧭 Mở bằng Safari để Lưu hàng loạt vào Ảnh
+            </a>
+
+            <!-- Chế độ xem ảnh nét gốc 100% để Nhấn giữ -> "Lưu vào Ảnh" ngay trên Chrome iPhone / HTTP -->
+            <button id="btnOpenDirectPressModal" class="btn btn-primary" type="button" hidden>
+              🖼️ Xem ảnh gốc & Nhấn giữ "Lưu vào Ảnh"
+            </button>
+
+            <!-- Nút lưu trực tiếp ra Thư mục máy tính (Chrome / Edge PC) -->
+            <button id="btnSaveDirectoryPc" class="btn btn-green" type="button" hidden>
+              📁 Lưu thẳng vào Thư mục trên máy
+            </button>
+
+            <!-- Nút tải trọn bộ 1 file ZIP không nén (Máy tính) -->
+            <button id="btnDownloadZip" class="btn btn-primary" type="button">
+              📦 Tải tất cả (.ZIP chất lượng gốc)
+            </button>
+
+            <!-- Nút tải lẻ từng ảnh (Android / PC) -->
+            <button id="btnDownloadSequential" class="btn btn-outline" type="button" hidden>
+              ⬇️ Tải trực tiếp từng ảnh về Thư viện
+            </button>
+
+            <button id="btnClearAll" class="btn btn-outline" type="button">
+              🗑️ Làm mẻ ảnh mới
+            </button>
+          </div>
+
+          <!-- Chia lô tự động 1 chạm khi lưu 100 ảnh trên iPhone/Android để không vượt trần bộ nhớ Share Sheet -->
+          <div id="mobileBatchContainer" class="mobile-batches" hidden></div>
+        </div>
+
+        <!-- Thanh lọc & Lưới xem trước các ảnh đã gắn logo -->
+        <div id="gallerySection" hidden>
+          <div class="gallery-toolbar">
+            <div class="filter-tabs">
+              <button type="button" class="tab-btn active" data-filter="all" id="tabAll">Tất cả (0)</button>
+              <button type="button" class="tab-btn" data-filter="moved" id="tabMoved">✨ Đã tự né chủ thể (0)</button>
+            </div>
+            <span style="font-size: 0.79rem; color: var(--text-muted);">
+              💡 Chạm vào ảnh bất kỳ để kéo chỉnh vị trí logo bằng tay
+            </span>
+          </div>
+
+          <div id="photoGrid" class="photo-grid"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Hộp thoại chỉnh tay vị trí / kích thước logo trên từng bức ảnh lẻ -->
+  <div id="editorModal" class="modal-backdrop" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-header">
+        <h3 id="modalTitle">Chỉnh vị trí logo</h3>
+        <button id="btnCloseModal" class="icon-btn" type="button">✕ Đóng</button>
+      </div>
+
+      <div class="modal-stage">
+        <div id="stageWrap" class="stage-canvas-wrap">
+          <img id="stagePhoto" class="stage-photo" alt="Ảnh gốc đang chỉnh" />
+          <img id="stageLogo" class="stage-logo-drag" alt="Kéo để di chuyển logo" />
+        </div>
+      </div>
+
+      <div class="modal-controls">
+        <div class="modal-row">
+          <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+            <button type="button" class="icon-btn modal-corner-btn" data-mcorner="top-left">↖ Trên-Trái</button>
+            <button type="button" class="icon-btn modal-corner-btn" data-mcorner="top-right">↗ Trên-Phải</button>
+            <button type="button" class="icon-btn modal-corner-btn" data-mcorner="bottom-left">↙ Dưới-Trái</button>
+            <button type="button" class="icon-btn modal-corner-btn" data-mcorner="bottom-right">↘ Dưới-Phải</button>
+            <button type="button" class="icon-btn" id="btnModalAutoReset">✨ Đặt lại Tự động</button>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; min-width: 210px;">
+            <span style="font-size: 0.8rem; font-weight: 600;">Cỡ riêng:</span>
+            <input id="modalScaleRange" type="range" min="60" max="170" step="5" value="100" style="flex: 1;" />
+            <span id="modalScaleLabel" style="font-size: 0.8rem; min-width: 38px;">100%</span>
+          </div>
+        </div>
+
+        <div class="modal-row">
+          <span style="font-size: 0.78rem; color: var(--text-muted);">
+            Kéo trực tiếp logo trên ảnh để đặt vào bất kỳ vị trí nào bạn muốn.
+          </span>
+          <div style="display: flex; gap: 8px;">
+            <button id="btnModalSaveSingle" class="btn btn-outline" type="button">📲 Lưu riêng ảnh này</button>
+            <button id="btnModalApply" class="btn btn-primary" type="button">✔ Lưu thay đổi vị trí</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hộp thoại Nhấn giữ lưu ảnh độ phân giải gốc 100% trực tiếp vào Bộ sưu tập Ảnh trên iPhone -->
+  <div id="directSaveModal" class="modal-backdrop" hidden>
+    <div class="modal-box" style="max-width: 620px;">
+      <div class="modal-header">
+        <h3 id="directSaveTitle">📲 Nhấn giữ ảnh để Lưu vào Bộ sưu tập</h3>
+        <button id="btnCloseDirectSave" class="icon-btn" type="button">✕ Đóng</button>
+      </div>
+      <div style="padding: 10px 14px; background: #eafaf1; border-bottom: 1px solid #b7e4c7; font-size: 0.83rem; color: #135333;">
+        👆 <strong>Chạm và giữ ngón tay 1 giây vào bức ảnh bên dưới</strong> → chọn <strong>"Lưu vào Ảnh" (Save in Photos)</strong>. Ảnh lưu ra đúng <strong>100% độ phân giải gốc</strong> và vào thẳng <strong>Ảnh (Bộ sưu tập)</strong>!
+      </div>
+      <div style="background: #181411; padding: 12px; text-align: center; max-height: 58vh; overflow: auto;">
+        <img id="directSaveImg" alt="Nhấn giữ để Lưu vào Ảnh" style="max-width: 100%; max-height: 52vh; height: auto; border-radius: 6px; -webkit-touch-callout: default !important; user-select: auto !important;" />
+      </div>
+      <div class="modal-controls">
+        <div class="modal-row" style="justify-content: space-between;">
+          <button id="btnDirectPrev" class="btn btn-outline" type="button" style="flex: 1;">⬅ Ảnh trước</button>
+          <span id="directSaveCounter" style="font-weight: 700; font-size: 0.86rem; padding: 0 8px;">1 / 1</span>
+          <button id="btnDirectNext" class="btn btn-primary" type="button" style="flex: 1;">Ảnh tiếp ➡</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hộp thoại hướng dẫn cài App ra màn hình chính (iOS / Android / PC) -->
+  <div id="installGuideModal" class="modal-backdrop" hidden>
+    <div class="modal-box" style="max-width: 460px;">
+      <div class="modal-header">
+        <h3>📲 Cài đặt App lên màn hình chính</h3>
+        <button id="btnCloseInstallModal" class="icon-btn" type="button">✕ Đóng</button>
+      </div>
+      <div style="padding: 18px; font-size: 0.9rem; line-height: 1.6;">
+        <p style="margin-top: 0;">Bạn có thể đưa công cụ này ra màn hình chính như một ứng dụng thật (chạy cả khi không có mạng):</p>
+        <ul style="padding-left: 20px; margin: 10px 0;">
+          <li><strong>Trên iPhone / iPad (Safari):</strong> Bấm nút <strong>Chia sẻ [↑]</strong> ở cạnh dưới trình duyệt → kéo xuống chọn <strong>"Thêm vào MH chính" (Add to Home Screen)</strong> → bấm <strong>Thêm</strong>.</li>
+          <li><strong>Trên Android (Chrome):</strong> Bấm dấu <strong>⋮ (3 chấm)</strong> góc trên phải → chọn <strong>"Cài đặt ứng dụng"</strong> hoặc <strong>"Thêm vào màn hình chính"</strong>.</li>
+          <li><strong>Trên Máy tính (Chrome / Edge):</strong> Bấm biểu tượng cài đặt <strong>[⊕]</strong> ở cuối thanh địa chỉ web.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
