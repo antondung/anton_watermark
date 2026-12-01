@@ -113,6 +113,7 @@ const el = {
   btnCloseDirectSave: document.getElementById('btnCloseDirectSave'),
   directSaveImg: document.getElementById('directSaveImg'),
   btnDirectPrev: document.getElementById('btnDirectPrev'),
+  btnDirectDelete: document.getElementById('btnDirectDelete'),
   btnDirectNext: document.getElementById('btnDirectNext'),
   directSaveCounter: document.getElementById('directSaveCounter'),
 
@@ -130,6 +131,7 @@ const el = {
   btnModalAutoReset: document.getElementById('btnModalAutoReset'),
   modalScaleRange: document.getElementById('modalScaleRange'),
   modalScaleLabel: document.getElementById('modalScaleLabel'),
+  btnModalDeleteSingle: document.getElementById('btnModalDeleteSingle'),
   btnModalSaveSingle: document.getElementById('btnModalSaveSingle'),
   btnModalApply: document.getElementById('btnModalApply'),
 
@@ -371,6 +373,11 @@ function bindEvents() {
     if (e.target === el.directSaveModal) closeDirectSaveModal();
   });
   el.btnDirectPrev.addEventListener('click', () => stepDirectSave(-1));
+  el.btnDirectDelete.addEventListener('click', async () => {
+    const doneList = state.items.filter((it) => it.status === 'done');
+    const current = doneList[directSaveIndex];
+    if (current) await removeSingleItem(current.id);
+  });
   el.btnDirectNext.addEventListener('click', () => stepDirectSave(1));
 
   // Modal chỉnh sửa tay
@@ -485,6 +492,7 @@ async function processQueue() {
       });
 
       if (gen !== state.processGeneration) break;
+      if (!state.items.includes(nextItem)) continue;
 
       if (nextItem.previewUrl) URL.revokeObjectURL(nextItem.previewUrl);
       nextItem.previewUrl = URL.createObjectURL(res.previewBlob);
@@ -877,6 +885,44 @@ async function clearAllItems() {
   updateCountsAndTabs();
 }
 
+async function removeSingleItem(itemId) {
+  const idx = state.items.findIndex((it) => it.id === itemId);
+  if (idx === -1) return;
+
+  const [removed] = state.items.splice(idx, 1);
+  if (removed.previewUrl) URL.revokeObjectURL(removed.previewUrl);
+  await blobVault.delete(removed.id);
+
+  document.getElementById(`card_${removed.id}`)?.remove();
+
+  if (state.editingItemId === removed.id) {
+    closeEditorModal();
+  }
+
+  if (!el.directSaveModal.hidden) {
+    const doneLeft = state.items.filter((it) => it.status === 'done');
+    if (doneLeft.length === 0) {
+      closeDirectSaveModal();
+    } else {
+      directSaveIndex = Math.min(directSaveIndex, doneLeft.length - 1);
+      await renderDirectSaveSlide();
+    }
+  }
+
+  updateCountsAndTabs();
+
+  if (state.items.length === 0) {
+    el.gallerySection.hidden = true;
+    el.savePanel.hidden = true;
+    el.statusBar.hidden = true;
+    el.btnReprocessAll.hidden = true;
+  } else if (!state.isProcessing) {
+    prepareSavePanel();
+  }
+
+  showToast(`Đã bỏ ảnh: ${removed.file.name}`);
+}
+
 // --- Hiển thị lưới ảnh & Bộ lọc ---
 function setFilter(filter) {
   state.activeFilter = filter;
@@ -914,12 +960,17 @@ function renderOrUpdateCard(item) {
   if (item.status === 'error') {
     card.innerHTML = `
       <div class="thumb-wrap" style="display:flex;align-items:center;justify-content:center;padding:12px;text-align:center;font-size:0.8rem;color:#9b2c2c;">
+        <button type="button" class="card-remove-btn" data-action="remove" title="Bỏ ảnh này" aria-label="Bỏ ảnh này">✕</button>
         ⚠️ ${escapeHtml(item.reason)}
       </div>
       <div class="card-body">
         <span class="card-name">${escapeHtml(item.file.name)}</span>
       </div>
     `;
+    card.querySelector('[data-action="remove"]').addEventListener('click', (e) => {
+      e.stopPropagation();
+      removeSingleItem(item.id);
+    });
     return;
   }
 
@@ -932,6 +983,7 @@ function renderOrUpdateCard(item) {
 
   card.innerHTML = `
     <div class="thumb-wrap" data-action="edit" title="${escapeHtml(item.reason)}">
+      <button type="button" class="card-remove-btn" data-action="remove" title="Bỏ ảnh này khỏi danh sách" aria-label="Bỏ ảnh này">✕</button>
       <img src="${item.previewUrl}" alt="${escapeHtml(item.outputName)}" loading="lazy" />
       <span class="card-res">${item.outW}×${item.outH}</span>
       <span class="${badgeClass}">${badgeText}</span>
@@ -944,6 +996,11 @@ function renderOrUpdateCard(item) {
       </div>
     </div>
   `;
+
+  card.querySelector('[data-action="remove"]').addEventListener('click', (e) => {
+    e.stopPropagation();
+    removeSingleItem(item.id);
+  });
 
   card.querySelectorAll('[data-action="edit"]').forEach((node) => {
     node.addEventListener('click', () => openEditorModal(item.id));
@@ -1112,6 +1169,11 @@ function bindModalEditorEvents() {
   };
   el.stageLogo.addEventListener('pointerup', endDrag);
   el.stageLogo.addEventListener('pointercancel', endDrag);
+
+  el.btnModalDeleteSingle.addEventListener('click', async () => {
+    if (!state.editingItemId) return;
+    await removeSingleItem(state.editingItemId);
+  });
 
   el.btnModalApply.addEventListener('click', async () => {
     const item = state.items.find((it) => it.id === state.editingItemId);

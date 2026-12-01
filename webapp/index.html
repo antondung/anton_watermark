@@ -255,7 +255,8 @@
           <span style="font-size: 0.78rem; color: var(--text-muted);">
             Kéo trực tiếp logo trên ảnh để đặt vào bất kỳ vị trí nào bạn muốn.
           </span>
-          <div style="display: flex; gap: 8px;">
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button id="btnModalDeleteSingle" class="btn btn-danger-outline" type="button">🗑️ Bỏ ảnh này</button>
             <button id="btnModalSaveSingle" class="btn btn-outline" type="button">📲 Lưu riêng ảnh này</button>
             <button id="btnModalApply" class="btn btn-primary" type="button">✔ Lưu thay đổi vị trí</button>
           </div>
@@ -279,9 +280,10 @@
       </div>
       <div class="modal-controls">
         <div class="modal-row" style="justify-content: space-between;">
-          <button id="btnDirectPrev" class="btn btn-outline" type="button" style="flex: 1;">⬅ Ảnh trước</button>
-          <span id="directSaveCounter" style="font-weight: 700; font-size: 0.86rem; padding: 0 8px;">1 / 1</span>
-          <button id="btnDirectNext" class="btn btn-primary" type="button" style="flex: 1;">Ảnh tiếp ➡</button>
+          <button id="btnDirectPrev" class="btn btn-outline" type="button" style="flex: 1;">⬅ Trước</button>
+          <span id="directSaveCounter" style="font-weight: 700; font-size: 0.86rem; padding: 0 6px;">1 / 1</span>
+          <button id="btnDirectDelete" class="btn btn-danger-outline" type="button">🗑️ Bỏ ảnh</button>
+          <button id="btnDirectNext" class="btn btn-primary" type="button" style="flex: 1;">Tiếp ➡</button>
         </div>
       </div>
     </div>

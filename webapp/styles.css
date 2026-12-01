@@ -641,13 +641,59 @@ input[type="range"] {
 
 .card-res {
   position: absolute;
-  top: 6px;
+  bottom: 6px;
   right: 6px;
   background: rgba(0, 0, 0, 0.62);
   color: #fff;
-  font-size: 0.67rem;
+  font-size: 0.66rem;
   padding: 2px 6px;
   border-radius: 5px;
+}
+
+@media (max-width: 440px) {
+  .card-res {
+    display: none;
+  }
+}
+
+.card-remove-btn {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: rgba(28, 16, 10, 0.72);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 3;
+  backdrop-filter: blur(4px);
+  transition: background 0.15s, transform 0.1s;
+}
+
+.card-remove-btn:hover,
+.card-remove-btn:active {
+  background: #c53030;
+  border-color: #fc8181;
+  transform: scale(1.06);
+}
+
+.btn-danger-outline {
+  background: #fff5f5;
+  color: #b91c1c;
+  border: 1.5px solid #fca5a5;
+}
+
+.btn-danger-outline:hover:not(:disabled) {
+  background: #fee2e2;
+  border-color: #ef4444;
 }
 
 .card-body {
