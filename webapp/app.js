@@ -7,12 +7,24 @@ import {
   buildStoreZipBlob
 } from './engine.js';
 
+import {
+  DEFAULT_EDIT_PARAMS,
+  BEAUTY_PRESETS,
+  LUT_CATEGORIES,
+  hasActivePhotoEdits,
+  loadLutCatalog,
+  getAllAvailableLuts,
+  parseCubeFileText,
+  gpuPhotoEditor
+} from './photo-editor.js';
+
 const DEFAULT_LOGO_PATH = './assets/logo-trimmed.png';
+const FAV_STORAGE_KEY = 'gxtt_favorite_luts_v1';
 
 // Nhận diện thiết bị & trình duyệt để tối ưu thao tác lưu thẳng vào Bộ sưu tập (Photos / Gallery)
 const ua = navigator.userAgent || '';
 const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const isCriOS = /CriOS/i.test(ua); // Google Chrome trên iPhone/iPad
+const isCriOS = /CriOS/i.test(ua);
 const isThirdPartyIOS = isIOS && (isCriOS || /FxiOS|EdgiOS|FBAN|FBAV|Zalo/i.test(ua));
 const isAndroid = /Android/i.test(ua);
 const isMobile = isIOS || isAndroid || (window.matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 1);
@@ -38,24 +50,51 @@ function safeCanShareFiles(files) {
   }
 }
 
+function loadSavedFavorites() {
+  try {
+    const raw = localStorage.getItem(FAV_STORAGE_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return new Set(Array.isArray(arr) ? arr : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function saveFavorites(favSet) {
+  try {
+    localStorage.setItem(FAV_STORAGE_KEY, JSON.stringify([...favSet]));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
 const state = {
   logoImg: null,
   logoUrl: DEFAULT_LOGO_PATH,
   isCustomLogo: false,
+  favoriteLuts: loadSavedFavorites(),
+  sideLutCategory: 'all',
+  sideLutQuery: '',
+  sideActiveTab: 'edit', // 'edit' | 'logo' (cho Mục 3)
+  modalLutCategory: 'all',
+  modalLutQuery: '',
+  modalActiveTab: 'edit', // 'edit' | 'logo'
   settings: {
+    workflowMode: 'logo',      // 'logo' (Mục 1) | 'edit' (Mục 2) | 'both' (Mục 3)
     mode: 'hybrid',            // 'hybrid' | 'standard' | 'smart'
     preferredCorner: 'top-left',
     scaleFactor: 1.0,
     marginFactor: 1.0,
     resolutionMode: 'original',
     formatMode: 'jpeg-max',
-    opacity: 1.0
+    opacity: 1.0,
+    editParams: { ...DEFAULT_EDIT_PARAMS }
   },
-  items: [],                   // Array<PhotoItem>
+  items: [],
   isProcessing: false,
   processGeneration: 0,
-  activeFilter: 'all',         // 'all' | 'moved'
-  mobileBatches: [],           // Array<{ index, start, end, files, saved }>
+  activeFilter: 'all',
+  mobileBatches: [],
   editingItemId: null,
   modalDraft: null,
   deferredInstallPrompt: null
@@ -65,7 +104,31 @@ let nextItemId = 1;
 
 // --- DOM Elements ---
 const el = {
+  brandHomeTrigger: document.getElementById('brandHomeTrigger'),
   btnInstallPwa: document.getElementById('btnInstallPwa'),
+  entryScreen: document.getElementById('entryScreen'),
+  workspaceView: document.getElementById('workspaceView'),
+  btnBackEntry: document.getElementById('btnBackEntry'),
+
+  bothModePanelTabs: document.getElementById('bothModePanelTabs'),
+  sideEditSection: document.getElementById('sideEditSection'),
+  sideLogoSection: document.getElementById('sideLogoSection'),
+
+  // Sidebar Edit controls
+  btnResetGlobalEdit: document.getElementById('btnResetGlobalEdit'),
+  esubLut: document.getElementById('esubLut'),
+  esubBeauty: document.getElementById('esubBeauty'),
+  esubColor: document.getElementById('esubColor'),
+  inputLutSearch: document.getElementById('inputLutSearch'),
+  btnImportCube: document.getElementById('btnImportCube'),
+  inputCubeFile: document.getElementById('inputCubeFile'),
+  sideLutCatBar: document.getElementById('sideLutCatBar'),
+  sideLutGrid: document.getElementById('sideLutGrid'),
+  rangeLutIntensity: document.getElementById('rangeLutIntensity'),
+  labelLutIntensity: document.getElementById('labelLutIntensity'),
+  sideBeautyPresets: document.getElementById('sideBeautyPresets'),
+
+  // Sidebar Logo & Output controls
   currentLogoPreview: document.getElementById('currentLogoPreview'),
   logoStatusLabel: document.getElementById('logoStatusLabel'),
   btnChangeLogo: document.getElementById('btnChangeLogo'),
@@ -80,7 +143,11 @@ const el = {
   selectFormat: document.getElementById('selectFormat'),
   btnReprocessAll: document.getElementById('btnReprocessAll'),
 
+  // Dropzone & Workspace
   dropzone: document.getElementById('dropzone'),
+  dropzoneIcon: document.getElementById('dropzoneIcon'),
+  dropzoneTitle: document.getElementById('dropzoneTitle'),
+  dropzoneSubtitle: document.getElementById('dropzoneSubtitle'),
   btnPickPhotos: document.getElementById('btnPickPhotos'),
   btnPickFolder: document.getElementById('btnPickFolder'),
   inputPhotos: document.getElementById('inputPhotos'),
@@ -108,6 +175,42 @@ const el = {
   btnOpenInSafari: document.getElementById('btnOpenInSafari'),
   btnSwitchHttps: document.getElementById('btnSwitchHttps'),
 
+  gallerySection: document.getElementById('gallerySection'),
+  tabAll: document.getElementById('tabAll'),
+  tabMoved: document.getElementById('tabMoved'),
+  galleryTipText: document.getElementById('galleryTipText'),
+  photoGrid: document.getElementById('photoGrid'),
+
+  // Modal Editor
+  editorModal: document.getElementById('editorModal'),
+  modalTitle: document.getElementById('modalTitle'),
+  btnCloseModal: document.getElementById('btnCloseModal'),
+  stageWrap: document.getElementById('stageWrap'),
+  stagePreviewCanvas: document.getElementById('stagePreviewCanvas'),
+  stageLogo: document.getElementById('stageLogo'),
+  btnCompareHold: document.getElementById('btnCompareHold'),
+  modalTopTabs: document.getElementById('modalTopTabs'),
+  modalEditPane: document.getElementById('modalEditPane'),
+  modalLogoPane: document.getElementById('modalLogoPane'),
+  mesubLut: document.getElementById('mesubLut'),
+  mesubBeauty: document.getElementById('mesubBeauty'),
+  mesubColor: document.getElementById('mesubColor'),
+  modalLutSearch: document.getElementById('modalLutSearch'),
+  btnModalResetEdit: document.getElementById('btnModalResetEdit'),
+  modalLutCatBar: document.getElementById('modalLutCatBar'),
+  modalLutGrid: document.getElementById('modalLutGrid'),
+  mRangeLutIntensity: document.getElementById('mRangeLutIntensity'),
+  mLabelLutIntensity: document.getElementById('mLabelLutIntensity'),
+  modalBeautyPresets: document.getElementById('modalBeautyPresets'),
+  btnModalAutoReset: document.getElementById('btnModalAutoReset'),
+  modalScaleRange: document.getElementById('modalScaleRange'),
+  modalScaleLabel: document.getElementById('modalScaleLabel'),
+  btnModalDeleteSingle: document.getElementById('btnModalDeleteSingle'),
+  btnModalSaveSingle: document.getElementById('btnModalSaveSingle'),
+  btnModalApplyAllColor: document.getElementById('btnModalApplyAllColor'),
+  btnModalApply: document.getElementById('btnModalApply'),
+
+  // Direct Save Modal (iOS)
   directSaveModal: document.getElementById('directSaveModal'),
   directSaveTitle: document.getElementById('directSaveTitle'),
   btnCloseDirectSave: document.getElementById('btnCloseDirectSave'),
@@ -117,38 +220,52 @@ const el = {
   btnDirectNext: document.getElementById('btnDirectNext'),
   directSaveCounter: document.getElementById('directSaveCounter'),
 
-  gallerySection: document.getElementById('gallerySection'),
-  tabAll: document.getElementById('tabAll'),
-  tabMoved: document.getElementById('tabMoved'),
-  photoGrid: document.getElementById('photoGrid'),
-
-  editorModal: document.getElementById('editorModal'),
-  modalTitle: document.getElementById('modalTitle'),
-  btnCloseModal: document.getElementById('btnCloseModal'),
-  stageWrap: document.getElementById('stageWrap'),
-  stagePhoto: document.getElementById('stagePhoto'),
-  stageLogo: document.getElementById('stageLogo'),
-  btnModalAutoReset: document.getElementById('btnModalAutoReset'),
-  modalScaleRange: document.getElementById('modalScaleRange'),
-  modalScaleLabel: document.getElementById('modalScaleLabel'),
-  btnModalDeleteSingle: document.getElementById('btnModalDeleteSingle'),
-  btnModalSaveSingle: document.getElementById('btnModalSaveSingle'),
-  btnModalApply: document.getElementById('btnModalApply'),
-
   installGuideModal: document.getElementById('installGuideModal'),
   btnCloseInstallModal: document.getElementById('btnCloseInstallModal'),
   toast: document.getElementById('toast')
 };
 
-// --- Khởi tạo ứng dụng ---
+const EDIT_SLIDER_LABELS = {
+  skinEven: ['valSkinEven', 'mValSkinEven', '%'],
+  skinSmooth: ['valSkinSmooth', 'mValSkinSmooth', '%'],
+  skinWhite: ['valSkinWhite', 'mValSkinWhite', '%'],
+  skinTone: ['valSkinTone', 'mValSkinTone', ''],
+  antiShine: ['valAntiShine', 'mValAntiShine', '%'],
+  exposure: ['valExposure', 'mValExposure', ''],
+  contrast: ['valContrast', 'mValContrast', ''],
+  highlights: ['valHighlights', 'mValHighlights', ''],
+  shadows: ['valShadows', 'mValShadows', ''],
+  saturation: ['valSaturation', 'mValSaturation', ''],
+  warmth: ['valWarmth', 'mValWarmth', '']
+};
+
+// --- Khởi tạo ---
 async function init() {
   if (isMobile) {
-    // Trên điện thoại ẩn nút "Chọn cả thư mục (Máy tính)" cho gọn gàng
     el.btnPickFolder.hidden = true;
   }
 
   setupMobileEnvironmentBanner();
-  await loadDefaultLogo();
+  await Promise.all([
+    loadDefaultLogo(),
+    loadLutCatalog().catch((e) => console.warn(e))
+  ]);
+
+  renderBeautyPresetRow(el.sideBeautyPresets, (values) => {
+    Object.assign(state.settings.editParams, values);
+    syncSidebarEditSliders();
+    markNeedsReprocess();
+  });
+
+  renderBeautyPresetRow(el.modalBeautyPresets, (values) => {
+    if (!state.modalDraft) return;
+    Object.assign(state.modalDraft.editParams, values);
+    syncModalEditSliders();
+    scheduleModalPreviewRender();
+  });
+
+  refreshAllLutPickers();
+  syncSidebarEditSliders();
   bindEvents();
   registerServiceWorker();
 }
@@ -165,17 +282,17 @@ function setupMobileEnvironmentBanner() {
 
     if (insecure && isThirdPartyIOS) {
       el.iosHttpsAlertText.innerHTML =
-        `⚠️ <strong>Mẹo cho iPhone:</strong> Bạn đang mở bằng <strong>Chrome qua cổng thường (HTTP)</strong> nên Apple khóa lưu hàng loạt vào Ảnh. Bấm <strong>"Mở bằng Safari"</strong> bên cạnh <em>(nếu máy hỏi chứng chỉ nội bộ, chọn "Chi tiết → Truy cập trang web này" 1 lần)</em> để lưu cả trăm ảnh thẳng vào <strong>Bộ sưu tập Ảnh</strong>!`;
+        `⚠️ <strong>Mẹo cho iPhone:</strong> Bạn đang mở bằng <strong>Chrome qua cổng thường (HTTP)</strong> nên Apple khóa lưu hàng loạt vào Ảnh. Bấm <strong>"Mở bằng Safari"</strong> bên cạnh để lưu cả trăm ảnh thẳng vào <strong>Bộ sưu tập Ảnh</strong>!`;
       el.btnOpenInSafari.hidden = false;
       el.btnSwitchHttps.hidden = false;
     } else if (insecure) {
       el.iosHttpsAlertText.innerHTML =
-        `⚠️ <strong>Cần bật HTTPS cho iPhone:</strong> Cổng thường (HTTP) bị iPhone khóa nút Lưu hàng loạt vào Ảnh. Bấm <strong>"Mở cổng HTTPS"</strong> <em>(chọn "Chi tiết → Truy cập trang web này" 1 lần)</em> để mở khóa lưu thẳng vào <strong>Bộ sưu tập Ảnh</strong>!`;
+        `⚠️ <strong>Cần bật HTTPS cho iPhone:</strong> Cổng thường (HTTP) bị iPhone khóa nút Lưu hàng loạt vào Ảnh. Bấm <strong>"Mở cổng HTTPS"</strong> để mở khóa lưu thẳng vào <strong>Bộ sưu tập Ảnh</strong>!`;
       el.btnSwitchHttps.hidden = false;
       el.btnOpenInSafari.hidden = true;
     } else if (isThirdPartyIOS) {
       el.iosHttpsAlertText.innerHTML =
-        `💡 <strong>Mẹo cho iPhone:</strong> Apple giới hạn trình duyệt Chrome nên đôi khi ẩn nút <em>"Lưu hình ảnh"</em> hàng loạt. Mở bằng <strong>Safari</strong> sẽ lưu 25–100 ảnh 1 chạm thẳng vào <strong>Bộ sưu tập Ảnh</strong> & cài được App ra màn hình chính!`;
+        `💡 <strong>Mẹo cho iPhone:</strong> Apple giới hạn trình duyệt Chrome nên đôi khi ẩn nút <em>"Lưu hình ảnh"</em> hàng loạt. Mở bằng <strong>Safari</strong> sẽ lưu 25–100 ảnh 1 chạm thẳng vào <strong>Bộ sưu tập Ảnh</strong>!`;
       el.btnOpenInSafari.hidden = false;
       el.btnSwitchHttps.hidden = true;
     }
@@ -197,7 +314,6 @@ async function loadDefaultLogo() {
   el.btnResetLogo.hidden = true;
 }
 
-// Tự cắt bỏ khoảng viền trong suốt thừa nếu người dùng tải lên file logo PNG mới
 function trimTransparentCanvas(img) {
   const w = img.naturalWidth || img.width;
   const h = img.naturalHeight || img.height;
@@ -234,7 +350,335 @@ function trimTransparentCanvas(img) {
   return out.toDataURL('image/png');
 }
 
+// --- Chuyển đổi giữa 3 Mục chức năng (1. Logo | 2. Edit | 3. Logo + Edit) ---
+function enterWorkflow(mode) {
+  const prevMode = state.settings.workflowMode;
+  state.settings.workflowMode = mode;
+
+  el.entryScreen.hidden = true;
+  el.workspaceView.hidden = false;
+
+  document.querySelectorAll('.wf-tab[data-wf]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.wf === mode);
+  });
+
+  if (mode === 'logo') {
+    el.bothModePanelTabs.hidden = true;
+    el.sideEditSection.hidden = true;
+    el.sideLogoSection.hidden = false;
+    el.tabMoved.hidden = false;
+    el.dropzoneIcon.textContent = '🏷️';
+    el.dropzoneTitle.textContent = 'Tải lên 1 hoặc 100+ ảnh để gắn Logo Giáo Xứ';
+    el.galleryTipText.textContent = '💡 Chạm vào ảnh bất kỳ để kéo chỉnh vị trí logo bằng tay';
+  } else if (mode === 'edit') {
+    el.bothModePanelTabs.hidden = true;
+    el.sideEditSection.hidden = false;
+    el.sideLogoSection.hidden = true;
+    el.tabMoved.hidden = true;
+    if (state.activeFilter === 'moved') setFilter('all');
+    el.dropzoneIcon.textContent = '✨';
+    el.dropzoneTitle.textContent = 'Tải lên 1 hoặc 100+ ảnh để Chỉnh màu LUT & Làm đẹp da';
+    el.galleryTipText.textContent = '💡 Chạm vào ảnh bất kỳ để thử 148+ LUTs, làm đều da & xem Trước/Sau';
+  } else {
+    // Mục 3: Logo và Edit
+    el.bothModePanelTabs.hidden = false;
+    applyBothModeSideTab(state.sideActiveTab);
+    el.tabMoved.hidden = false;
+    el.dropzoneIcon.textContent = '🎨';
+    el.dropzoneTitle.textContent = 'Tải lên 1 hoặc 100+ ảnh để Chỉnh màu & Đóng dấu Logo';
+    el.galleryTipText.textContent = '💡 Chạm vào ảnh để thử màu LUT / đều da trực tiếp & chỉnh góc Logo';
+  }
+
+  if (state.items.length > 0 && prevMode !== mode) {
+    reprocessAllItems();
+  }
+}
+
+function applyBothModeSideTab(tabName) {
+  state.sideActiveTab = tabName;
+  document.querySelectorAll('[data-side-tab]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.sideTab === tabName);
+  });
+  el.sideEditSection.hidden = tabName !== 'edit';
+  el.sideLogoSection.hidden = tabName !== 'logo';
+}
+
+function showEntryScreen() {
+  el.workspaceView.hidden = true;
+  el.entryScreen.hidden = false;
+}
+
+// --- Khay chọn LUTs màu + Lưu Yêu Thích (❤️) ---
+function toggleFavoriteLut(lutId) {
+  if (state.favoriteLuts.has(lutId)) {
+    state.favoriteLuts.delete(lutId);
+  } else {
+    state.favoriteLuts.add(lutId);
+  }
+  saveFavorites(state.favoriteLuts);
+  refreshAllLutPickers();
+}
+
+function refreshAllLutPickers() {
+  renderLutCategoryBar(
+    el.sideLutCatBar,
+    state.sideLutCategory,
+    (catId) => {
+      state.sideLutCategory = catId;
+      refreshAllLutPickers();
+    }
+  );
+  renderLutGrid(
+    el.sideLutGrid,
+    state.sideLutCategory,
+    state.sideLutQuery,
+    state.settings.editParams.lutId,
+    (lutId) => {
+      state.settings.editParams.lutId = lutId;
+      refreshAllLutPickers();
+      markNeedsReprocess();
+    }
+  );
+
+  if (!el.editorModal.hidden && state.modalDraft) {
+    renderLutCategoryBar(
+      el.modalLutCatBar,
+      state.modalLutCategory,
+      (catId) => {
+        state.modalLutCategory = catId;
+        refreshAllLutPickers();
+      }
+    );
+    renderLutGrid(
+      el.modalLutGrid,
+      state.modalLutCategory,
+      state.modalLutQuery,
+      state.modalDraft.editParams.lutId,
+      (lutId) => {
+        state.modalDraft.editParams.lutId = lutId;
+        refreshAllLutPickers();
+        scheduleModalPreviewRender();
+      }
+    );
+  }
+}
+
+function renderLutCategoryBar(container, activeCat, onSelect) {
+  container.innerHTML = '';
+  const allLuts = getAllAvailableLuts();
+  const favCount = allLuts.filter((l) => state.favoriteLuts.has(l.id)).length;
+
+  for (const cat of LUT_CATEGORIES) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `lut-cat-chip ${cat.id === activeCat ? 'active' : ''}`;
+    if (cat.id === 'fav') {
+      btn.textContent = `❤️ Yêu thích (${favCount})`;
+    } else if (cat.id === 'all') {
+      btn.textContent = `Tất cả (${allLuts.length})`;
+    } else {
+      btn.textContent = cat.label;
+    }
+    btn.addEventListener('click', () => onSelect(cat.id));
+    container.appendChild(btn);
+  }
+}
+
+function renderLutGrid(container, activeCat, query, selectedLutId, onPickLut) {
+  container.innerHTML = '';
+  const q = (query || '').trim().toLowerCase();
+  const allLuts = getAllAvailableLuts();
+
+  // Thẻ "Gốc (Không dùng LUT)" luôn đứng đầu tiên
+  if (!q && activeCat !== 'fav') {
+    const noneCard = document.createElement('div');
+    noneCard.className = `lut-card ${!selectedLutId ? 'active' : ''}`;
+    noneCard.innerHTML = `
+      <div class="lut-swatch" style="background: linear-gradient(135deg, #f3e6d8 0%, #cfd8dc 50%, #455a64 100%);"></div>
+      <span class="lut-name">Gốc (Không LUT)</span>
+    `;
+    noneCard.addEventListener('click', () => onPickLut(''));
+    container.appendChild(noneCard);
+  }
+
+  let filtered = allLuts.filter((lut) => {
+    if (activeCat === 'fav' && !state.favoriteLuts.has(lut.id)) return false;
+    if (activeCat !== 'all' && activeCat !== 'fav' && lut.category !== activeCat) return false;
+    if (q && !lut.name.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  // Tự động ưu tiên đưa các LUT đã thả tim Yêu thích lên đầu danh sách để tiện chọn nhanh
+  filtered.sort((a, b) => {
+    const fa = state.favoriteLuts.has(a.id) ? 0 : 1;
+    const fb = state.favoriteLuts.has(b.id) ? 0 : 1;
+    return fa - fb;
+  });
+
+  if (filtered.length === 0) {
+    const empty = document.createElement('div');
+    empty.style.cssText = 'grid-column: 1 / -1; padding: 16px 8px; text-align: center; font-size: 0.79rem; color: var(--text-muted);';
+    empty.textContent = activeCat === 'fav'
+      ? 'Chưa có bộ màu yêu thích nào. Hãy bấm biểu tượng ♡ trên các bộ màu bạn hay dùng!'
+      : 'Không tìm thấy bộ màu phù hợp.';
+    container.appendChild(empty);
+    return;
+  }
+
+  const frag = document.createDocumentFragment();
+  for (const lut of filtered) {
+    const isFav = state.favoriteLuts.has(lut.id);
+    const [c1, c2, c3] = lut.colors || ['#e6be9a', '#6897bb', '#2b2b2b'];
+
+    const card = document.createElement('div');
+    card.className = `lut-card ${selectedLutId === lut.id ? 'active' : ''}`;
+    card.title = lut.name;
+    card.innerHTML = `
+      <div class="lut-swatch" style="background: linear-gradient(125deg, ${c1} 0%, ${c2} 54%, ${c3} 100%);">
+        <button type="button" class="lut-fav-btn ${isFav ? 'is-fav' : ''}" title="Đánh dấu Yêu thích">${isFav ? '♥' : '♡'}</button>
+      </div>
+      <span class="lut-name">${escapeHtml(lut.name)}</span>
+    `;
+
+    card.querySelector('.lut-fav-btn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleFavoriteLut(lut.id);
+    });
+    card.addEventListener('click', () => onPickLut(lut.id));
+    frag.appendChild(card);
+  }
+  container.appendChild(frag);
+}
+
+function renderBeautyPresetRow(container, onApplyPreset) {
+  container.innerHTML = '';
+  for (const preset of BEAUTY_PRESETS) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'beauty-chip';
+    btn.textContent = preset.label;
+    btn.addEventListener('click', () => {
+      container.querySelectorAll('.beauty-chip').forEach((b) => b.classList.toggle('active', b === btn));
+      onApplyPreset(preset.values);
+    });
+    container.appendChild(btn);
+  }
+}
+
+function syncSidebarEditSliders() {
+  const p = state.settings.editParams;
+  el.rangeLutIntensity.value = String(p.lutIntensity ?? 80);
+  el.labelLutIntensity.textContent = `${p.lutIntensity ?? 80}%`;
+
+  document.querySelectorAll('[data-eparam]').forEach((input) => {
+    const key = input.dataset.eparam;
+    const val = p[key] ?? 0;
+    input.value = String(val);
+    const [sideLblId, , unit] = EDIT_SLIDER_LABELS[key] || [];
+    const lbl = sideLblId && document.getElementById(sideLblId);
+    if (lbl) lbl.textContent = `${val > 0 && !unit ? `+${val}` : val}${unit}`;
+  });
+}
+
+function syncModalEditSliders() {
+  if (!state.modalDraft) return;
+  const p = state.modalDraft.editParams;
+  el.mRangeLutIntensity.value = String(p.lutIntensity ?? 80);
+  el.mLabelLutIntensity.textContent = `${p.lutIntensity ?? 80}%`;
+
+  document.querySelectorAll('[data-meparam]').forEach((input) => {
+    const key = input.dataset.meparam;
+    const val = p[key] ?? 0;
+    input.value = String(val);
+    const [, modalLblId, unit] = EDIT_SLIDER_LABELS[key] || [];
+    const lbl = modalLblId && document.getElementById(modalLblId);
+    if (lbl) lbl.textContent = `${val > 0 && !unit ? `+${val}` : val}${unit}`;
+  });
+}
+
+// --- Ràng buộc toàn bộ sự kiện giao diện ---
 function bindEvents() {
+  // Màn hình chọn 3 mục ban đầu & thanh chuyển đổi
+  document.querySelectorAll('[data-enter-mode]').forEach((card) => {
+    card.addEventListener('click', () => enterWorkflow(card.dataset.enterMode));
+  });
+  document.querySelectorAll('.wf-tab[data-wf]').forEach((tab) => {
+    tab.addEventListener('click', () => enterWorkflow(tab.dataset.wf));
+  });
+  el.btnBackEntry.addEventListener('click', showEntryScreen);
+  el.brandHomeTrigger.addEventListener('click', showEntryScreen);
+
+  // Tab phụ ở Mục 3 (Màu & Làm đẹp <-> Logo & Căn chỉnh)
+  document.querySelectorAll('[data-side-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => applyBothModeSideTab(btn.dataset.sideTab));
+  });
+
+  // Sub-tabs trong phần Edit bên trái (LUT / Làm đẹp da / Chỉnh màu)
+  document.querySelectorAll('[data-esub]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.esub;
+      document.querySelectorAll('[data-esub]').forEach((b) => b.classList.toggle('active', b === btn));
+      el.esubLut.hidden = target !== 'lut';
+      el.esubBeauty.hidden = target !== 'beauty';
+      el.esubColor.hidden = target !== 'color';
+    });
+  });
+
+  // Tìm kiếm LUT & nạp thêm file .cube
+  el.inputLutSearch.addEventListener('input', () => {
+    state.sideLutQuery = el.inputLutSearch.value;
+    refreshAllLutPickers();
+  });
+
+  el.btnImportCube.addEventListener('click', () => el.inputCubeFile.click());
+  el.inputCubeFile.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const added = parseCubeFileText(text, file.name);
+      state.favoriteLuts.add(added.id);
+      saveFavorites(state.favoriteLuts);
+      state.sideLutCategory = 'all';
+      state.settings.editParams.lutId = added.id;
+      refreshAllLutPickers();
+      markNeedsReprocess();
+      showToast(`Đã thêm bộ màu "${added.name}" và lưu vào Yêu thích!`);
+    } catch (err) {
+      showToast(err.message || 'Không đọc được file .cube này');
+    } finally {
+      el.inputCubeFile.value = '';
+    }
+  });
+
+  el.rangeLutIntensity.addEventListener('input', () => {
+    const v = Number(el.rangeLutIntensity.value);
+    state.settings.editParams.lutIntensity = v;
+    el.labelLutIntensity.textContent = `${v}%`;
+    markNeedsReprocess();
+  });
+
+  document.querySelectorAll('[data-eparam]').forEach((input) => {
+    input.addEventListener('input', () => {
+      const key = input.dataset.eparam;
+      const val = Number(input.value);
+      state.settings.editParams[key] = val;
+      const [sideLblId, , unit] = EDIT_SLIDER_LABELS[key] || [];
+      const lbl = sideLblId && document.getElementById(sideLblId);
+      if (lbl) lbl.textContent = `${val > 0 && !unit ? `+${val}` : val}${unit}`;
+      markNeedsReprocess();
+    });
+  });
+
+  el.btnResetGlobalEdit.addEventListener('click', () => {
+    state.settings.editParams = { ...DEFAULT_EDIT_PARAMS };
+    el.sideBeautyPresets.querySelectorAll('.beauty-chip').forEach((b) => b.classList.remove('active'));
+    syncSidebarEditSliders();
+    refreshAllLutPickers();
+    markNeedsReprocess();
+    showToast('Đã đặt chỉnh màu & làm đẹp chung về mặc định gốc');
+  });
+
   // Đổi logo tùy chỉnh
   el.btnChangeLogo.addEventListener('click', () => el.inputCustomLogo.click());
   el.inputCustomLogo.addEventListener('change', async (e) => {
@@ -266,7 +710,7 @@ function bindEvents() {
     showToast('Đã khôi phục Logo Giới Trẻ Giáo Xứ Thượng Thụy');
   });
 
-  // Chọn chế độ căn chỉnh (Phối hợp / Tiêu chuẩn / Thông minh)
+  // Chế độ căn chỉnh Logo
   document.querySelectorAll('input[name="alignMode"]').forEach((radio) => {
     radio.addEventListener('change', () => {
       state.settings.mode = radio.value;
@@ -277,7 +721,6 @@ function bindEvents() {
     });
   });
 
-  // Chọn góc ưu tiên mặc định
   el.preferredCornerGroup.querySelectorAll('.corner-pill').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.settings.preferredCorner = btn.dataset.corner;
@@ -288,7 +731,6 @@ function bindEvents() {
     });
   });
 
-  // Thanh trượt kích thước & khoảng cách mép
   el.rangeScale.addEventListener('input', () => {
     const v = Number(el.rangeScale.value);
     state.settings.scaleFactor = v / 100;
@@ -313,9 +755,7 @@ function bindEvents() {
     markNeedsReprocess();
   });
 
-  el.btnReprocessAll.addEventListener('click', () => {
-    reprocessAllItems();
-  });
+  el.btnReprocessAll.addEventListener('click', () => reprocessAllItems());
 
   // Chọn ảnh & Kéo thả 100+ ảnh
   el.btnPickPhotos.addEventListener('click', (e) => {
@@ -355,11 +795,11 @@ function bindEvents() {
     }
   });
 
-  // Bộ lọc Tất cả / Đã tự né chủ thể
+  // Bộ lọc
   el.tabAll.addEventListener('click', () => setFilter('all'));
   el.tabMoved.addEventListener('click', () => setFilter('moved'));
 
-  // Các nút Lưu ảnh đầu ra
+  // Lưu ảnh đầu ra
   el.btnSaveGalleryMobile.addEventListener('click', handleMobileMainShareClick);
   el.btnOpenDirectPressModal.addEventListener('click', () => openDirectSaveModal(0));
   el.btnSaveDirectoryPc.addEventListener('click', handleSaveToDirectoryPc);
@@ -367,7 +807,7 @@ function bindEvents() {
   el.btnDownloadSequential.addEventListener('click', handleDownloadSequential);
   el.btnClearAll.addEventListener('click', clearAllItems);
 
-  // Hộp thoại Nhấn giữ lưu ảnh gốc trực tiếp vào Bộ sưu tập iPhone
+  // Hộp thoại Nhấn giữ lưu ảnh iOS
   el.btnCloseDirectSave.addEventListener('click', closeDirectSaveModal);
   el.directSaveModal.addEventListener('click', (e) => {
     if (e.target === el.directSaveModal) closeDirectSaveModal();
@@ -380,7 +820,7 @@ function bindEvents() {
   });
   el.btnDirectNext.addEventListener('click', () => stepDirectSave(1));
 
-  // Modal chỉnh sửa tay
+  // Hộp thoại Chỉnh sửa chi tiết
   el.btnCloseModal.addEventListener('click', closeEditorModal);
   el.editorModal.addEventListener('click', (e) => {
     if (e.target === el.editorModal) closeEditorModal();
@@ -415,7 +855,7 @@ function markNeedsReprocess() {
   }
 }
 
-// --- Tiếp nhận & Xử lý hàng loạt 100+ ảnh tuần tự tiết kiệm RAM ---
+// --- Xử lý hàng loạt 100+ ảnh ---
 function handleIncomingFiles(fileList) {
   const files = Array.from(fileList || []).filter((f) =>
     f.type.startsWith('image/') || /\.(jpe?g|png|webp|heic|heif|bmp)$/i.test(f.name)
@@ -430,7 +870,7 @@ function handleIncomingFiles(fileList) {
     state.items.push({
       id: `img_${nextItemId++}`,
       file,
-      status: 'queued', // 'queued' | 'done' | 'error'
+      status: 'queued',
       previewUrl: null,
       shareFile: null,
       outputName: file.name,
@@ -439,6 +879,8 @@ function handleIncomingFiles(fileList) {
       srcH: 0,
       outW: 0,
       outH: 0,
+      hasLogo: state.settings.workflowMode !== 'edit',
+      isEdited: false,
       corner: state.settings.preferredCorner,
       placement: null,
       autoMoved: false,
@@ -502,13 +944,14 @@ async function processQueue() {
       nextItem.srcH = res.srcH;
       nextItem.outW = res.outW;
       nextItem.outH = res.outH;
+      nextItem.hasLogo = res.hasLogo;
+      nextItem.isEdited = res.isEdited;
       nextItem.corner = res.corner;
       nextItem.placement = res.placement;
       nextItem.autoMoved = res.autoMoved;
       nextItem.reason = res.reason;
       nextItem.byteSize = res.fullBlob.size;
 
-      // Tạo sẵn đối tượng File để gọi navigator.share đồng bộ 0ms trên iOS Safari
       nextItem.shareFile = new File([res.fullBlob], res.outputName, {
         type: res.mimeType,
         lastModified: Date.now()
@@ -526,7 +969,6 @@ async function processQueue() {
     renderOrUpdateCard(nextItem);
     updateCountsAndTabs();
 
-    // Nhường luồng giao diện 1 nhịp để trang luôn mượt khi chạy 100+ ảnh 4K
     await new Promise((r) => setTimeout(r, 0));
   }
 
@@ -560,10 +1002,16 @@ function updateProgressUI(done, total, startTime, completedInRun) {
     const remainSec = Math.max(1, Math.ceil((total - done) * perImg));
     etaText = ` • Còn khoảng ${remainSec} giây`;
   }
-  el.statusText.textContent = `Đang tự động căn chỉnh & đóng dấu bản quyền...${etaText}`;
+  const wf = state.settings.workflowMode;
+  const actionLabel = wf === 'edit'
+    ? 'Đang chỉnh màu LUT & làm đẹp da...'
+    : wf === 'both'
+      ? 'Đang chỉnh màu, đều da & đóng dấu bản quyền...'
+      : 'Đang tự động căn chỉnh & đóng dấu bản quyền...';
+  el.statusText.textContent = `${actionLabel}${etaText}`;
 }
 
-// --- Chuẩn bị bảng Lưu ảnh thông minh theo từng hệ điều hành (iPhone / Android / PC) ---
+// --- Khung Lưu ảnh thông minh theo thiết bị ---
 function prepareSavePanel() {
   const doneItems = state.items.filter((it) => it.status === 'done' && it.shareFile);
   if (doneItems.length === 0) {
@@ -573,16 +1021,20 @@ function prepareSavePanel() {
 
   el.savePanel.hidden = false;
   const count = doneItems.length;
+  const wf = state.settings.workflowMode;
   const movedCount = doneItems.filter((it) => it.autoMoved).length;
-  const movedNote = movedCount > 0 ? ` (có ${movedCount} ảnh đã tự né mặt/chủ thể)` : '';
-  el.savePanelTitle.textContent = `✅ Đã gắn bản quyền xong ${count} ảnh chất lượng cao!${movedNote}`;
+  const movedNote = wf !== 'edit' && movedCount > 0 ? ` (có ${movedCount} ảnh tự né mặt/chủ thể)` : '';
+  const doneTitleVerb = wf === 'edit'
+    ? 'chỉnh ảnh'
+    : wf === 'both'
+      ? 'chỉnh ảnh & gắn logo'
+      : 'gắn bản quyền';
+  el.savePanelTitle.textContent = `✅ Đã ${doneTitleVerb} xong ${count} ảnh chất lượng cao!${movedNote}`;
 
-  // Chuẩn bị chia lô thông minh cho Web Share API trên điện thoại (iOS / Android)
   state.mobileBatches = buildMobileShareBatches(doneItems);
   const canUseNativeGalleryShare = state.mobileBatches.length > 0;
   const { safariUrl } = getHttpsAndSafariLinks();
 
-  // Đặt lại trạng thái hiển thị các nút trước khi chọn theo thiết bị
   el.btnSaveGalleryMobile.hidden = true;
   el.btnSaveOpenSafari.hidden = true;
   el.btnOpenDirectPressModal.hidden = true;
@@ -592,9 +1044,7 @@ function prepareSavePanel() {
   el.mobileBatchContainer.hidden = true;
 
   if (isIOS) {
-    // TUYỆT ĐỐI KHÔNG tự động hiện nút tải .ZIP / <a download> trên iPhone vì iOS sẽ đẩy vào ứng dụng Tệp!
     if (canUseNativeGalleryShare && !isThirdPartyIOS) {
-      // Safari trên iOS (HTTPS) -> Lưu hàng loạt thẳng vào ứng dụng Ảnh 100% chuẩn gốc!
       el.btnSaveGalleryMobile.hidden = false;
       el.btnOpenDirectPressModal.hidden = false;
 
@@ -608,20 +1058,18 @@ function prepareSavePanel() {
       }
       refreshMobileBatchButtons();
     } else {
-      // Đang mở trên iPhone qua Chrome (CriOS) hoặc qua HTTP thường (chưa bật HTTPS)
       el.btnOpenDirectPressModal.hidden = false;
       el.btnSaveOpenSafari.href = safariUrl;
       el.btnSaveOpenSafari.hidden = false;
 
       if (canUseNativeGalleryShare) {
-        // Chrome iOS trên HTTPS: vẫn hiện thêm nút Share phòng trường hợp bản iOS mới hỗ trợ
         el.btnSaveGalleryMobile.hidden = false;
         refreshMobileBatchButtons();
       }
 
       el.savePanelHint.innerHTML = !window.isSecureContext
-        ? `Do đang mở qua địa chỉ thường (<code>http://</code>), hãy bấm <strong>"🖼️ Xem ảnh gốc & Nhấn giữ Lưu vào Ảnh"</strong> để lưu thẳng vào <strong>Bộ sưu tập</strong> ngay tại đây, hoặc bấm <strong>"🧭 Mở bằng Safari"</strong> để lưu hàng loạt 25 ảnh/lần!`
-        : `Trên <strong>Chrome iPhone</strong>, Apple hạn chế lưu hàng loạt nên bạn có thể bấm <strong>"🖼️ Xem ảnh gốc & Nhấn giữ Lưu vào Ảnh"</strong> ngay bên dưới, hoặc mở sang <strong>Safari</strong> để lưu hàng loạt 1 chạm vào Bộ sưu tập!`;
+        ? `Do đang mở qua địa chỉ thường (<code>http://</code>), hãy bấm <strong>"🖼️ Xem ảnh gốc & Nhấn giữ Lưu vào Ảnh"</strong> để lưu thẳng vào <strong>Bộ sưu tập</strong>, hoặc bấm <strong>"🧭 Mở bằng Safari"</strong> để lưu hàng loạt!`
+        : `Trên <strong>Chrome iPhone</strong>, bạn có thể bấm <strong>"🖼️ Xem ảnh gốc & Nhấn giữ Lưu vào Ảnh"</strong> ngay bên dưới, hoặc mở sang <strong>Safari</strong> để lưu hàng loạt 1 chạm vào Bộ sưu tập!`;
     }
   } else if (isAndroid) {
     el.btnDownloadSequential.hidden = false;
@@ -638,7 +1086,6 @@ function prepareSavePanel() {
         `Bấm <strong>"Tải trực tiếp từng ảnh về Thư viện"</strong> để lưu thẳng ${count} ảnh vào Bộ sưu tập trên điện thoại Android của bạn.`;
     }
   } else {
-    // Máy tính / Laptop (Windows, macOS)
     el.btnSaveDirectoryPc.hidden = !supportsDirPicker;
     el.btnDownloadZip.hidden = false;
     el.btnDownloadSequential.hidden = count > 25;
@@ -652,12 +1099,10 @@ function prepareSavePanel() {
 function buildMobileShareBatches(doneItems) {
   const allFiles = doneItems.map((it) => it.shareFile);
   if (allFiles.length === 0) return [];
-
-  // Kiểm tra trình duyệt có hỗ trợ chia sẻ file sang ứng dụng Ảnh không
   if (!safeCanShareFiles([allFiles[0]])) return [];
 
   const MAX_FILES_PER_SHARE = 25;
-  const MAX_BYTES_PER_SHARE = 82 * 1024 * 1024; // ~82MB mỗi lượt để iOS Share Sheet luôn mở tức thì
+  const MAX_BYTES_PER_SHARE = 82 * 1024 * 1024;
 
   const totalBytes = doneItems.reduce((acc, it) => acc + (it.byteSize || it.shareFile.size || 0), 0);
   if (
@@ -677,7 +1122,7 @@ function buildMobileShareBatches(doneItems) {
   const batches = [];
   let cursor = 0;
   while (cursor < doneItems.length) {
-    let chunkFiles = [];
+    const chunkFiles = [];
     let chunkBytes = 0;
     let endCursor = cursor;
 
@@ -690,7 +1135,6 @@ function buildMobileShareBatches(doneItems) {
       endCursor++;
     }
 
-    // Hạ nhỏ kích thước lô nếu trình duyệt giới hạn số file mỗi lần share thấp hơn 25
     while (chunkFiles.length > 1 && !safeCanShareFiles(chunkFiles)) {
       chunkFiles.pop();
       endCursor--;
@@ -737,7 +1181,6 @@ function refreshMobileBatchButtons() {
         <span>${b.saved ? '✅' : '📲'} Lô ${b.index + 1}: Ảnh ${b.start}–${b.end}</span>
         <span>${b.saved ? 'Đã lưu' : 'Bấm lưu'}</span>
       `;
-      // QUAN TRỌNG: Gọi shareBatch đồng bộ ngay trong sự kiện click để iOS Safari không chặn
       btn.addEventListener('click', () => shareMobileBatch(b));
       el.mobileBatchContainer.appendChild(btn);
     });
@@ -752,10 +1195,7 @@ function handleMobileMainShareClick() {
 
 function shareMobileBatch(batch) {
   if (!batch || !batch.files?.length) return;
-  // QUAN TRỌNG CHO iOS 16.2+: Chỉ truyền duy nhất { files } (bỏ title/text) để iOS hiện nút "Lưu X hình ảnh"!
-  navigator.share({
-    files: batch.files
-  }).then(() => {
+  navigator.share({ files: batch.files }).then(() => {
     batch.saved = true;
     refreshMobileBatchButtons();
     showToast(`Đã mở lưu ảnh ${batch.start}–${batch.end} vào Bộ sưu tập!`);
@@ -766,7 +1206,6 @@ function shareMobileBatch(batch) {
   });
 }
 
-// --- Lưu trực tiếp vào Thư mục trên Máy tính (File System Access API) ---
 async function handleSaveToDirectoryPc() {
   const doneItems = state.items.filter((it) => it.status === 'done');
   if (doneItems.length === 0) return;
@@ -796,7 +1235,6 @@ async function handleSaveToDirectoryPc() {
   }
 }
 
-// --- Tải trọn gói 1 file .ZIP không nén lại (100% chất lượng gốc) ---
 async function handleDownloadZip() {
   const doneItems = state.items.filter((it) => it.status === 'done');
   if (doneItems.length === 0) return;
@@ -819,7 +1257,8 @@ async function handleDownloadZip() {
     });
 
     const stamp = new Date().toISOString().slice(0, 10);
-    triggerBlobDownload(zipBlob, `Anh_BanQuyen_GX_ThuongThuy_${doneItems.length}anh_${stamp}.zip`);
+    const prefix = state.settings.workflowMode === 'edit' ? 'Anh_Edit_GX_ThuongThuy' : 'Anh_BanQuyen_GX_ThuongThuy';
+    triggerBlobDownload(zipBlob, `${prefix}_${doneItems.length}anh_${stamp}.zip`);
     showToast(`Đã tải gói ZIP gồm ${doneItems.length} ảnh chất lượng gốc!`);
   } catch (err) {
     console.error(err);
@@ -830,7 +1269,6 @@ async function handleDownloadZip() {
   }
 }
 
-// --- Tải trực tiếp tuần tự từng ảnh (Android Gallery / PC) ---
 async function handleDownloadSequential() {
   const doneItems = state.items.filter((it) => it.status === 'done');
   if (doneItems.length === 0) return;
@@ -923,7 +1361,7 @@ async function removeSingleItem(itemId) {
   showToast(`Đã bỏ ảnh: ${removed.file.name}`);
 }
 
-// --- Hiển thị lưới ảnh & Bộ lọc ---
+// --- Lưới thẻ ảnh ---
 function setFilter(filter) {
   state.activeFilter = filter;
   el.tabAll.classList.toggle('active', filter === 'all');
@@ -974,10 +1412,16 @@ function renderOrUpdateCard(item) {
     return;
   }
 
-  const badgeClass = item.autoMoved ? 'card-badge moved' : 'card-badge';
-  const badgeText = item.autoMoved
-    ? `✨ Né → ${CORNER_LABELS[item.corner]}`
-    : `📍 ${CORNER_LABELS[item.corner] || 'Chuẩn'}`;
+  let badgeClass = 'card-badge';
+  let badgeText = '';
+  if (!item.hasLogo) {
+    badgeText = item.isEdited ? '✨ Đã chỉnh màu/da' : '📷 Màu gốc';
+  } else if (item.autoMoved) {
+    badgeClass = 'card-badge moved';
+    badgeText = `✨ Né → ${CORNER_LABELS[item.corner]}`;
+  } else {
+    badgeText = `${item.isEdited ? '🎨 ' : '📍 '}${CORNER_LABELS[item.corner] || 'Chuẩn'}`;
+  }
 
   const saveBtnLabel = isMobile ? '📲 Lưu' : '⬇️ Tải';
 
@@ -991,7 +1435,7 @@ function renderOrUpdateCard(item) {
     <div class="card-body">
       <span class="card-name" title="${escapeHtml(item.outputName)}">${escapeHtml(item.outputName)}</span>
       <div class="card-mini-btns">
-        <button type="button" class="icon-btn" data-action="edit" title="Chỉnh vị trí logo">Chỉnh</button>
+        <button type="button" class="icon-btn" data-action="edit" title="Chỉnh sửa chi tiết">Chỉnh</button>
         <button type="button" class="icon-btn" data-action="save" title="Lưu ảnh này">${saveBtnLabel}</button>
       </div>
     </div>
@@ -1008,11 +1452,9 @@ function renderOrUpdateCard(item) {
 
   card.querySelector('[data-action="save"]').addEventListener('click', () => {
     if (isIOS) {
-      // Safari iOS trên HTTPS: gọi navigator.share({ files }) (không kèm title) -> hiện "Lưu hình ảnh" vào thẳng Ảnh!
       if (!isThirdPartyIOS && item.shareFile && safeCanShareFiles([item.shareFile])) {
         navigator.share({ files: [item.shareFile] }).catch(() => {});
       } else {
-        // Trên Chrome iOS hoặc HTTP thường: mở khung ảnh gốc 100% để Nhấn giữ -> "Lưu vào Ảnh" (không bao giờ đẩy sang Tệp!)
         const doneList = state.items.filter((it) => it.status === 'done');
         const idx = Math.max(0, doneList.findIndex((it) => it.id === item.id));
         openDirectSaveModal(idx);
@@ -1025,55 +1467,159 @@ function renderOrUpdateCard(item) {
   });
 }
 
-// --- Trình chỉnh tay vị trí & kéo thả logo trực tiếp trên từng bức ảnh ---
-let modalPhotoUrl = null;
+// --- Hộp thoại chỉnh trực quan thời gian thực (WebGL2 Live Preview + Giữ xem Trước/Sau) ---
+let modalSourceBitmapCanvas = null; // Ảnh thu gọn ~1280px để render 60fps mượt tức thì
+let modalRenderingBusy = false;
+let modalRenderPending = false;
+let isHoldingCompare = false;
 
-function openEditorModal(itemId) {
+async function openEditorModal(itemId) {
   const item = state.items.find((it) => it.id === itemId && it.status === 'done');
   if (!item) return;
 
   state.editingItemId = itemId;
+  const wf = state.settings.workflowMode;
   const currentIndivScale = item.override?.scaleFactor ?? 1.0;
+  const baseEdit = item.override?.editParams
+    ? { ...DEFAULT_EDIT_PARAMS, ...item.override.editParams }
+    : { ...DEFAULT_EDIT_PARAMS, ...state.settings.editParams };
 
   state.modalDraft = {
-    corner: item.corner,
+    corner: item.corner || state.settings.preferredCorner,
     scaleFactor: currentIndivScale,
     customPos: item.placement
       ? { x: item.placement.xRatio, y: item.placement.yRatio }
-      : { x: 0.02, y: 0.02 }
+      : { x: 0.02, y: 0.02 },
+    editParams: baseEdit
   };
 
-  el.modalTitle.textContent = `Chỉnh vị trí logo: ${item.file.name} (${item.outW}×${item.outH})`;
+  el.modalTitle.textContent = `${item.file.name} (${item.outW}×${item.outH})`;
   el.modalScaleRange.value = String(Math.round(currentIndivScale * 100));
   el.modalScaleLabel.textContent = `${Math.round(currentIndivScale * 100)}%`;
 
-  if (modalPhotoUrl) URL.revokeObjectURL(modalPhotoUrl);
-  modalPhotoUrl = URL.createObjectURL(item.file);
+  // Cấu hình các bảng trong Modal khớp với Mục 1 / Mục 2 / Mục 3
+  const hasEdit = wf === 'edit' || wf === 'both';
+  const hasLogo = wf === 'logo' || wf === 'both';
 
+  el.btnCompareHold.hidden = !hasEdit;
+  el.btnModalApplyAllColor.hidden = !hasEdit || state.items.length <= 1;
+  el.stageLogo.hidden = !hasLogo;
   el.stageLogo.src = state.logoUrl;
-  el.stagePhoto.onload = () => updateModalStageLogoPosition();
-  el.stagePhoto.src = modalPhotoUrl;
+
+  if (wf === 'both') {
+    el.modalTopTabs.hidden = false;
+    setModalTopTab(state.modalActiveTab);
+  } else if (wf === 'edit') {
+    el.modalTopTabs.hidden = true;
+    el.modalEditPane.hidden = false;
+    el.modalLogoPane.hidden = true;
+  } else {
+    el.modalTopTabs.hidden = true;
+    el.modalEditPane.hidden = true;
+    el.modalLogoPane.hidden = false;
+  }
+
+  // Tạo bề mặt ảnh xem trước ~1280px để kéo thanh trượt LUT / Đều da mượt 60fps
+  const tmpUrl = URL.createObjectURL(item.file);
+  try {
+    const fullImg = await loadImage(tmpUrl);
+    const iw = fullImg.naturalWidth || fullImg.width;
+    const ih = fullImg.naturalHeight || fullImg.height;
+    const scale = Math.min(1, 1280 / Math.max(iw, ih));
+    const pw = Math.max(1, Math.round(iw * scale));
+    const ph = Math.max(1, Math.round(ih * scale));
+
+    modalSourceBitmapCanvas = document.createElement('canvas');
+    modalSourceBitmapCanvas.width = pw;
+    modalSourceBitmapCanvas.height = ph;
+    const sCtx = modalSourceBitmapCanvas.getContext('2d', { alpha: false });
+    sCtx.imageSmoothingEnabled = true;
+    sCtx.imageSmoothingQuality = 'high';
+    sCtx.drawImage(fullImg, 0, 0, pw, ph);
+  } finally {
+    URL.revokeObjectURL(tmpUrl);
+  }
 
   el.editorModal.hidden = false;
+  syncModalEditSliders();
+  refreshAllLutPickers();
+  await renderModalLivePreviewNow();
   requestAnimationFrame(() => updateModalStageLogoPosition());
+}
+
+function setModalTopTab(tabName) {
+  state.modalActiveTab = tabName;
+  document.querySelectorAll('[data-mtab]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.mtab === tabName);
+  });
+  el.modalEditPane.hidden = tabName !== 'edit';
+  el.modalLogoPane.hidden = tabName !== 'logo';
 }
 
 function closeEditorModal() {
   el.editorModal.hidden = true;
   state.editingItemId = null;
   state.modalDraft = null;
-  if (modalPhotoUrl) {
-    URL.revokeObjectURL(modalPhotoUrl);
-    modalPhotoUrl = null;
+  isHoldingCompare = false;
+  if (modalSourceBitmapCanvas) {
+    modalSourceBitmapCanvas.width = 1;
+    modalSourceBitmapCanvas.height = 1;
+    modalSourceBitmapCanvas = null;
+  }
+}
+
+async function scheduleModalPreviewRender() {
+  if (modalRenderingBusy) {
+    modalRenderPending = true;
+    return;
+  }
+  modalRenderingBusy = true;
+  try {
+    do {
+      modalRenderPending = false;
+      await renderModalLivePreviewNow();
+    } while (modalRenderPending);
+  } finally {
+    modalRenderingBusy = false;
+  }
+}
+
+async function renderModalLivePreviewNow() {
+  if (!modalSourceBitmapCanvas || !state.modalDraft) return;
+  const pw = modalSourceBitmapCanvas.width;
+  const ph = modalSourceBitmapCanvas.height;
+  if (pw <= 1 || ph <= 1) return;
+
+  const targetCanvas = el.stagePreviewCanvas;
+  if (targetCanvas.width !== pw || targetCanvas.height !== ph) {
+    targetCanvas.width = pw;
+    targetCanvas.height = ph;
+  }
+  const ctx = targetCanvas.getContext('2d', { alpha: false });
+
+  const wf = state.settings.workflowMode;
+  const shouldEdit = (wf === 'edit' || wf === 'both') && !isHoldingCompare && hasActivePhotoEdits(state.modalDraft.editParams);
+
+  if (shouldEdit) {
+    const glSurface = await gpuPhotoEditor.render(modalSourceBitmapCanvas, pw, ph, state.modalDraft.editParams);
+    ctx.drawImage(glSurface, 0, 0, pw, ph);
+  } else {
+    ctx.drawImage(modalSourceBitmapCanvas, 0, 0, pw, ph);
+  }
+
+  const showLogo = (wf === 'logo' || wf === 'both') && !isHoldingCompare;
+  el.stageLogo.hidden = !showLogo;
+  if (showLogo) {
+    updateModalStageLogoPosition();
   }
 }
 
 function updateModalStageLogoPosition() {
-  const item = state.items.find((it) => it.id === state.editingItemId);
-  if (!item || !state.modalDraft) return;
+  const wf = state.settings.workflowMode;
+  if (wf === 'edit' || !state.modalDraft) return;
 
-  const dispW = el.stagePhoto.clientWidth;
-  const dispH = el.stagePhoto.clientHeight;
+  const dispW = el.stagePreviewCanvas.clientWidth;
+  const dispH = el.stagePreviewCanvas.clientHeight;
   if (!dispW || !dispH) return;
 
   const logoAspect = state.logoImg.naturalWidth / state.logoImg.naturalHeight;
@@ -1102,6 +1648,73 @@ function bindModalEditorEvents() {
     if (!el.editorModal.hidden) updateModalStageLogoPosition();
   });
 
+  // Tab chính trong Modal (Mục 3)
+  document.querySelectorAll('[data-mtab]').forEach((btn) => {
+    btn.addEventListener('click', () => setModalTopTab(btn.dataset.mtab));
+  });
+
+  // Sub-tabs trong phần Màu & Làm đẹp của Modal
+  document.querySelectorAll('[data-mesub]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.mesub;
+      document.querySelectorAll('[data-mesub]').forEach((b) => b.classList.toggle('active', b === btn));
+      el.mesubLut.hidden = target !== 'lut';
+      el.mesubBeauty.hidden = target !== 'beauty';
+      el.mesubColor.hidden = target !== 'color';
+    });
+  });
+
+  el.modalLutSearch.addEventListener('input', () => {
+    state.modalLutQuery = el.modalLutSearch.value;
+    refreshAllLutPickers();
+  });
+
+  el.mRangeLutIntensity.addEventListener('input', () => {
+    if (!state.modalDraft) return;
+    const v = Number(el.mRangeLutIntensity.value);
+    state.modalDraft.editParams.lutIntensity = v;
+    el.mLabelLutIntensity.textContent = `${v}%`;
+    scheduleModalPreviewRender();
+  });
+
+  document.querySelectorAll('[data-meparam]').forEach((input) => {
+    input.addEventListener('input', () => {
+      if (!state.modalDraft) return;
+      const key = input.dataset.meparam;
+      const val = Number(input.value);
+      state.modalDraft.editParams[key] = val;
+      const [, modalLblId, unit] = EDIT_SLIDER_LABELS[key] || [];
+      const lbl = modalLblId && document.getElementById(modalLblId);
+      if (lbl) lbl.textContent = `${val > 0 && !unit ? `+${val}` : val}${unit}`;
+      scheduleModalPreviewRender();
+    });
+  });
+
+  el.btnModalResetEdit.addEventListener('click', () => {
+    if (!state.modalDraft) return;
+    state.modalDraft.editParams = { ...DEFAULT_EDIT_PARAMS };
+    el.modalBeautyPresets.querySelectorAll('.beauty-chip').forEach((b) => b.classList.remove('active'));
+    syncModalEditSliders();
+    refreshAllLutPickers();
+    scheduleModalPreviewRender();
+  });
+
+  // Nút nhấn giữ xem Trước / Sau (Before / After) như Meitu / Hypic
+  const startHoldCompare = (e) => {
+    e.preventDefault();
+    isHoldingCompare = true;
+    scheduleModalPreviewRender();
+  };
+  const stopHoldCompare = () => {
+    if (!isHoldingCompare) return;
+    isHoldingCompare = false;
+    scheduleModalPreviewRender();
+  };
+  el.btnCompareHold.addEventListener('pointerdown', startHoldCompare);
+  window.addEventListener('pointerup', stopHoldCompare);
+  window.addEventListener('pointercancel', stopHoldCompare);
+
+  // Chỉnh góc & kéo thả Logo
   document.querySelectorAll('.modal-corner-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (!state.modalDraft) return;
@@ -1112,11 +1725,16 @@ function bindModalEditorEvents() {
 
   el.btnModalAutoReset.addEventListener('click', async () => {
     const item = state.items.find((it) => it.id === state.editingItemId);
-    if (!item) return;
-    item.override = null;
+    if (!item || !state.modalDraft) return;
+    if (item.override) {
+      delete item.override.corner;
+      delete item.override.scaleFactor;
+      delete item.override.customPos;
+      if (!item.override.editParams) item.override = null;
+    }
     await rerenderSingleItem(item);
     closeEditorModal();
-    showToast('Đã đặt lại chế độ căn chỉnh tự động cho ảnh này');
+    showToast('Đã đặt lại vị trí Logo tự động');
   });
 
   el.modalScaleRange.addEventListener('input', () => {
@@ -1127,14 +1745,13 @@ function bindModalEditorEvents() {
     updateModalStageLogoPosition();
   });
 
-  // Kéo thả mượt bằng cả chuột máy tính lẫn ngón tay cảm ứng điện thoại
   let dragStart = null;
   el.stageLogo.addEventListener('pointerdown', (e) => {
     if (!state.modalDraft) return;
     e.preventDefault();
     el.stageLogo.setPointerCapture(e.pointerId);
-    const dispW = el.stagePhoto.clientWidth;
-    const dispH = el.stagePhoto.clientHeight;
+    const dispW = el.stagePreviewCanvas.clientWidth;
+    const dispH = el.stagePreviewCanvas.clientHeight;
     dragStart = {
       pointerId: e.pointerId,
       startX: e.clientX,
@@ -1146,8 +1763,8 @@ function bindModalEditorEvents() {
 
   el.stageLogo.addEventListener('pointermove', (e) => {
     if (!dragStart || e.pointerId !== dragStart.pointerId || !state.modalDraft) return;
-    const dispW = el.stagePhoto.clientWidth;
-    const dispH = el.stagePhoto.clientHeight;
+    const dispW = el.stagePreviewCanvas.clientWidth;
+    const dispH = el.stagePreviewCanvas.clientHeight;
     if (!dispW || !dispH) return;
 
     const lw = state.modalDraft.renderedW || el.stageLogo.clientWidth;
@@ -1163,9 +1780,7 @@ function bindModalEditorEvents() {
   });
 
   const endDrag = (e) => {
-    if (dragStart && e.pointerId === dragStart.pointerId) {
-      dragStart = null;
-    }
+    if (dragStart && e.pointerId === dragStart.pointerId) dragStart = null;
   };
   el.stageLogo.addEventListener('pointerup', endDrag);
   el.stageLogo.addEventListener('pointercancel', endDrag);
@@ -1175,34 +1790,54 @@ function bindModalEditorEvents() {
     await removeSingleItem(state.editingItemId);
   });
 
+  // Lưu thay đổi riêng cho bức ảnh này
   el.btnModalApply.addEventListener('click', async () => {
     const item = state.items.find((it) => it.id === state.editingItemId);
     if (!item || !state.modalDraft) return;
     el.btnModalApply.disabled = true;
     try {
-      item.override = {
+      applyDraftToItemOverride(item);
+      await rerenderSingleItem(item);
+      closeEditorModal();
+      showToast('Đã lưu chỉnh sửa riêng cho ảnh này!');
+    } finally {
+      el.btnModalApply.disabled = false;
+    }
+  });
+
+  // Đồng bộ công thức Màu + LUT + Làm đẹp da này sang TOÀN BỘ các ảnh đã chọn
+  el.btnModalApplyAllColor.addEventListener('click', async () => {
+    if (!state.modalDraft) return;
+    state.settings.editParams = { ...state.modalDraft.editParams };
+    syncSidebarEditSliders();
+    refreshAllLutPickers();
+
+    // Lưu vị trí logo riêng (nếu người dùng có kéo logo trên ảnh này) và đồng bộ màu cho tất cả ảnh
+    const currentItem = state.items.find((it) => it.id === state.editingItemId);
+    if (currentItem && state.settings.workflowMode !== 'edit') {
+      currentItem.override = {
         corner: state.modalDraft.corner,
         scaleFactor: state.modalDraft.scaleFactor,
         customPos: { ...state.modalDraft.customPos }
       };
-      await rerenderSingleItem(item);
-      closeEditorModal();
-      showToast('Đã cập nhật vị trí logo cho ảnh!');
-    } finally {
-      el.btnModalApply.disabled = false;
     }
+    for (const it of state.items) {
+      if (it.override?.editParams) {
+        delete it.override.editParams;
+        if (Object.keys(it.override).length === 0) it.override = null;
+      }
+    }
+
+    closeEditorModal();
+    showToast(`Đang áp dụng bộ màu & làm đẹp cho toàn bộ ${state.items.length} ảnh...`);
+    await reprocessAllItems();
   });
 
   el.btnModalSaveSingle.addEventListener('click', async () => {
     const item = state.items.find((it) => it.id === state.editingItemId);
     if (!item || !state.modalDraft) return;
 
-    // Áp dụng vị trí mới trước khi tải lẻ nếu người dùng vừa kéo chỉnh
-    item.override = {
-      corner: state.modalDraft.corner,
-      scaleFactor: state.modalDraft.scaleFactor,
-      customPos: { ...state.modalDraft.customPos }
-    };
+    applyDraftToItemOverride(item);
     await rerenderSingleItem(item);
 
     if (isIOS) {
@@ -1211,12 +1846,59 @@ function bindModalEditorEvents() {
       const idx = Math.max(0, doneList.findIndex((it) => it.id === item.id));
       openDirectSaveModal(idx);
     } else if (isMobile && item.shareFile && safeCanShareFiles([item.shareFile])) {
-      showToast('Đã lưu vị trí mới! Bấm nút "📲 Lưu" trên thẻ ảnh để đưa vào Bộ sưu tập');
+      showToast('Đã cập nhật! Bấm nút "📲 Lưu" trên thẻ ảnh để đưa vào Bộ sưu tập');
       closeEditorModal();
     } else {
       await triggerSingleDownload(item);
     }
   });
+}
+
+function applyDraftToItemOverride(item) {
+  const wf = state.settings.workflowMode;
+  const nextOverride = { ...(item.override || {}) };
+
+  if (wf === 'logo' || wf === 'both') {
+    nextOverride.corner = state.modalDraft.corner;
+    nextOverride.scaleFactor = state.modalDraft.scaleFactor;
+    nextOverride.customPos = { ...state.modalDraft.customPos };
+  }
+  if (wf === 'edit' || wf === 'both') {
+    nextOverride.editParams = { ...state.modalDraft.editParams };
+  }
+  item.override = nextOverride;
+}
+
+async function rerenderSingleItem(item) {
+  const res = await renderPhotoItem({
+    file: item.file,
+    logoImg: state.logoImg,
+    settings: state.settings,
+    itemOverride: item.override
+  });
+
+  if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+  item.previewUrl = URL.createObjectURL(res.previewBlob);
+  item.outputName = res.outputName;
+  item.mimeType = res.mimeType;
+  item.outW = res.outW;
+  item.outH = res.outH;
+  item.hasLogo = res.hasLogo;
+  item.isEdited = res.isEdited;
+  item.corner = res.corner;
+  item.placement = res.placement;
+  item.autoMoved = res.autoMoved;
+  item.reason = res.reason;
+  item.byteSize = res.fullBlob.size;
+  item.shareFile = new File([res.fullBlob], res.outputName, {
+    type: res.mimeType,
+    lastModified: Date.now()
+  });
+
+  await blobVault.put(item.id, res.fullBlob);
+  renderOrUpdateCard(item);
+  updateCountsAndTabs();
+  prepareSavePanel();
 }
 
 // --- Hộp thoại xem ảnh độ phân giải gốc 100% để Nhấn giữ -> "Lưu vào Ảnh" trên iPhone ---
@@ -1267,36 +1949,6 @@ async function renderDirectSaveSlide() {
   el.directSaveCounter.textContent = `${directSaveIndex + 1} / ${doneList.length}`;
   el.btnDirectPrev.disabled = doneList.length <= 1;
   el.btnDirectNext.disabled = doneList.length <= 1;
-}
-
-async function rerenderSingleItem(item) {
-  const res = await renderPhotoItem({
-    file: item.file,
-    logoImg: state.logoImg,
-    settings: state.settings,
-    itemOverride: item.override
-  });
-
-  if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
-  item.previewUrl = URL.createObjectURL(res.previewBlob);
-  item.outputName = res.outputName;
-  item.mimeType = res.mimeType;
-  item.outW = res.outW;
-  item.outH = res.outH;
-  item.corner = res.corner;
-  item.placement = res.placement;
-  item.autoMoved = res.autoMoved;
-  item.reason = res.reason;
-  item.byteSize = res.fullBlob.size;
-  item.shareFile = new File([res.fullBlob], res.outputName, {
-    type: res.mimeType,
-    lastModified: Date.now()
-  });
-
-  await blobVault.put(item.id, res.fullBlob);
-  renderOrUpdateCard(item);
-  updateCountsAndTabs();
-  prepareSavePanel();
 }
 
 let toastTimer = null;

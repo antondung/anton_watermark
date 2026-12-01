@@ -38,9 +38,11 @@ for (const corner of ['top-left', 'top-right', 'bottom-left', 'bottom-right']) {
   assert(b.x >= 0 && b.y >= 0 && b.x + b.width <= 3840 && b.y + b.height <= 2160);
 }
 
-// 3. Kiểm tra định dạng & đặt tên không bị lặp hậu tố
-assert.equal(buildOutputFilename('IMG_001.JPG', '.jpg'), 'IMG_001_GXTT.jpg');
-assert.equal(buildOutputFilename('mẫu 1_GXTT.png', '.jpg'), 'mẫu 1_GXTT.jpg');
+// 3. Kiểm tra định dạng & đặt tên không bị lặp hậu tố ở cả chế độ Logo (_GXTT) và Edit (_Edit)
+assert.equal(buildOutputFilename('IMG_001.JPG', '.jpg', '_GXTT'), 'IMG_001_GXTT.jpg');
+assert.equal(buildOutputFilename('IMG_001.JPG', '.jpg', '_Edit'), 'IMG_001_Edit.jpg');
+assert.equal(buildOutputFilename('IMG_001_Edit.jpg', '.jpg', '_GXTT'), 'IMG_001_GXTT.jpg');
+assert.equal(buildOutputFilename('mẫu 1_GXTT.png', '.jpg', '_GXTT'), 'mẫu 1_GXTT.jpg');
 assert.equal(resolveOutputFormat({ name: 'a.jpg', type: 'image/jpeg' }, 'jpeg-max').quality, 0.98);
 assert.equal(resolveOutputFormat({ name: 'a.png', type: 'image/png' }, 'auto-high').mimeType, 'image/png');
 
@@ -90,4 +92,44 @@ await new Promise((resolve, reject) => {
   srv.listen(0, '127.0.0.1', () => srv.close(resolve));
 });
 
-console.log('ALL_ENGINE_AND_HTTPS_TESTS_PASSED');
+// 6. Kiểm tra kho 148 bộ LUTs, trình đọc .cube, trạng thái Edit & khớp 100% ID giữa index.html và app.js
+import {
+  DEFAULT_EDIT_PARAMS,
+  hasActivePhotoEdits,
+  parseCubeFileText
+} from './webapp/photo-editor.js';
+
+assert.equal(hasActivePhotoEdits(DEFAULT_EDIT_PARAMS), false);
+assert.equal(hasActivePhotoEdits({ ...DEFAULT_EDIT_PARAMS, skinEven: 40 }), true);
+assert.equal(hasActivePhotoEdits({ ...DEFAULT_EDIT_PARAMS, lutId: 'lut_001', lutIntensity: 80 }), true);
+assert.equal(hasActivePhotoEdits({ ...DEFAULT_EDIT_PARAMS, lutId: 'lut_001', lutIntensity: 0 }), false);
+
+const miniCube = [
+  'TITLE "Test Mini"',
+  'LUT_3D_SIZE 2',
+  '0 0 0', '1 0 0', '0 1 0', '1 1 0',
+  '0 0 1', '1 0 1', '0 1 1', '1 1 1'
+].join('\n');
+const parsedCustom = parseCubeFileText(miniCube, 'MyWarm.cube');
+assert.equal(parsedCustom.size, 2);
+assert.equal(parsedCustom.rgba.length, 2 * 2 * 2 * 4);
+
+const lutManifest = JSON.parse(fs.readFileSync('webapp/assets/luts/manifest.json', 'utf8'));
+assert(lutManifest.length >= 145, `Expected >=145 LUTs, got ${lutManifest.length}`);
+for (const entry of lutManifest) {
+  const p = path.join('webapp/assets/luts', entry.file);
+  const buf = fs.readFileSync(p);
+  assert.equal(buf[0], 0x89);
+  assert.equal(buf.readUInt32BE(16), entry.size, `Width of ${entry.file} must equal size`);
+  assert.equal(buf.readUInt32BE(20), entry.size * entry.size, `Height of ${entry.file} must equal size^2`);
+}
+
+// Đối chiếu mọi getElementById trong app.js đều tồn tại trong index.html
+const htmlSrc = fs.readFileSync('webapp/index.html', 'utf8');
+const appSrc = fs.readFileSync('webapp/app.js', 'utf8');
+const htmlIds = new Set([...htmlSrc.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
+for (const m of appSrc.matchAll(/getElementById\('([^']+)'\)/g)) {
+  assert(htmlIds.has(m[1]), `Missing id="${m[1]}" in webapp/index.html!`);
+}
+
+console.log('ALL_ENGINE_LUT_UI_AND_HTTPS_TESTS_PASSED');

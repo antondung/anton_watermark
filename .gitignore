@@ -3,3 +3,4 @@ node_modules/
 .local-ssl/
 Thumbs.db
 .DS_Store
+Luts color*.zip

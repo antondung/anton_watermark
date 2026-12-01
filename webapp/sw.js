@@ -1,16 +1,18 @@
-const CACHE_NAME = 'gxtt-watermark-pwa-v3';
+const CACHE_NAME = 'gxtt-watermark-pwa-v7';
 const CORE_ASSETS = [
   './',
   './index.html',
   './styles.css',
   './app.js',
   './engine.js',
+  './photo-editor.js',
   './manifest.webmanifest',
   './assets/logo-trimmed.png',
   './assets/icon-192.png',
   './assets/icon-512.png',
   './assets/icon-maskable-512.png',
-  './assets/apple-touch-icon.png'
+  './assets/apple-touch-icon.png',
+  './assets/luts/manifest.json'
 ];
 
 self.addEventListener('install', (event) => {
@@ -27,7 +29,6 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Ưu tiên mạng trước (Network-First) để luôn nhận giao diện mới nhất, tự dùng Cache khi mất mạng
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   event.respondWith(

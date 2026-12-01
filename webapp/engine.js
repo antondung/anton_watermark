@@ -1,5 +1,7 @@
-// Bộ xử lý ảnh bản quyền - Truyền Thông Giới Trẻ Giáo Xứ Thượng Thụy
+// Bộ xử lý ảnh bản quyền & chỉnh màu/da - Truyền Thông Giới Trẻ Giáo Xứ Thượng Thụy
 // Xử lý 100% trên thiết bị, tuần tự tiết kiệm RAM, bảo toàn độ phân giải gốc / Full HD / 4K.
+
+import { gpuPhotoEditor, hasActivePhotoEdits, DEFAULT_EDIT_PARAMS } from './photo-editor.js';
 
 export const CORNERS = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
 
@@ -455,7 +457,7 @@ export async function analyzeSmartPlacement({
   };
 }
 
-// --- Ghép logo độ phân giải cao và xuất Blob chất lượng gốc + Thumbnail nhẹ cho giao diện ---
+// --- Chỉnh màu/da GPU + Ghép logo độ phân giải cao và xuất Blob chất lượng gốc ---
 export async function renderPhotoItem({
   file,
   logoImg,
@@ -467,62 +469,17 @@ export async function renderPhotoItem({
     const img = await loadImage(srcUrl);
     const srcW = img.naturalWidth || img.width;
     const srcH = img.naturalHeight || img.height;
-    const logoAspect = logoImg.naturalWidth / logoImg.naturalHeight;
 
-    // Phân tích vị trí (nếu người dùng đã tự chọn góc / kéo tay riêng cho ảnh này thì ưu tiên lựa chọn đó)
-    let chosenCorner = settings.preferredCorner || 'top-left';
-    let smartScaleAdjust = 1.0;
-    let shadowBoost = 0.16;
-    let autoMoved = false;
-    let reason = 'Chuẩn theo mẫu';
-    let customPos = null;
+    const workflowMode = settings.workflowMode || 'logo'; // 'logo' | 'edit' | 'both'
+    const enableEdit = workflowMode === 'edit' || workflowMode === 'both';
+    const enableLogo = (workflowMode === 'logo' || workflowMode === 'both') && Boolean(logoImg);
 
-    if (itemOverride && itemOverride.corner) {
-      chosenCorner = itemOverride.corner;
-      customPos = itemOverride.customPos || null;
-      const stats = await analyzeSmartPlacement({
-        img,
-        srcW,
-        srcH,
-        logoAspect,
-        mode: 'standard',
-        preferredCorner: chosenCorner === 'custom' ? 'top-left' : chosenCorner,
-        scaleFactor: settings.scaleFactor,
-        marginFactor: settings.marginFactor
-      });
-      shadowBoost = stats.shadowBoost;
-      reason = chosenCorner === 'custom' ? 'Đã kéo chỉnh vị trí tay' : `Đã chọn góc ${CORNER_LABELS[chosenCorner]}`;
-    } else {
-      const smart = await analyzeSmartPlacement({
-        img,
-        srcW,
-        srcH,
-        logoAspect,
-        mode: settings.mode,
-        preferredCorner: settings.preferredCorner || 'top-left',
-        scaleFactor: settings.scaleFactor,
-        marginFactor: settings.marginFactor
-      });
-      chosenCorner = smart.corner;
-      smartScaleAdjust = smart.smartScaleAdjust;
-      shadowBoost = smart.shadowBoost;
-      autoMoved = smart.autoMoved;
-      reason = smart.reason;
-    }
-
-    const individualScale = itemOverride?.scaleFactor ?? 1.0;
-    const effectiveScale = settings.scaleFactor * smartScaleAdjust * individualScale;
+    const effectiveEdit = enableEdit
+      ? { ...DEFAULT_EDIT_PARAMS, ...(settings.editParams || {}), ...(itemOverride?.editParams || {}) }
+      : null;
+    const isEdited = enableEdit && hasActivePhotoEdits(effectiveEdit);
 
     const { width: outW, height: outH } = computeOutputDimensions(srcW, srcH, settings.resolutionMode);
-    const placement = computeLogoPlacement({
-      outW,
-      outH,
-      logoAspect,
-      corner: chosenCorner,
-      scaleFactor: effectiveScale,
-      marginFactor: settings.marginFactor,
-      customPos
-    });
 
     // Render ảnh đầu ra ở đúng độ phân giải chuẩn (Full HD / 4K / Gốc 100%)
     const canvas = document.createElement('canvas');
@@ -531,24 +488,100 @@ export async function renderPhotoItem({
     const ctx = canvas.getContext('2d', { alpha: false });
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(img, 0, 0, outW, outH);
 
-    // Bóng đổ mềm thích ứng giúp logo nổi khối trên nền trắng sáng mà vẫn tự nhiên trên nền tối
-    ctx.save();
-    ctx.globalAlpha = settings.opacity ?? 1.0;
-    if (shadowBoost > 0.05) {
-      ctx.shadowColor = `rgba(0, 0, 0, ${shadowBoost.toFixed(2)})`;
-      ctx.shadowBlur = Math.max(3, Math.round(placement.height * 0.075));
-      ctx.shadowOffsetX = 0;
-      ctx.shadowOffsetY = Math.max(1, Math.round(placement.height * 0.022));
+    // BƯỚC 1: Chạy Chỉnh màu + 3D LUT + Làm đẹp da trên GPU trước (để Logo không bị biến màu theo LUT)
+    if (isEdited) {
+      const editedSurface = await gpuPhotoEditor.render(img, outW, outH, effectiveEdit);
+      ctx.drawImage(editedSurface, 0, 0, outW, outH);
+      gpuPhotoEditor.releaseFrameMemory();
+    } else {
+      ctx.drawImage(img, 0, 0, outW, outH);
     }
-    ctx.drawImage(logoImg, placement.x, placement.y, placement.width, placement.height);
-    ctx.restore();
+
+    // BƯỚC 2: Tự động căn chỉnh & đóng dấu Logo (chỉ chạy ở mục 1 "Logo" và mục 3 "Logo + Edit")
+    let chosenCorner = settings.preferredCorner || 'top-left';
+    let placementRatio = null;
+    let autoMoved = false;
+    let reason = isEdited ? 'Đã áp dụng chỉnh màu / làm đẹp' : 'Ảnh gốc giữ nguyên độ nét';
+
+    if (enableLogo) {
+      const logoAspect = logoImg.naturalWidth / logoImg.naturalHeight;
+      let smartScaleAdjust = 1.0;
+      let shadowBoost = 0.16;
+      let customPos = null;
+
+      // Đo trên bề mặt ảnh đã chỉnh sáng/màu để bóng đổ dưới logo thích ứng chuẩn nhất
+      const probeSource = isEdited ? canvas : img;
+
+      if (itemOverride && itemOverride.corner) {
+        chosenCorner = itemOverride.corner;
+        customPos = itemOverride.customPos || null;
+        const stats = await analyzeSmartPlacement({
+          img: probeSource,
+          srcW: outW,
+          srcH: outH,
+          logoAspect,
+          mode: 'standard',
+          preferredCorner: chosenCorner === 'custom' ? 'top-left' : chosenCorner,
+          scaleFactor: settings.scaleFactor,
+          marginFactor: settings.marginFactor
+        });
+        shadowBoost = stats.shadowBoost;
+        reason = chosenCorner === 'custom' ? 'Đã kéo chỉnh vị trí tay' : `Đã chọn góc ${CORNER_LABELS[chosenCorner]}`;
+      } else {
+        const smart = await analyzeSmartPlacement({
+          img: probeSource,
+          srcW: outW,
+          srcH: outH,
+          logoAspect,
+          mode: settings.mode,
+          preferredCorner: settings.preferredCorner || 'top-left',
+          scaleFactor: settings.scaleFactor,
+          marginFactor: settings.marginFactor
+        });
+        chosenCorner = smart.corner;
+        smartScaleAdjust = smart.smartScaleAdjust;
+        shadowBoost = smart.shadowBoost;
+        autoMoved = smart.autoMoved;
+        reason = smart.reason;
+      }
+
+      const individualScale = itemOverride?.scaleFactor ?? 1.0;
+      const effectiveScale = settings.scaleFactor * smartScaleAdjust * individualScale;
+
+      const placement = computeLogoPlacement({
+        outW,
+        outH,
+        logoAspect,
+        corner: chosenCorner,
+        scaleFactor: effectiveScale,
+        marginFactor: settings.marginFactor,
+        customPos
+      });
+
+      ctx.save();
+      ctx.globalAlpha = settings.opacity ?? 1.0;
+      if (shadowBoost > 0.05) {
+        ctx.shadowColor = `rgba(0, 0, 0, ${shadowBoost.toFixed(2)})`;
+        ctx.shadowBlur = Math.max(3, Math.round(placement.height * 0.075));
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = Math.max(1, Math.round(placement.height * 0.022));
+      }
+      ctx.drawImage(logoImg, placement.x, placement.y, placement.width, placement.height);
+      ctx.restore();
+
+      placementRatio = {
+        xRatio: placement.x / outW,
+        yRatio: placement.y / outH,
+        wRatio: placement.width / outW,
+        hRatio: placement.height / outH
+      };
+    }
 
     const { mimeType, quality, ext } = resolveOutputFormat(file, settings.formatMode);
     const fullBlob = await canvasToBlob(canvas, mimeType, quality);
 
-    // Tạo ảnh xem trước nhẹ (~480px) cho lưới 100 ảnh mượt nhẹ trên điện thoại
+    // Tạo ảnh xem trước nhẹ (~520px) cho lưới 100 ảnh mượt nhẹ trên điện thoại
     const previewScale = Math.min(1, 520 / Math.max(outW, outH));
     const prevCanvas = document.createElement('canvas');
     prevCanvas.width = Math.max(1, Math.round(outW * previewScale));
@@ -566,7 +599,8 @@ export async function renderPhotoItem({
     prevCanvas.width = 1;
     prevCanvas.height = 1;
 
-    const outputName = buildOutputFilename(file.name, ext);
+    const suffix = enableLogo ? '_GXTT' : '_Edit';
+    const outputName = buildOutputFilename(file.name, ext, suffix);
 
     return {
       fullBlob,
@@ -577,13 +611,10 @@ export async function renderPhotoItem({
       srcH,
       outW,
       outH,
+      hasLogo: enableLogo,
+      isEdited,
       corner: chosenCorner,
-      placement: {
-        xRatio: placement.x / outW,
-        yRatio: placement.y / outH,
-        wRatio: placement.width / outW,
-        hRatio: placement.height / outH
-      },
+      placement: placementRatio,
       autoMoved,
       reason
     };
@@ -609,10 +640,9 @@ export function resolveOutputFormat(file, formatMode = 'auto-high') {
   return { mimeType: 'image/jpeg', quality: 0.98, ext: '.jpg' };
 }
 
-export function buildOutputFilename(originalName, ext) {
-  const base = (originalName || 'anh').replace(/\.[^.]+$/, '');
-  const cleanBase = base.endsWith('_GXTT') ? base : `${base}_GXTT`;
-  return `${cleanBase}${ext}`;
+export function buildOutputFilename(originalName, ext, suffix = '_GXTT') {
+  const base = (originalName || 'anh').replace(/\.[^.]+$/, '').replace(/_(GXTT|Edit)$/i, '');
+  return `${base}${suffix}${ext}`;
 }
 
 export function loadImage(url) {
