@@ -4,3 +4,7 @@ node_modules/
 Thumbs.db
 .DS_Store
 Luts color*.zip
+cube_out/
+meitu_clean/
+meitu_vip_fixed/
+

@@ -77,6 +77,7 @@ export function hasActivePhotoEdits(params) {
 
 // --- Quản lý danh sách LUT & bộ nhớ đệm 3D LUT ---
 let lutCatalogCache = null;
+let meituCatalogCache = null;
 const lutDataCache = new Map(); // lutId -> { size: number, rgba: Uint8Array }
 const customLuts = new Map();   // lutId -> { id, name, category, size, rgba, colors }
 
@@ -86,6 +87,22 @@ export async function loadLutCatalog() {
   if (!res.ok) throw new Error('Không tải được danh mục LUT màu');
   lutCatalogCache = await res.json();
   return lutCatalogCache;
+}
+
+export async function loadMeituCatalog() {
+  if (meituCatalogCache) return meituCatalogCache;
+  const res = await fetch('./assets/luts/meitu-clean/manifest.json');
+  if (!res.ok) throw new Error('Không tải được danh mục Màu Meitu');
+  const catalog = await res.json();
+  if (!Array.isArray(catalog?.categories) || !Array.isArray(catalog?.items)) {
+    throw new Error('Danh mục Màu Meitu không hợp lệ');
+  }
+  meituCatalogCache = catalog;
+  return meituCatalogCache;
+}
+
+export function getMeituCatalog() {
+  return meituCatalogCache;
 }
 
 export function getAllAvailableLuts() {
@@ -103,7 +120,9 @@ export async function getLut3DData(lutId) {
     return data;
   }
 
-  const catalog = await loadLutCatalog();
+  const catalog = lutId.startsWith('meitu_fixed_')
+    ? (await loadMeituCatalog()).items
+    : await loadLutCatalog();
   const entry = catalog.find((it) => it.id === lutId);
   if (!entry) return null;
 

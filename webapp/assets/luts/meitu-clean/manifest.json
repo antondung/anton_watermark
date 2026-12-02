@@ -1,0 +1,4523 @@
+{
+  "categories": [
+    {
+      "id": "group_e6e9ff58926e8752",
+      "label": "Nổi bật",
+      "count": 11
+    },
+    {
+      "id": "group_6190bfb6cfcff35d",
+      "label": "Meitu VIP",
+      "count": 1
+    },
+    {
+      "id": "group_41d011e3b46b823b",
+      "label": "Thuần khiết",
+      "count": 32
+    },
+    {
+      "id": "group_0bebae8e6c37e5e5",
+      "label": "Tự nhiên",
+      "count": 7
+    },
+    {
+      "id": "group_d6acb6d51cfc5749",
+      "label": "Natural",
+      "count": 20
+    },
+    {
+      "id": "group_38fdf519314e3151",
+      "label": "iPhone",
+      "count": 11
+    },
+    {
+      "id": "group_b22e38714a460e10",
+      "label": "Máy ảnh CCD",
+      "count": 15
+    },
+    {
+      "id": "group_66dfd0071d636ea2",
+      "label": "CCD",
+      "count": 13
+    },
+    {
+      "id": "group_dccbc2e5326fdb19",
+      "label": "Đèn flash",
+      "count": 19
+    },
+    {
+      "id": "group_b816daab797a67fe",
+      "label": "phim Hàn",
+      "count": 3
+    },
+    {
+      "id": "group_113af97940c30181",
+      "label": "Film",
+      "count": 27
+    },
+    {
+      "id": "group_99cc072d1e8c6a67",
+      "label": "Phim",
+      "count": 7
+    },
+    {
+      "id": "group_26e9aaa8c47ae170",
+      "label": "Film-like",
+      "count": 1
+    },
+    {
+      "id": "group_2c8cbaf9516069be",
+      "label": "INSTAX",
+      "count": 8
+    },
+    {
+      "id": "group_f41c7e0a6f974b84",
+      "label": "Retro",
+      "count": 27
+    },
+    {
+      "id": "group_951d264f166416e0",
+      "label": "Cổ điển",
+      "count": 6
+    },
+    {
+      "id": "group_7a1981909b54ff8a",
+      "label": "Cơ bản",
+      "count": 10
+    },
+    {
+      "id": "group_b36c2611dcdfa190",
+      "label": "Daily",
+      "count": 4
+    },
+    {
+      "id": "group_e94c79197f8a3b45",
+      "label": "Tình yêu",
+      "count": 2
+    },
+    {
+      "id": "group_1f75378406ec68a4",
+      "label": "Du lịch",
+      "count": 7
+    },
+    {
+      "id": "group_d5fcc24fe0b23659",
+      "label": "Ẩm thực",
+      "count": 11
+    },
+    {
+      "id": "group_b478e6d17e3458ff",
+      "label": "Buổi tối",
+      "count": 9
+    },
+    {
+      "id": "group_db29e82a9287fc28",
+      "label": "Spring",
+      "count": 6
+    },
+    {
+      "id": "group_c0de243c407c0e98",
+      "label": "Summer",
+      "count": 3
+    },
+    {
+      "id": "group_1ee63a65f0ca227c",
+      "label": "Mùa Thu",
+      "count": 4
+    },
+    {
+      "id": "group_1b17869e03ecc1b0",
+      "label": "Winter",
+      "count": 2
+    },
+    {
+      "id": "group_30152252234e6da4",
+      "label": "Golden",
+      "count": 2
+    },
+    {
+      "id": "group_7fd142da3fac060e",
+      "label": "Sparling",
+      "count": 4
+    },
+    {
+      "id": "group_c01576cf2381888c",
+      "label": "Shade",
+      "count": 5
+    },
+    {
+      "id": "group_5f56dd30b53ee6f5",
+      "label": "Sporting Life",
+      "count": 5
+    },
+    {
+      "id": "group_9e5dbf60f650f0cd",
+      "label": "Lomo",
+      "count": 6
+    },
+    {
+      "id": "group_dd384d8d18adf6f4",
+      "label": "Y2K",
+      "count": 7
+    },
+    {
+      "id": "group_3627fee602b8c6fc",
+      "label": "Các màu sắc",
+      "count": 8
+    },
+    {
+      "id": "group_36568d110deed994",
+      "label": "B&W",
+      "count": 7
+    },
+    {
+      "id": "group_8124f27abc557529",
+      "label": "Khac",
+      "count": 24
+    }
+  ],
+  "items": [
+    {
+      "id": "meitu_fixed_aafe4706ed26d8f4",
+      "name": "Đen tối",
+      "category": "group_e6e9ff58926e8752",
+      "groupName": "Nổi bật",
+      "size": 33,
+      "file": "meitu-clean/cb20ba48780f65a6.png",
+      "colors": [
+        "#c1c2c0",
+        "#31302f",
+        "#100f0e"
+      ]
+    },
+    {
+      "id": "meitu_fixed_4a14fb77d3f60c2b",
+      "name": "Độ sáng",
+      "category": "group_e6e9ff58926e8752",
+      "groupName": "Nổi bật",
+      "size": 33,
+      "file": "meitu-clean/6b6591305dc8313f.png",
+      "colors": [
+        "#e5bfb0",
+        "#50a0d8",
+        "#2e252e"
+      ]
+    },
+    {
+      "id": "meitu_fixed_b51a32a43d2a0434",
+      "name": "Hân hoan",
+      "category": "group_e6e9ff58926e8752",
+      "groupName": "Nổi bật",
+      "size": 33,
+      "file": "meitu-clean/f2a62421e979a56a.png",
+      "colors": [
+        "#e7c5b0",
+        "#69aad4",
+        "#3b2e3e"
+      ]
+    },
+    {
+      "id": "meitu_fixed_218ab1a76a9ffd2d",
+      "name": "Khử vàng",
+      "category": "group_e6e9ff58926e8752",
+      "groupName": "Nổi bật",
+      "size": 33,
+      "file": "meitu-clean/3e020ea001a3677b.png",
+      "colors": [
+        "#edd5d1",
+        "#6ec1e0",
+        "#493b52"
+      ]
+    },
+    {
+      "id": "meitu_fixed_2031484355e577df",
+      "name": "Mơ hồ",
+      "category": "group_e6e9ff58926e8752",
+      "groupName": "Nổi bật",
+      "size": 33,
+      "file": "meitu-clean/c5d18c1ca2c232d3.png",
+      "colors": [
+        "#c4bab7",
+        "#65a1cc",
+        "#5a3b3e"
+      ]
+    },
+    {
+      "id": "meitu_fixed_a2b3b65fa329e780",
+      "name": "Phấn đào",
+      "category": "group_e6e9ff58926e8752",
+      "groupName": "Nổi bật",
+      "size": 33,
+      "file": "meitu-clean/bbe635f238d276ec.png",
+      "colors": [
+        "#e5bbad",
+        "#61a7dc",
+        "#413146"
+      ]
+    },
+    {
+      "id": "meitu_fixed_b374778445b13c0f",
+      "name": "Ricoh",
+      "category": "group_e6e9ff58926e8752",
+      "groupName": "Nổi bật",
+      "size": 33,
+      "file": "meitu-clean/f2e3b1d75c54926d.png",
+      "colors": [
+        "#d6aca3",
+        "#77a5c3",
+        "#40394c"
+      ]
+    },
+    {
+      "id": "meitu_fixed_4bbbe8bdb5ddea57",
+      "name": "Sáng nét",
+      "category": "group_e6e9ff58926e8752",
+      "groupName": "Nổi bật",
+      "size": 33,
+      "file": "meitu-clean/f0716ba471292c21.png",
+      "colors": [
+        "#e9bba9",
+        "#51a4d7",
+        "#3b2e3f"
+      ]
+    },
+    {
+      "id": "meitu_fixed_57907b507f633447",
+      "name": "Tinh vi",
+      "category": "group_e6e9ff58926e8752",
+      "groupName": "Nổi bật",
+      "size": 33,
+      "file": "meitu-clean/aa772290db5f14d3.png",
+      "colors": [
+        "#e6bea6",
+        "#5ea6cd",
+        "#2a222a"
+      ]
+    },
+    {
+      "id": "meitu_fixed_a4bbe3868eb4df81",
+      "name": "Tự nhiên",
+      "category": "group_e6e9ff58926e8752",
+      "groupName": "Nổi bật",
+      "size": 33,
+      "file": "meitu-clean/8c5ac664bda48c03.png",
+      "colors": [
+        "#e9c9b4",
+        "#6eb4d6",
+        "#3e313b"
+      ]
+    },
+    {
+      "id": "meitu_fixed_d4749bc738b3643b",
+      "name": "Xoá mù",
+      "category": "group_e6e9ff58926e8752",
+      "groupName": "Nổi bật",
+      "size": 33,
+      "file": "meitu-clean/95cca6e15c8f5d0e.png",
+      "colors": [
+        "#cda185",
+        "#0981ac",
+        "#191319"
+      ]
+    },
+    {
+      "id": "meitu_fixed_562c2cebedcc74ed",
+      "name": "Mặt trời",
+      "category": "group_6190bfb6cfcff35d",
+      "groupName": "Meitu VIP",
+      "size": 33,
+      "file": "meitu-clean/e899d3e822242e29.png",
+      "colors": [
+        "#fdd198",
+        "#08c7bf",
+        "#7e6555"
+      ]
+    },
+    {
+      "id": "meitu_fixed_1eca937d48c54a3d",
+      "name": "Bí ẩn",
+      "category": "group_41d011e3b46b823b",
+      "groupName": "Thuần khiết",
+      "size": 33,
+      "file": "meitu-clean/9f5cd75254562d57.png",
+      "colors": [
+        "#e8b8a6",
+        "#688da4",
+        "#24201d"
+      ]
+    },
+    {
+      "id": "meitu_fixed_155b6588eef4ffab",
+      "name": "Bình yên",
+      "category": "group_41d011e3b46b823b",
+      "groupName": "Thuần khiết",
+      "size": 33,
+      "file": "meitu-clean/10ed5cf0a88c6446.png",
+      "colors": [
+        "#e8b7a3",
+        "#31aed4",
+        "#312845"
+      ]
+    },
+    {
+      "id": "meitu_fixed_9a548f0af91c7427",
+      "name": "Bóng đêm",
+      "category": "group_41d011e3b46b823b",
+      "groupName": "Thuần khiết",
+      "size": 33,
+      "file": "meitu-clean/da07f9fb5199a7cf.png",
+      "colors": [
+        "#c1a291",
+        "#468eb1",
+        "#151216"
+      ]
+    },
+    {
+      "id": "meitu_fixed_ad19974847e7175b",
+      "name": "Bưởi",
+      "category": "group_41d011e3b46b823b",
+      "groupName": "Thuần khiết",
+      "size": 33,
+      "file": "meitu-clean/152d9eeddae527d9.png",
+      "colors": [
+        "#e4c3b7",
+        "#59b4d0",
+        "#5b4257"
+      ]
+    },
+    {
+      "id": "meitu_fixed_78c42de6157a452d",
+      "name": "Crush",
+      "category": "group_41d011e3b46b823b",
+      "groupName": "Thuần khiết",
+      "size": 33,
+      "file": "meitu-clean/823ed04ee7741327.png",
+      "colors": [
+        "#e1b1aa",
+        "#8c9fc3",
+        "#544252"
+      ]
+    },
+    {
+      "id": "meitu_fixed_719a5b9d04802b4b",
+      "name": "Cúc tâm tư",
+      "category": "group_41d011e3b46b823b",
+      "groupName": "Thuần khiết",
+      "size": 33,
+      "file": "meitu-clean/33db21a911108285.png",
+      "colors": [
+        "#ddb591",
+        "#6e99b9",
+        "#30272c"
+      ]
+    },
+    {
+      "id": "meitu_fixed_f44cca05b2c0531f",
+      "name": "Da hồng",
+      "category": "group_41d011e3b46b823b",
+      "groupName": "Thuần khiết",
+      "size": 33,
+      "file": "meitu-clean/839161de4a7371fd.png",
+      "colors": [
+        "#f5d2c1",
+        "#44abe7",
+        "#2f232f"
+      ]
+    },
+    {
+      "id": "meitu_fixed_8b9e521262d22541",
+      "name": "Đầu thu",
+      "category": "group_41d011e3b46b823b",
+      "groupName": "Thuần khiết",
+      "size": 33,
+      "file": "meitu-clean/bf25d7c52d874a4a.png",
+      "colors": [
+        "#e9bc9a",
+        "#78b2cd",
+        "#4b3b41"
+      ]
+    },
+    {
+      "id": "meitu_fixed_aabaa40871dcbfdc",
+      "name": "Hào quang",
+      "category": "group_41d011e3b46b823b",
+      "groupName": "Thuần khiết",
+      "size": 33,
+      "file": "meitu-clean/8fc25b44e7bb2db6.png",
+      "colors": [
+        "#e5c3a7",
+        "#49aed6",
+        "#482c30"
+      ]
+    },
+    {
+      "id": "meitu_fixed_fa2b36783b595dbd",
+      "name": "Lá phong",
+      "category": "group_41d011e3b46b823b",
+      "groupName": "Thuần khiết",
+      "size": 33,
+      "file": "meitu-clean/f2c9e826d04219d9.png",
+      "colors": [
+        "#d7a67a",
+        "#86a5b1",
+        "#43332b"
+      ]
+    },
+    {
+      "id": "meitu_fixed_3e8a3b118d14e4b1",
+      "name": "Lan hồ điệp",
+      "category": "group_41d011e3b46b823b",
+      "groupName": "Thuần khiết",
+      "size": 33,
+      "file": "meitu-clean/0233fb9fb0618ad1.png",
+      "colors": [
+        "#f2ccbe",
+        "#71badf",
+        "#49353d"
+      ]
+    },
+    {
+      "id": "meitu_fixed_6bf5b81e2fd0cf38",
+      "name": "Lãng mạn",
+      "category": "group_41d011e3b46b823b",
+      "groupName": "Thuần khiết",
+      "size": 33,
+      "file": "meitu-clean/ea20f412f7c8cd60.png",
+      "colors": [
+        "#d1beb4",
+        "#6aabd6",
+        "#44435c"
+      ]
+    },
+    {
+      "id": "meitu_fixed_fad5c75e1d087fe5",
+      "name": "Lo-Fi 1.4",
+      "category": "group_41d011e3b46b823b",
+      "groupName": "Thuần khiết",
+      "size": 33,
+      "file": "meitu-clean/32dd60ab353896e3.png",
+      "colors": [
+        "#ddd1cf",
+        "#73b6e4",
+        "#4b4752"
+      ]
+    },
+    {
+      "id": "meitu_fixed_c3f843b0cadc452b",
+      "name": "Lo-Fi 3.6",
+      "category": "group_41d011e3b46b823b",
+      "groupName": "Thuần khiết",
+      "size": 33,
+      "file": "meitu-clean/b752fab02c725710.png",
+      "colors": [
+        "#f1e1d4",
+        "#79c7f4",
+        "#5d5466"
+      ]
+    },
+    {
+      "id": "meitu_fixed_2c3605dbc4bd3c14",
+      "name": "Mori",
+      "category": "group_41d011e3b46b823b",
+      "groupName": "Thuần khiết",
+      "size": 33,
+      "file": "meitu-clean/7e754ce74f9ae006.png",
+      "colors": [
+        "#e7dfcf",
+        "#71c2de",
+        "#383d3d"
+      ]
+    },
+    {
+      "id": "meitu_fixed_5ce366f5c814b7be",
+      "name": "Mùa thu",
+      "category": "group_41d011e3b46b823b",
+      "groupName": "Thuần khiết",
+      "size": 33,
+      "file": "meitu-clean/3bde0a62f5c9af05.png",
+      "colors": [
+        "#dbac95",
+        "#5c9eb3",
+        "#55342d"
+      ]
+    },
+    {
+      "id": "meitu_fixed_bfa3e7e11560eec9",
+      "name": "Nguyệt thực",
+      "category": "group_41d011e3b46b823b",
+      "groupName": "Thuần khiết",
+      "size": 33,
+      "file": "meitu-clean/b0ff9431027fdfba.png",
+      "colors": [
+        "#c9ab9b",
+        "#5998bb",
+        "#2b2c33"
+      ]
+    },
+    {
+      "id": "meitu_fixed_e02c3ebf9fd17732",
+      "name": "Người yêu",
+      "category": "group_41d011e3b46b823b",
+      "groupName": "Thuần khiết",
+      "size": 33,
+      "file": "meitu-clean/dcfd028640c01611.png",
+      "colors": [
+        "#e4beb3",
+        "#3c6f95",
+        "#382837"
+      ]
+    },
+    {
+      "id": "meitu_fixed_aae78e88178a6ab8",
+      "name": "Phantom",
+      "category": "group_41d011e3b46b823b",
+      "groupName": "Thuần khiết",
+      "size": 33,
+      "file": "meitu-clean/5a59778a99c07231.png",
+      "colors": [
+        "#bd9d92",
+        "#4c75a1",
+        "#151317"
+      ]
+    },
+    {
+      "id": "meitu_fixed_e9963920ce384200",
+      "name": "Phấn đào",
+      "category": "group_41d011e3b46b823b",
+      "groupName": "Thuần khiết",
+      "size": 33,
+      "file": "meitu-clean/bbe635f238d276ec.png",
+      "colors": [
+        "#e5bbad",
+        "#61a7dc",
+        "#413146"
+      ]
+    },
+    {
+      "id": "meitu_fixed_e5687a80ddca9ddf",
+      "name": "Phô mai",
+      "category": "group_41d011e3b46b823b",
+      "groupName": "Thuần khiết",
+      "size": 33,
+      "file": "meitu-clean/7cdbed13194375db.png",
+      "colors": [
+        "#d2b79e",
+        "#3990b7",
+        "#282127"
+      ]
+    },
+    {
+      "id": "meitu_fixed_292494ee45b435aa",
+      "name": "Phun nước",
+      "category": "group_41d011e3b46b823b",
+      "groupName": "Thuần khiết",
+      "size": 33,
+      "file": "meitu-clean/f739dfc9e9869972.png",
+      "colors": [
+        "#f6d7cb",
+        "#63d0fa",
+        "#563e5a"
+      ]
+    },
+    {
+      "id": "meitu_fixed_633fa07d15eee530",
+      "name": "Sakura",
+      "category": "group_41d011e3b46b823b",
+      "groupName": "Thuần khiết",
+      "size": 33,
+      "file": "meitu-clean/d23eb57adc109b3c.png",
+      "colors": [
+        "#dcbdb3",
+        "#79b4da",
+        "#4c3d51"
+      ]
+    },
+    {
+      "id": "meitu_fixed_f9b4d484b6382e51",
+      "name": "Thu ấm áp",
+      "category": "group_41d011e3b46b823b",
+      "groupName": "Thuần khiết",
+      "size": 33,
+      "file": "meitu-clean/a4f9ceb0bccdb381.png",
+      "colors": [
+        "#ecbea8",
+        "#5eb3d4",
+        "#654b45"
+      ]
+    },
+    {
+      "id": "meitu_fixed_7074e00ad049a54d",
+      "name": "Trăng thơ",
+      "category": "group_41d011e3b46b823b",
+      "groupName": "Thuần khiết",
+      "size": 33,
+      "file": "meitu-clean/808e6b5c3c8b3865.png",
+      "colors": [
+        "#e8c7bf",
+        "#518ef3",
+        "#272141"
+      ]
+    },
+    {
+      "id": "meitu_fixed_28e0d501b1ec41aa",
+      "name": "Trăng xám",
+      "category": "group_41d011e3b46b823b",
+      "groupName": "Thuần khiết",
+      "size": 33,
+      "file": "meitu-clean/4c0ecf7f8a22eb03.png",
+      "colors": [
+        "#c4bec6",
+        "#6facd0",
+        "#313e53"
+      ]
+    },
+    {
+      "id": "meitu_fixed_7681b2945de24e35",
+      "name": "Tử đằng",
+      "category": "group_41d011e3b46b823b",
+      "groupName": "Thuần khiết",
+      "size": 33,
+      "file": "meitu-clean/7b11790620029787.png",
+      "colors": [
+        "#e1bdc0",
+        "#62a9df",
+        "#322f38"
+      ]
+    },
+    {
+      "id": "meitu_fixed_549999db517d3b79",
+      "name": "Vista 400",
+      "category": "group_41d011e3b46b823b",
+      "groupName": "Thuần khiết",
+      "size": 33,
+      "file": "meitu-clean/4f5c341674684266.png",
+      "colors": [
+        "#e7c4b2",
+        "#94a1b1",
+        "#281721"
+      ]
+    },
+    {
+      "id": "meitu_fixed_2cfb6efbf4d10453",
+      "name": "Xạ hương mộc",
+      "category": "group_41d011e3b46b823b",
+      "groupName": "Thuần khiết",
+      "size": 33,
+      "file": "meitu-clean/4a27c226de3f8c43.png",
+      "colors": [
+        "#e7c4bb",
+        "#7d94cb",
+        "#2e202a"
+      ]
+    },
+    {
+      "id": "meitu_fixed_14f8ac595b64b0b7",
+      "name": "Xanh lam",
+      "category": "group_41d011e3b46b823b",
+      "groupName": "Thuần khiết",
+      "size": 33,
+      "file": "meitu-clean/0fafd094a18bc705.png",
+      "colors": [
+        "#f8cecd",
+        "#009ef9",
+        "#493664"
+      ]
+    },
+    {
+      "id": "meitu_fixed_659b1647840ad7f9",
+      "name": "Y2K",
+      "category": "group_41d011e3b46b823b",
+      "groupName": "Thuần khiết",
+      "size": 33,
+      "file": "meitu-clean/57ae7840c85d244b.png",
+      "colors": [
+        "#dbac75",
+        "#648594",
+        "#1a1616"
+      ]
+    },
+    {
+      "id": "meitu_fixed_c27f5bf28705be24",
+      "name": "Yama",
+      "category": "group_41d011e3b46b823b",
+      "groupName": "Thuần khiết",
+      "size": 33,
+      "file": "meitu-clean/9b26a2b970165ea0.png",
+      "colors": [
+        "#f5e6dc",
+        "#8ecbe9",
+        "#3b303c"
+      ]
+    },
+    {
+      "id": "meitu_fixed_d190f00952014c60",
+      "name": "Concert",
+      "category": "group_0bebae8e6c37e5e5",
+      "groupName": "Tự nhiên",
+      "size": 33,
+      "file": "meitu-clean/7103e69cd720b5f1.png",
+      "colors": [
+        "#f4e2dd",
+        "#7fd4ee",
+        "#4f4441"
+      ]
+    },
+    {
+      "id": "meitu_fixed_fd4159b29ad99fb2",
+      "name": "Da trắng",
+      "category": "group_0bebae8e6c37e5e5",
+      "groupName": "Tự nhiên",
+      "size": 33,
+      "file": "meitu-clean/1727d4b99f8b5093.png",
+      "colors": [
+        "#efd2c0",
+        "#75badd",
+        "#4a404c"
+      ]
+    },
+    {
+      "id": "meitu_fixed_614c5dcc3ed8f8ef",
+      "name": "Đồng cổ",
+      "category": "group_0bebae8e6c37e5e5",
+      "groupName": "Tự nhiên",
+      "size": 33,
+      "file": "meitu-clean/763892ef18907dc4.png",
+      "colors": [
+        "#f3ceb7",
+        "#54b0e1",
+        "#312731"
+      ]
+    },
+    {
+      "id": "meitu_fixed_88403cd4c32cdde2",
+      "name": "Hồng Ombre",
+      "category": "group_0bebae8e6c37e5e5",
+      "groupName": "Tự nhiên",
+      "size": 33,
+      "file": "meitu-clean/4a5cb6dc541a2ef0.png",
+      "colors": [
+        "#e0bdb6",
+        "#63a8d5",
+        "#392f3e"
+      ]
+    },
+    {
+      "id": "meitu_fixed_f2d399a260c98004",
+      "name": "Nâu đất",
+      "category": "group_0bebae8e6c37e5e5",
+      "groupName": "Tự nhiên",
+      "size": 33,
+      "file": "meitu-clean/f989d9552544e4f7.png",
+      "colors": [
+        "#ebc6b3",
+        "#47a2d7",
+        "#342a3d"
+      ]
+    },
+    {
+      "id": "meitu_fixed_5c0d67ef63482fd8",
+      "name": "Nhật báo",
+      "category": "group_0bebae8e6c37e5e5",
+      "groupName": "Tự nhiên",
+      "size": 33,
+      "file": "meitu-clean/60f603c95433b7f2.png",
+      "colors": [
+        "#f9ccb8",
+        "#63bae1",
+        "#3e3749"
+      ]
+    },
+    {
+      "id": "meitu_fixed_e66e5322a75fad29",
+      "name": "Ửng hồng",
+      "category": "group_0bebae8e6c37e5e5",
+      "groupName": "Tự nhiên",
+      "size": 33,
+      "file": "meitu-clean/d3b3632c3114991c.png",
+      "colors": [
+        "#e2bfac",
+        "#66b4e2",
+        "#383549"
+      ]
+    },
+    {
+      "id": "meitu_fixed_094790dc28e13b6e",
+      "name": "Aegean",
+      "category": "group_d6acb6d51cfc5749",
+      "groupName": "Natural",
+      "size": 33,
+      "file": "meitu-clean/69b81d0f8aa6af17.png",
+      "colors": [
+        "#e0cfd2",
+        "#129be7",
+        "#212330"
+      ]
+    },
+    {
+      "id": "meitu_fixed_723587f8a023c7f7",
+      "name": "Băng giá",
+      "category": "group_d6acb6d51cfc5749",
+      "groupName": "Natural",
+      "size": 33,
+      "file": "meitu-clean/160063cbf98f24f7.png",
+      "colors": [
+        "#e2c7c0",
+        "#5da4dc",
+        "#33293d"
+      ]
+    },
+    {
+      "id": "meitu_fixed_0c75f1113cde4a1d",
+      "name": "Chiều sâu",
+      "category": "group_d6acb6d51cfc5749",
+      "groupName": "Natural",
+      "size": 33,
+      "file": "meitu-clean/477dee38fc315a82.png",
+      "colors": [
+        "#f5dfd8",
+        "#47b1ef",
+        "#0b992f"
+      ]
+    },
+    {
+      "id": "meitu_fixed_9e28f9231834edf1",
+      "name": "Đánh bóng",
+      "category": "group_d6acb6d51cfc5749",
+      "groupName": "Natural",
+      "size": 33,
+      "file": "meitu-clean/2c57a76ab40319be.png",
+      "colors": [
+        "#dfc0a4",
+        "#4f9ab6",
+        "#22161b"
+      ]
+    },
+    {
+      "id": "meitu_fixed_5ffec5e5187422cf",
+      "name": "Đồng",
+      "category": "group_d6acb6d51cfc5749",
+      "groupName": "Natural",
+      "size": 33,
+      "file": "meitu-clean/0513653a9e9b8d87.png",
+      "colors": [
+        "#c8a088",
+        "#6d95ab",
+        "#2f292e"
+      ]
+    },
+    {
+      "id": "meitu_fixed_2e2e904850c7f19d",
+      "name": "Fair",
+      "category": "group_d6acb6d51cfc5749",
+      "groupName": "Natural",
+      "size": 33,
+      "file": "meitu-clean/6e0dee19c89f3594.png",
+      "colors": [
+        "#ebd2c8",
+        "#6eb3dd",
+        "#3a3342"
+      ]
+    },
+    {
+      "id": "meitu_fixed_3e6715ec6d5e8047",
+      "name": "Hân hoan",
+      "category": "group_d6acb6d51cfc5749",
+      "groupName": "Natural",
+      "size": 33,
+      "file": "meitu-clean/f2a62421e979a56a.png",
+      "colors": [
+        "#e7c5b0",
+        "#69aad4",
+        "#3b2e3e"
+      ]
+    },
+    {
+      "id": "meitu_fixed_1a9ad47fb53ba657",
+      "name": "Kem",
+      "category": "group_d6acb6d51cfc5749",
+      "groupName": "Natural",
+      "size": 33,
+      "file": "meitu-clean/8acac288b82bd846.png",
+      "colors": [
+        "#d6af9b",
+        "#659dc3",
+        "#41313f"
+      ]
+    },
+    {
+      "id": "meitu_fixed_93752182ac4cb1e8",
+      "name": "Không lâu",
+      "category": "group_d6acb6d51cfc5749",
+      "groupName": "Natural",
+      "size": 33,
+      "file": "meitu-clean/b01de03ec54c3c2e.png",
+      "colors": [
+        "#eacbb6",
+        "#71b7d8",
+        "#41323d"
+      ]
+    },
+    {
+      "id": "meitu_fixed_5d7d8df9e7cbf9a8",
+      "name": "Moon",
+      "category": "group_d6acb6d51cfc5749",
+      "groupName": "Natural",
+      "size": 33,
+      "file": "meitu-clean/4a5dbe659ec10d95.png",
+      "colors": [
+        "#e4c1ae",
+        "#4caed1",
+        "#342f3c"
+      ]
+    },
+    {
+      "id": "meitu_fixed_176657d621ad7a82",
+      "name": "Mơ hồ",
+      "category": "group_d6acb6d51cfc5749",
+      "groupName": "Natural",
+      "size": 33,
+      "file": "meitu-clean/c5d18c1ca2c232d3.png",
+      "colors": [
+        "#c4bab7",
+        "#65a1cc",
+        "#5a3b3e"
+      ]
+    },
+    {
+      "id": "meitu_fixed_06b0dd1b4260a4c2",
+      "name": "Ngà voi",
+      "category": "group_d6acb6d51cfc5749",
+      "groupName": "Natural",
+      "size": 33,
+      "file": "meitu-clean/bf9781394431822b.png",
+      "colors": [
+        "#ebd1c1",
+        "#66acd1",
+        "#372d36"
+      ]
+    },
+    {
+      "id": "meitu_fixed_e660b2962a3d477a",
+      "name": "Quả mơ",
+      "category": "group_d6acb6d51cfc5749",
+      "groupName": "Natural",
+      "size": 33,
+      "file": "meitu-clean/d32a734c1c620edc.png",
+      "colors": [
+        "#d7baac",
+        "#59a6c8",
+        "#3c313b"
+      ]
+    },
+    {
+      "id": "meitu_fixed_df9eab99c6a2700a",
+      "name": "Sáng",
+      "category": "group_d6acb6d51cfc5749",
+      "groupName": "Natural",
+      "size": 33,
+      "file": "meitu-clean/4a5dbe659ec10d95.png",
+      "colors": [
+        "#e4c1ae",
+        "#4caed1",
+        "#342f3c"
+      ]
+    },
+    {
+      "id": "meitu_fixed_2502e77a4cae4c39",
+      "name": "Seraphic",
+      "category": "group_d6acb6d51cfc5749",
+      "groupName": "Natural",
+      "size": 33,
+      "file": "meitu-clean/912d4d7c7e511a67.png",
+      "colors": [
+        "#e7d2c9",
+        "#5ecaf2",
+        "#453b58"
+      ]
+    },
+    {
+      "id": "meitu_fixed_fa49502394ebf8d2",
+      "name": "Tràn đầy",
+      "category": "group_d6acb6d51cfc5749",
+      "groupName": "Natural",
+      "size": 33,
+      "file": "meitu-clean/433e665d9fc46e41.png",
+      "colors": [
+        "#ebd1c5",
+        "#90c1e1",
+        "#796b76"
+      ]
+    },
+    {
+      "id": "meitu_fixed_1c54d20fecb0ca4c",
+      "name": "Trang nhã",
+      "category": "group_d6acb6d51cfc5749",
+      "groupName": "Natural",
+      "size": 33,
+      "file": "meitu-clean/f89fbb00e8a45b71.png",
+      "colors": [
+        "#debfab",
+        "#6c9ca8",
+        "#333034"
+      ]
+    },
+    {
+      "id": "meitu_fixed_e4bae403a0353616",
+      "name": "Trang trí",
+      "category": "group_d6acb6d51cfc5749",
+      "groupName": "Natural",
+      "size": 33,
+      "file": "meitu-clean/7f48dc6df188628d.png",
+      "colors": [
+        "#cba995",
+        "#6294b9",
+        "#362d34"
+      ]
+    },
+    {
+      "id": "meitu_fixed_b7436467fbfee5d7",
+      "name": "Tự nhiên",
+      "category": "group_d6acb6d51cfc5749",
+      "groupName": "Natural",
+      "size": 33,
+      "file": "meitu-clean/8c5ac664bda48c03.png",
+      "colors": [
+        "#e9c9b4",
+        "#6eb4d6",
+        "#3e313b"
+      ]
+    },
+    {
+      "id": "meitu_fixed_08d0df7efb90124e",
+      "name": "Xuân ấm áp",
+      "category": "group_d6acb6d51cfc5749",
+      "groupName": "Natural",
+      "size": 33,
+      "file": "meitu-clean/deef76660f413b17.png",
+      "colors": [
+        "#eccab6",
+        "#73c2d0",
+        "#362b2c"
+      ]
+    },
+    {
+      "id": "meitu_fixed_db1ceea107ca463b",
+      "name": "iP 4",
+      "category": "group_38fdf519314e3151",
+      "groupName": "iPhone",
+      "size": 33,
+      "file": "meitu-clean/56225ea9e0f7ecc0.png",
+      "colors": [
+        "#eac5b1",
+        "#62a9d1",
+        "#342b35"
+      ]
+    },
+    {
+      "id": "meitu_fixed_d29aafad15b1c705",
+      "name": "iP 6",
+      "category": "group_38fdf519314e3151",
+      "groupName": "iPhone",
+      "size": 33,
+      "file": "meitu-clean/3c96b4429a50b072.png",
+      "colors": [
+        "#dfbca1",
+        "#60a3c8",
+        "#32292f"
+      ]
+    },
+    {
+      "id": "meitu_fixed_ae5407645ebc0582",
+      "name": "iP 6s II",
+      "category": "group_38fdf519314e3151",
+      "groupName": "iPhone",
+      "size": 33,
+      "file": "meitu-clean/5687c4807ae6c2cb.png",
+      "colors": [
+        "#ccaa98",
+        "#5794bf",
+        "#2d262c"
+      ]
+    },
+    {
+      "id": "meitu_fixed_868f47fa20e715ef",
+      "name": "iP 6s",
+      "category": "group_38fdf519314e3151",
+      "groupName": "iPhone",
+      "size": 33,
+      "file": "meitu-clean/bba223501abe898a.png",
+      "colors": [
+        "#f7ddbd",
+        "#63b8d4",
+        "#352f30"
+      ]
+    },
+    {
+      "id": "meitu_fixed_a5cd350d6557159f",
+      "name": "iP 7",
+      "category": "group_38fdf519314e3151",
+      "groupName": "iPhone",
+      "size": 33,
+      "file": "meitu-clean/312ab1b372c423aa.png",
+      "colors": [
+        "#f1d6c3",
+        "#6eafe5",
+        "#352634"
+      ]
+    },
+    {
+      "id": "meitu_fixed_f86a7740c7c492b8",
+      "name": "iP 7p",
+      "category": "group_38fdf519314e3151",
+      "groupName": "iPhone",
+      "size": 33,
+      "file": "meitu-clean/5abe6c8eef97d7a2.png",
+      "colors": [
+        "#f7dfc6",
+        "#3aa8e9",
+        "#2a2729"
+      ]
+    },
+    {
+      "id": "meitu_fixed_a6e1eb315671dbfa",
+      "name": "iP 8",
+      "category": "group_38fdf519314e3151",
+      "groupName": "iPhone",
+      "size": 33,
+      "file": "meitu-clean/57d5205a411917b2.png",
+      "colors": [
+        "#ecc3a9",
+        "#3ea0d7",
+        "#281e24"
+      ]
+    },
+    {
+      "id": "meitu_fixed_49056b161e3cc11e",
+      "name": "iP SE",
+      "category": "group_38fdf519314e3151",
+      "groupName": "iPhone",
+      "size": 33,
+      "file": "meitu-clean/3338a2b414422dec.png",
+      "colors": [
+        "#dcb9a5",
+        "#4da5c9",
+        "#332b37"
+      ]
+    },
+    {
+      "id": "meitu_fixed_78944129bcbcf1f3",
+      "name": "iP XS",
+      "category": "group_38fdf519314e3151",
+      "groupName": "iPhone",
+      "size": 33,
+      "file": "meitu-clean/eb0c296586ada6b4.png",
+      "colors": [
+        "#e3b8a4",
+        "#5896c1",
+        "#352a35"
+      ]
+    },
+    {
+      "id": "meitu_fixed_42a6d65e7a9255bf",
+      "name": "Meitu T9",
+      "category": "group_38fdf519314e3151",
+      "groupName": "iPhone",
+      "size": 33,
+      "file": "meitu-clean/076723f487f11e55.png",
+      "colors": [
+        "#d49c8f",
+        "#5d8ab0",
+        "#4a3c43"
+      ]
+    },
+    {
+      "id": "meitu_fixed_3e256c70af889ec0",
+      "name": "XS Max",
+      "category": "group_38fdf519314e3151",
+      "groupName": "iPhone",
+      "size": 33,
+      "file": "meitu-clean/e9fc68c0719575a5.png",
+      "colors": [
+        "#e5c2b4",
+        "#55afd5",
+        "#3a3134"
+      ]
+    },
+    {
+      "id": "meitu_fixed_f4f1ee650f8a4dbe",
+      "name": "Ảnh phim Ricoh",
+      "category": "group_b22e38714a460e10",
+      "groupName": "Máy ảnh CCD",
+      "size": 33,
+      "file": "meitu-clean/9b99334a9267fcf1.png",
+      "colors": [
+        "#e2c0a3",
+        "#4797ba",
+        "#2b2027"
+      ]
+    },
+    {
+      "id": "meitu_fixed_ea1f94ff29c8fd15",
+      "name": "FJ-CC",
+      "category": "group_b22e38714a460e10",
+      "groupName": "Máy ảnh CCD",
+      "size": 33,
+      "file": "meitu-clean/615d69f7f904e98b.png",
+      "colors": [
+        "#d8beb5",
+        "#65abc3",
+        "#30252b"
+      ]
+    },
+    {
+      "id": "meitu_fixed_9d3c5f62308a639d",
+      "name": "FJ-NC",
+      "category": "group_b22e38714a460e10",
+      "groupName": "Máy ảnh CCD",
+      "size": 33,
+      "file": "meitu-clean/df14f075ea6df257.png",
+      "colors": [
+        "#efd1be",
+        "#379bc6",
+        "#262127"
+      ]
+    },
+    {
+      "id": "meitu_fixed_b15641c7c12a1590",
+      "name": "FJ-NN",
+      "category": "group_b22e38714a460e10",
+      "groupName": "Máy ảnh CCD",
+      "size": 33,
+      "file": "meitu-clean/56567fb7be02117c.png",
+      "colors": [
+        "#dfc1a8",
+        "#4abad9",
+        "#333333"
+      ]
+    },
+    {
+      "id": "meitu_fixed_9f9c17f2ce3917e7",
+      "name": "Fuji F601",
+      "category": "group_b22e38714a460e10",
+      "groupName": "Máy ảnh CCD",
+      "size": 33,
+      "file": "meitu-clean/36b543773e77fb95.png",
+      "colors": [
+        "#f5daca",
+        "#56aedc",
+        "#312c38"
+      ]
+    },
+    {
+      "id": "meitu_fixed_4e5429e7c03b76b7",
+      "name": "Fuji",
+      "category": "group_b22e38714a460e10",
+      "groupName": "Máy ảnh CCD",
+      "size": 33,
+      "file": "meitu-clean/9111a550dffd4e46.png",
+      "colors": [
+        "#dfb9a0",
+        "#41a5df",
+        "#18232a"
+      ]
+    },
+    {
+      "id": "meitu_fixed_b4f2cb97a930d127",
+      "name": "Hồng hào",
+      "category": "group_b22e38714a460e10",
+      "groupName": "Máy ảnh CCD",
+      "size": 33,
+      "file": "meitu-clean/8052206e92a78a10.png",
+      "colors": [
+        "#e8bda2",
+        "#47a8cf",
+        "#2f262e"
+      ]
+    },
+    {
+      "id": "meitu_fixed_54f7325ce90ed130",
+      "name": "Leica DL7",
+      "category": "group_b22e38714a460e10",
+      "groupName": "Máy ảnh CCD",
+      "size": 33,
+      "file": "meitu-clean/306a0a6674e20787.png",
+      "colors": [
+        "#e7c8c6",
+        "#629bdc",
+        "#231c2b"
+      ]
+    },
+    {
+      "id": "meitu_fixed_d7f48a23309b9343",
+      "name": "Mâm xôi đen",
+      "category": "group_b22e38714a460e10",
+      "groupName": "Máy ảnh CCD",
+      "size": 33,
+      "file": "meitu-clean/244c08e0d517a3f8.png",
+      "colors": [
+        "#e4cbb1",
+        "#4d99d4",
+        "#24252c"
+      ]
+    },
+    {
+      "id": "meitu_fixed_a7e45fde8fc082de",
+      "name": "OFM",
+      "category": "group_b22e38714a460e10",
+      "groupName": "Máy ảnh CCD",
+      "size": 33,
+      "file": "meitu-clean/97a411a621871d83.png",
+      "colors": [
+        "#e0c6b4",
+        "#77acd7",
+        "#372528"
+      ]
+    },
+    {
+      "id": "meitu_fixed_58c535b5c09ce0c9",
+      "name": "Pocket 3",
+      "category": "group_b22e38714a460e10",
+      "groupName": "Máy ảnh CCD",
+      "size": 33,
+      "file": "meitu-clean/6c98969d706eedfc.png",
+      "colors": [
+        "#e1d2d2",
+        "#66b4e6",
+        "#313042"
+      ]
+    },
+    {
+      "id": "meitu_fixed_65c743c243fc7618",
+      "name": "Ricoh HDF",
+      "category": "group_b22e38714a460e10",
+      "groupName": "Máy ảnh CCD",
+      "size": 33,
+      "file": "meitu-clean/cc7e768106a61a10.png",
+      "colors": [
+        "#e3cbc1",
+        "#96c3de",
+        "#3a363a"
+      ]
+    },
+    {
+      "id": "meitu_fixed_f346e7c86dda4f34",
+      "name": "Sang trọng",
+      "category": "group_b22e38714a460e10",
+      "groupName": "Máy ảnh CCD",
+      "size": 33,
+      "file": "meitu-clean/5eee58983c04af7f.png",
+      "colors": [
+        "#d6bead",
+        "#77b5c9",
+        "#3e2b2b"
+      ]
+    },
+    {
+      "id": "meitu_fixed_06693173af5aa827",
+      "name": "Sony FL",
+      "category": "group_b22e38714a460e10",
+      "groupName": "Máy ảnh CCD",
+      "size": 33,
+      "file": "meitu-clean/f0addf79691e403c.png",
+      "colors": [
+        "#eecdb7",
+        "#58b7dd",
+        "#2f212b"
+      ]
+    },
+    {
+      "id": "meitu_fixed_461790c9e6622c2d",
+      "name": "X100V",
+      "category": "group_b22e38714a460e10",
+      "groupName": "Máy ảnh CCD",
+      "size": 33,
+      "file": "meitu-clean/f11f1bc1129f3a9b.png",
+      "colors": [
+        "#e9c2ae",
+        "#3d84cb",
+        "#212025"
+      ]
+    },
+    {
+      "id": "meitu_fixed_d0e5f1e56ce86d07",
+      "name": "A-150",
+      "category": "group_66dfd0071d636ea2",
+      "groupName": "CCD",
+      "size": 33,
+      "file": "meitu-clean/2d8efbe7e118837f.png",
+      "colors": [
+        "#f4dbca",
+        "#86b1d0",
+        "#352b2d"
+      ]
+    },
+    {
+      "id": "meitu_fixed_cbe7f736255dd827",
+      "name": "Canon CCD",
+      "category": "group_66dfd0071d636ea2",
+      "groupName": "CCD",
+      "size": 33,
+      "file": "meitu-clean/48bf9289ab4105af.png",
+      "colors": [
+        "#f4d0c9",
+        "#51b5bf",
+        "#201c36"
+      ]
+    },
+    {
+      "id": "meitu_fixed_5696ab500ec0b1da",
+      "name": "CASIO",
+      "category": "group_66dfd0071d636ea2",
+      "groupName": "CCD",
+      "size": 33,
+      "file": "meitu-clean/1622f1ba17ee9298.png",
+      "colors": [
+        "#ecc9bb",
+        "#8acae0",
+        "#31222e"
+      ]
+    },
+    {
+      "id": "meitu_fixed_db18c8c304e098df",
+      "name": "CCD",
+      "category": "group_66dfd0071d636ea2",
+      "groupName": "CCD",
+      "size": 33,
+      "file": "meitu-clean/98ee957989b19482.png",
+      "colors": [
+        "#f0d0c4",
+        "#6aa2d1",
+        "#383039"
+      ]
+    },
+    {
+      "id": "meitu_fixed_29eeec45f1054b05",
+      "name": "Chambray",
+      "category": "group_66dfd0071d636ea2",
+      "groupName": "CCD",
+      "size": 33,
+      "file": "meitu-clean/0c46dda518fc7f13.png",
+      "colors": [
+        "#f9e2ce",
+        "#579ae3",
+        "#302f3b"
+      ]
+    },
+    {
+      "id": "meitu_fixed_b993ed5ee0d9c5c3",
+      "name": "Cổ điển",
+      "category": "group_66dfd0071d636ea2",
+      "groupName": "CCD",
+      "size": 33,
+      "file": "meitu-clean/97183aaa388e7d3e.png",
+      "colors": [
+        "#d9cac5",
+        "#70a6d2",
+        "#39333c"
+      ]
+    },
+    {
+      "id": "meitu_fixed_3b7d07db812ff678",
+      "name": "Đồ họa",
+      "category": "group_66dfd0071d636ea2",
+      "groupName": "CCD",
+      "size": 33,
+      "file": "meitu-clean/c30208a1d46ef46c.png",
+      "colors": [
+        "#efd0b4",
+        "#278dd8",
+        "#2e2532"
+      ]
+    },
+    {
+      "id": "meitu_fixed_4cfa12e31109dd27",
+      "name": "IXUS-80",
+      "category": "group_66dfd0071d636ea2",
+      "groupName": "CCD",
+      "size": 33,
+      "file": "meitu-clean/bc542f7dd2a6d8e6.png",
+      "colors": [
+        "#f4ddcc",
+        "#74a1d4",
+        "#413741"
+      ]
+    },
+    {
+      "id": "meitu_fixed_35ab0d049a2d7aed",
+      "name": "LC-33",
+      "category": "group_66dfd0071d636ea2",
+      "groupName": "CCD",
+      "size": 33,
+      "file": "meitu-clean/c5f8b57c709401ae.png",
+      "colors": [
+        "#dec3ae",
+        "#66a3ad",
+        "#312b30"
+      ]
+    },
+    {
+      "id": "meitu_fixed_92bdb9fdf50be759",
+      "name": "MTX-R",
+      "category": "group_66dfd0071d636ea2",
+      "groupName": "CCD",
+      "size": 33,
+      "file": "meitu-clean/cfb35181612f2e57.png",
+      "colors": [
+        "#f2d6c5",
+        "#7eabc5",
+        "#393133"
+      ]
+    },
+    {
+      "id": "meitu_fixed_2fd2b39a1d9f20c6",
+      "name": "Nhịp",
+      "category": "group_66dfd0071d636ea2",
+      "groupName": "CCD",
+      "size": 33,
+      "file": "meitu-clean/0a4229f4fc12195b.png",
+      "colors": [
+        "#d2bb94",
+        "#128ec2",
+        "#160c11"
+      ]
+    },
+    {
+      "id": "meitu_fixed_5c60dd57bd925d1f",
+      "name": "U-300",
+      "category": "group_66dfd0071d636ea2",
+      "groupName": "CCD",
+      "size": 33,
+      "file": "meitu-clean/0ea78708b34cecaa.png",
+      "colors": [
+        "#f9ecdc",
+        "#88bae6",
+        "#393138"
+      ]
+    },
+    {
+      "id": "meitu_fixed_8d946fb1e6f5ea02",
+      "name": "VCR",
+      "category": "group_66dfd0071d636ea2",
+      "groupName": "CCD",
+      "size": 33,
+      "file": "meitu-clean/e5f7be2a4da80b3a.png",
+      "colors": [
+        "#f3e2dd",
+        "#8ab9ca",
+        "#3e3547"
+      ]
+    },
+    {
+      "id": "meitu_fixed_8dc7003d04dd26d1",
+      "name": "BokehFlash",
+      "category": "group_dccbc2e5326fdb19",
+      "groupName": "Đèn flash",
+      "size": 33,
+      "file": "meitu-clean/381ea1a1bceaa142.png",
+      "colors": [
+        "#e9aea8",
+        "#519dd0",
+        "#432e3e"
+      ]
+    },
+    {
+      "id": "meitu_fixed_5cfbe02aa23907ba",
+      "name": "Canon",
+      "category": "group_dccbc2e5326fdb19",
+      "groupName": "Đèn flash",
+      "size": 33,
+      "file": "meitu-clean/fe01a1f017a1747c.png",
+      "colors": [
+        "#e2ada4",
+        "#79a3d4",
+        "#4e4155"
+      ]
+    },
+    {
+      "id": "meitu_fixed_2702a475bb20ff3b",
+      "name": "CCD flash",
+      "category": "group_dccbc2e5326fdb19",
+      "groupName": "Đèn flash",
+      "size": 33,
+      "file": "meitu-clean/c3c01bc1681f1e73.png",
+      "colors": [
+        "#deab87",
+        "#5289c3",
+        "#3d404c"
+      ]
+    },
+    {
+      "id": "meitu_fixed_e8995914c9129292",
+      "name": "Da nâu quy",
+      "category": "group_dccbc2e5326fdb19",
+      "groupName": "Đèn flash",
+      "size": 33,
+      "file": "meitu-clean/a694b1d1db722c56.png",
+      "colors": [
+        "#764623",
+        "#694a2f",
+        "#bc7f5e"
+      ]
+    },
+    {
+      "id": "meitu_fixed_cc293db950dc7b67",
+      "name": "Flash cứng",
+      "category": "group_dccbc2e5326fdb19",
+      "groupName": "Đèn flash",
+      "size": 33,
+      "file": "meitu-clean/0bb956785a202814.png",
+      "colors": [
+        "#e2bba7",
+        "#4b9fcf",
+        "#3f3c39"
+      ]
+    },
+    {
+      "id": "meitu_fixed_df282da5af550cbf",
+      "name": "Flash Film",
+      "category": "group_dccbc2e5326fdb19",
+      "groupName": "Đèn flash",
+      "size": 33,
+      "file": "meitu-clean/bf8598443ceb4f9f.png",
+      "colors": [
+        "#e2a695",
+        "#4ba1d3",
+        "#454650"
+      ]
+    },
+    {
+      "id": "meitu_fixed_04c78efccda866af",
+      "name": "Flash G7x2",
+      "category": "group_dccbc2e5326fdb19",
+      "groupName": "Đèn flash",
+      "size": 33,
+      "file": "meitu-clean/d399af0eefc6bd9a.png",
+      "colors": [
+        "#deb5b0",
+        "#76a3c2",
+        "#353432"
+      ]
+    },
+    {
+      "id": "meitu_fixed_6429a39197de0aa8",
+      "name": "Flash IP6s",
+      "category": "group_dccbc2e5326fdb19",
+      "groupName": "Đèn flash",
+      "size": 33,
+      "file": "meitu-clean/9a2f5df523316c69.png",
+      "colors": [
+        "#ecb8a3",
+        "#669ab8",
+        "#504a55"
+      ]
+    },
+    {
+      "id": "meitu_fixed_74b17d23a8ba8c81",
+      "name": "Flash IXUS",
+      "category": "group_dccbc2e5326fdb19",
+      "groupName": "Đèn flash",
+      "size": 33,
+      "file": "meitu-clean/d0e79eb0c51f2fb4.png",
+      "colors": [
+        "#d99d8a",
+        "#6693b6",
+        "#403835"
+      ]
+    },
+    {
+      "id": "meitu_fixed_a060db1ebf9faec3",
+      "name": "Flash xanh",
+      "category": "group_dccbc2e5326fdb19",
+      "groupName": "Đèn flash",
+      "size": 33,
+      "file": "meitu-clean/43ebccb3fb6d0818.png",
+      "colors": [
+        "#bd9f99",
+        "#2389bf",
+        "#28263a"
+      ]
+    },
+    {
+      "id": "meitu_fixed_9d5de3e663e9fba7",
+      "name": "Fuji",
+      "category": "group_dccbc2e5326fdb19",
+      "groupName": "Đèn flash",
+      "size": 33,
+      "file": "meitu-clean/d002cef2b5420b8b.png",
+      "colors": [
+        "#e6b8a5",
+        "#3c88b8",
+        "#393a46"
+      ]
+    },
+    {
+      "id": "meitu_fixed_0627a6d90ca4ca92",
+      "name": "FujiFlash2",
+      "category": "group_dccbc2e5326fdb19",
+      "groupName": "Đèn flash",
+      "size": 33,
+      "file": "meitu-clean/a0fe9d202fe723de.png",
+      "colors": [
+        "#dca394",
+        "#6093ba",
+        "#41363e"
+      ]
+    },
+    {
+      "id": "meitu_fixed_f038afb2e3b1447b",
+      "name": "G7x",
+      "category": "group_dccbc2e5326fdb19",
+      "groupName": "Đèn flash",
+      "size": 33,
+      "file": "meitu-clean/c8e4d278417b164f.png",
+      "colors": [
+        "#dda094",
+        "#6294d2",
+        "#3c3341"
+      ]
+    },
+    {
+      "id": "meitu_fixed_ec40d4c025f2f61e",
+      "name": "HD Flash",
+      "category": "group_dccbc2e5326fdb19",
+      "groupName": "Đèn flash",
+      "size": 33,
+      "file": "meitu-clean/8a9c61d3822f17f9.png",
+      "colors": [
+        "#e9b7af",
+        "#4eb5e4",
+        "#514764"
+      ]
+    },
+    {
+      "id": "meitu_fixed_13e5bcb537d5b771",
+      "name": "HDF",
+      "category": "group_dccbc2e5326fdb19",
+      "groupName": "Đèn flash",
+      "size": 33,
+      "file": "meitu-clean/1532d7e41f0b1984.png",
+      "colors": [
+        "#dbaba3",
+        "#93a9c7",
+        "#695c75"
+      ]
+    },
+    {
+      "id": "meitu_fixed_05276f4a0fa2d82a",
+      "name": "iP 17",
+      "category": "group_dccbc2e5326fdb19",
+      "groupName": "Đèn flash",
+      "size": 33,
+      "file": "meitu-clean/5c550c3b6d3b7292.png",
+      "colors": [
+        "#e3c0b1",
+        "#66aacb",
+        "#3a313b"
+      ]
+    },
+    {
+      "id": "meitu_fixed_aaaac816b48fda34",
+      "name": "Ricoh",
+      "category": "group_dccbc2e5326fdb19",
+      "groupName": "Đèn flash",
+      "size": 33,
+      "file": "meitu-clean/f2e3b1d75c54926d.png",
+      "colors": [
+        "#d6aca3",
+        "#77a5c3",
+        "#40394c"
+      ]
+    },
+    {
+      "id": "meitu_fixed_3fc04f47e380f059",
+      "name": "Tia",
+      "category": "group_dccbc2e5326fdb19",
+      "groupName": "Đèn flash",
+      "size": 33,
+      "file": "meitu-clean/036cdcf9353a9ea3.png",
+      "colors": [
+        "#deb39a",
+        "#4d9bc1",
+        "#352936"
+      ]
+    },
+    {
+      "id": "meitu_fixed_6e6198408947d445",
+      "name": "Trắng Glow",
+      "category": "group_dccbc2e5326fdb19",
+      "groupName": "Đèn flash",
+      "size": 33,
+      "file": "meitu-clean/82e739fe9c2afbe2.png",
+      "colors": [
+        "#e7b8b2",
+        "#69a0cc",
+        "#423946"
+      ]
+    },
+    {
+      "id": "meitu_fixed_86630f43b9723833",
+      "name": "Sứ giả",
+      "category": "group_b816daab797a67fe",
+      "groupName": "phim Hàn",
+      "size": 33,
+      "file": "meitu-clean/70214c6cd93481e3.png",
+      "colors": [
+        "#6d605b",
+        "#345568",
+        "#101b1e"
+      ]
+    },
+    {
+      "id": "meitu_fixed_ef1813d4b13997e9",
+      "name": "Thị trấn",
+      "category": "group_b816daab797a67fe",
+      "groupName": "phim Hàn",
+      "size": 33,
+      "file": "meitu-clean/7618422e78d1e983.png",
+      "colors": [
+        "#ccba97",
+        "#1597c9",
+        "#152133"
+      ]
+    },
+    {
+      "id": "meitu_fixed_ae3bb37b38c028b6",
+      "name": "Trăng xanh",
+      "category": "group_b816daab797a67fe",
+      "groupName": "phim Hàn",
+      "size": 33,
+      "file": "meitu-clean/cd24a08160f31052.png",
+      "colors": [
+        "#362e28",
+        "#1a2831",
+        "#0b0b0f"
+      ]
+    },
+    {
+      "id": "meitu_fixed_41fcc5d1afb13408",
+      "name": "A200",
+      "category": "group_113af97940c30181",
+      "groupName": "Film",
+      "size": 33,
+      "file": "meitu-clean/8a667a54c68bf39d.png",
+      "colors": [
+        "#d5ab94",
+        "#2a8bb2",
+        "#100c1b"
+      ]
+    },
+    {
+      "id": "meitu_fixed_0fbf6702796b9b24",
+      "name": "Ảnh film II",
+      "category": "group_113af97940c30181",
+      "groupName": "Film",
+      "size": 33,
+      "file": "meitu-clean/27f1fbe74a0e6cc7.png",
+      "colors": [
+        "#d4c1b8",
+        "#599ccd",
+        "#341d26"
+      ]
+    },
+    {
+      "id": "meitu_fixed_5a11a3d02c479fd3",
+      "name": "Ấm áp",
+      "category": "group_113af97940c30181",
+      "groupName": "Film",
+      "size": 33,
+      "file": "meitu-clean/156f8c20c14ccf83.png",
+      "colors": [
+        "#dd9a65",
+        "#4d7d8c",
+        "#66361c"
+      ]
+    },
+    {
+      "id": "meitu_fixed_e058c03c755ef44e",
+      "name": "Chiếu sáng",
+      "category": "group_113af97940c30181",
+      "groupName": "Film",
+      "size": 33,
+      "file": "meitu-clean/419462a1133d6445.png",
+      "colors": [
+        "#f6d8c7",
+        "#96cbd7",
+        "#7d5e5b"
+      ]
+    },
+    {
+      "id": "meitu_fixed_c153abec6cd2c14b",
+      "name": "Chụp liền",
+      "category": "group_113af97940c30181",
+      "groupName": "Film",
+      "size": 33,
+      "file": "meitu-clean/a2ba1206b81464f1.png",
+      "colors": [
+        "#dcbbab",
+        "#71a6d8",
+        "#403333"
+      ]
+    },
+    {
+      "id": "meitu_fixed_1578308a9db20f6d",
+      "name": "Dốc",
+      "category": "group_113af97940c30181",
+      "groupName": "Film",
+      "size": 33,
+      "file": "meitu-clean/4bc48c4ad457e189.png",
+      "colors": [
+        "#c7a696",
+        "#5884a7",
+        "#34373d"
+      ]
+    },
+    {
+      "id": "meitu_fixed_87c73d87f189aaff",
+      "name": "DV cũ",
+      "category": "group_113af97940c30181",
+      "groupName": "Film",
+      "size": 33,
+      "file": "meitu-clean/98b214dc7e134378.png",
+      "colors": [
+        "#d1bbc4",
+        "#3e8ad7",
+        "#3b3273"
+      ]
+    },
+    {
+      "id": "meitu_fixed_0e80b34e1e93f7c5",
+      "name": "E100",
+      "category": "group_113af97940c30181",
+      "groupName": "Film",
+      "size": 33,
+      "file": "meitu-clean/2d30164e903b32f2.png",
+      "colors": [
+        "#cac5b8",
+        "#6a6964",
+        "#32342f"
+      ]
+    },
+    {
+      "id": "meitu_fixed_df61703658437717",
+      "name": "Film 135",
+      "category": "group_113af97940c30181",
+      "groupName": "Film",
+      "size": 33,
+      "file": "meitu-clean/640aa94a494f301e.png",
+      "colors": [
+        "#e3c0b0",
+        "#619ac7",
+        "#25222b"
+      ]
+    },
+    {
+      "id": "meitu_fixed_723d52af7b4733fd",
+      "name": "FP-100C",
+      "category": "group_113af97940c30181",
+      "groupName": "Film",
+      "size": 33,
+      "file": "meitu-clean/4ec94fc50b579754.png",
+      "colors": [
+        "#99a8af",
+        "#8ccbd9",
+        "#95cf93"
+      ]
+    },
+    {
+      "id": "meitu_fixed_91ec1e6e54898b87",
+      "name": "Gold200",
+      "category": "group_113af97940c30181",
+      "groupName": "Film",
+      "size": 33,
+      "file": "meitu-clean/6d9297aec608a117.png",
+      "colors": [
+        "#daad9a",
+        "#5785b5",
+        "#282428"
+      ]
+    },
+    {
+      "id": "meitu_fixed_1f23cafcfb6e1ee3",
+      "name": "Hết hạn",
+      "category": "group_113af97940c30181",
+      "groupName": "Film",
+      "size": 33,
+      "file": "meitu-clean/734829d90735497b.png",
+      "colors": [
+        "#c4b29f",
+        "#6891ae",
+        "#34484e"
+      ]
+    },
+    {
+      "id": "meitu_fixed_24c13f4b5db68c7a",
+      "name": "Huji",
+      "category": "group_113af97940c30181",
+      "groupName": "Film",
+      "size": 33,
+      "file": "meitu-clean/f834704042102d41.png",
+      "colors": [
+        "#ccb7ac",
+        "#60a0b4",
+        "#2e2c33"
+      ]
+    },
+    {
+      "id": "meitu_fixed_01e15e3245d31949",
+      "name": "Lấp lánh",
+      "category": "group_113af97940c30181",
+      "groupName": "Film",
+      "size": 33,
+      "file": "meitu-clean/10afcc80d177e569.png",
+      "colors": [
+        "#f3d8c6",
+        "#70c0ea",
+        "#393135"
+      ]
+    },
+    {
+      "id": "meitu_fixed_f089ad07a17561ed",
+      "name": "Lomo",
+      "category": "group_113af97940c30181",
+      "groupName": "Film",
+      "size": 33,
+      "file": "meitu-clean/ac47f3f1340cba2e.png",
+      "colors": [
+        "#edcdc4",
+        "#3db1de",
+        "#17142b"
+      ]
+    },
+    {
+      "id": "meitu_fixed_75562dd849618fa5",
+      "name": "Màu nâu đỏ",
+      "category": "group_113af97940c30181",
+      "groupName": "Film",
+      "size": 33,
+      "file": "meitu-clean/eabf959d28999eea.png",
+      "colors": [
+        "#c9aa94",
+        "#4d83a7",
+        "#2b2d39"
+      ]
+    },
+    {
+      "id": "meitu_fixed_3338e3012414be38",
+      "name": "Nắng ấm",
+      "category": "group_113af97940c30181",
+      "groupName": "Film",
+      "size": 33,
+      "file": "meitu-clean/d477bdcb727d6fff.png",
+      "colors": [
+        "#edcfb4",
+        "#4e9fc4",
+        "#1d1420"
+      ]
+    },
+    {
+      "id": "meitu_fixed_a40a46c44cd3c324",
+      "name": "Ố vàng",
+      "category": "group_113af97940c30181",
+      "groupName": "Film",
+      "size": 33,
+      "file": "meitu-clean/4374effdd706c623.png",
+      "colors": [
+        "#e8c397",
+        "#b3bec6",
+        "#75582f"
+      ]
+    },
+    {
+      "id": "meitu_fixed_6919304bf38f6e5d",
+      "name": "Polaroid",
+      "category": "group_113af97940c30181",
+      "groupName": "Film",
+      "size": 33,
+      "file": "meitu-clean/086ee296d55994ae.png",
+      "colors": [
+        "#6e8786",
+        "#3c7da1",
+        "#43a45c"
+      ]
+    },
+    {
+      "id": "meitu_fixed_7e3c4e01342a08a7",
+      "name": "R200",
+      "category": "group_113af97940c30181",
+      "groupName": "Film",
+      "size": 33,
+      "file": "meitu-clean/cc8c217fb585bee0.png",
+      "colors": [
+        "#f3cfbf",
+        "#318ece",
+        "#181c22"
+      ]
+    },
+    {
+      "id": "meitu_fixed_096c528b9eaddc81",
+      "name": "RDP3",
+      "category": "group_113af97940c30181",
+      "groupName": "Film",
+      "size": 33,
+      "file": "meitu-clean/5a865761a740d9a3.png",
+      "colors": [
+        "#dfb190",
+        "#4e84b3",
+        "#2c252d"
+      ]
+    },
+    {
+      "id": "meitu_fixed_53f8b173c661824a",
+      "name": "Sáng lạnh",
+      "category": "group_113af97940c30181",
+      "groupName": "Film",
+      "size": 33,
+      "file": "meitu-clean/991ed8556019c695.png",
+      "colors": [
+        "#f5e5d7",
+        "#85cfec",
+        "#312c31"
+      ]
+    },
+    {
+      "id": "meitu_fixed_7d29389e6203e9de",
+      "name": "Superia",
+      "category": "group_113af97940c30181",
+      "groupName": "Film",
+      "size": 33,
+      "file": "meitu-clean/cc81e2d85be73efb.png",
+      "colors": [
+        "#d6b8a5",
+        "#4392b5",
+        "#131a17"
+      ]
+    },
+    {
+      "id": "meitu_fixed_5c21ba1d77d949cb",
+      "name": "Tiệm ảnh xưa",
+      "category": "group_113af97940c30181",
+      "groupName": "Film",
+      "size": 33,
+      "file": "meitu-clean/29b1ee360c6dfed9.png",
+      "colors": [
+        "#b4b59f",
+        "#71bfab",
+        "#368413"
+      ]
+    },
+    {
+      "id": "meitu_fixed_eb82d6ed789615cd",
+      "name": "Tông lạnh",
+      "category": "group_113af97940c30181",
+      "groupName": "Film",
+      "size": 33,
+      "file": "meitu-clean/03431afb73d00fdd.png",
+      "colors": [
+        "#f0ddd2",
+        "#7dbad6",
+        "#29291f"
+      ]
+    },
+    {
+      "id": "meitu_fixed_83c0246d2f5dc8ac",
+      "name": "Viền sáng",
+      "category": "group_113af97940c30181",
+      "groupName": "Film",
+      "size": 33,
+      "file": "meitu-clean/f435b57e216d5cd8.png",
+      "colors": [
+        "#e2bda1",
+        "#68b1d6",
+        "#453432"
+      ]
+    },
+    {
+      "id": "meitu_fixed_3e28754af20d6402",
+      "name": "Viền",
+      "category": "group_113af97940c30181",
+      "groupName": "Film",
+      "size": 33,
+      "file": "meitu-clean/3655585673a22f26.png",
+      "colors": [
+        "#dbb99e",
+        "#52b6d8",
+        "#1e171f"
+      ]
+    },
+    {
+      "id": "meitu_fixed_e6ab7a53efb26471",
+      "name": "California",
+      "category": "group_99cc072d1e8c6a67",
+      "groupName": "Phim",
+      "size": 33,
+      "file": "meitu-clean/b86aa13115a76f8c.png",
+      "colors": [
+        "#d7a991",
+        "#387ab0",
+        "#1d1d27"
+      ]
+    },
+    {
+      "id": "meitu_fixed_88ed61615b12b511",
+      "name": "Guernsey",
+      "category": "group_99cc072d1e8c6a67",
+      "groupName": "Phim",
+      "size": 33,
+      "file": "meitu-clean/f1a6bc6c705cf23a.png",
+      "colors": [
+        "#d1b4a2",
+        "#3c7c82",
+        "#140e15"
+      ]
+    },
+    {
+      "id": "meitu_fixed_42728784dd5fb28e",
+      "name": "Maillard",
+      "category": "group_99cc072d1e8c6a67",
+      "groupName": "Phim",
+      "size": 33,
+      "file": "meitu-clean/8d8ef1c197f46639.png",
+      "colors": [
+        "#be9c88",
+        "#528698",
+        "#261c23"
+      ]
+    },
+    {
+      "id": "meitu_fixed_465d818f61cb7544",
+      "name": "Mississippi",
+      "category": "group_99cc072d1e8c6a67",
+      "groupName": "Phim",
+      "size": 33,
+      "file": "meitu-clean/fd2c20d7bf34099f.png",
+      "colors": [
+        "#d2ac87",
+        "#4a8690",
+        "#282425"
+      ]
+    },
+    {
+      "id": "meitu_fixed_2a002013c79f4700",
+      "name": "Montréal",
+      "category": "group_99cc072d1e8c6a67",
+      "groupName": "Phim",
+      "size": 33,
+      "file": "meitu-clean/c21780a5880234d5.png",
+      "colors": [
+        "#d8ab8c",
+        "#3c6696",
+        "#2f252e"
+      ]
+    },
+    {
+      "id": "meitu_fixed_a7f47c681f2f70a9",
+      "name": "Moskva",
+      "category": "group_99cc072d1e8c6a67",
+      "groupName": "Phim",
+      "size": 33,
+      "file": "meitu-clean/a63c0066655e3c12.png",
+      "colors": [
+        "#cda38a",
+        "#4c7fa0",
+        "#2c282d"
+      ]
+    },
+    {
+      "id": "meitu_fixed_6d79cf0ef586cec3",
+      "name": "yêu tinh",
+      "category": "group_99cc072d1e8c6a67",
+      "groupName": "Phim",
+      "size": 33,
+      "file": "meitu-clean/a2cd4eb893ca2234.png",
+      "colors": [
+        "#cfbdba",
+        "#a4b3d2",
+        "#76644b"
+      ]
+    },
+    {
+      "id": "meitu_fixed_20790019ee9fc2a4",
+      "name": "Sang trọng",
+      "category": "group_26e9aaa8c47ae170",
+      "groupName": "Film-like",
+      "size": 33,
+      "file": "meitu-clean/b42280783728a352.png",
+      "colors": [
+        "#f9a594",
+        "#41a0f4",
+        "#482d61"
+      ]
+    },
+    {
+      "id": "meitu_fixed_9794bf420a3c9bfd",
+      "name": "INSTAX-50",
+      "category": "group_2c8cbaf9516069be",
+      "groupName": "INSTAX",
+      "size": 33,
+      "file": "meitu-clean/435b0adb1109cb7e.png",
+      "colors": [
+        "#eddeca",
+        "#8abfcd",
+        "#1b191e"
+      ]
+    },
+    {
+      "id": "meitu_fixed_0c6aff8f4e83f8cf",
+      "name": "INSTAX-100",
+      "category": "group_2c8cbaf9516069be",
+      "groupName": "INSTAX",
+      "size": 33,
+      "file": "meitu-clean/b8c03c5b0771748b.png",
+      "colors": [
+        "#e2d1bf",
+        "#6cb5ca",
+        "#191218"
+      ]
+    },
+    {
+      "id": "meitu_fixed_75e1b2bbbea97911",
+      "name": "INSTAX-250",
+      "category": "group_2c8cbaf9516069be",
+      "groupName": "INSTAX",
+      "size": 33,
+      "file": "meitu-clean/57b689c932b78f5d.png",
+      "colors": [
+        "#dfccbc",
+        "#4babc3",
+        "#191620"
+      ]
+    },
+    {
+      "id": "meitu_fixed_3170a02596cdff9f",
+      "name": "INSTAX-800",
+      "category": "group_2c8cbaf9516069be",
+      "groupName": "INSTAX",
+      "size": 33,
+      "file": "meitu-clean/9756b80311adbb8b.png",
+      "colors": [
+        "#ddcac4",
+        "#7bacd3",
+        "#1a1416"
+      ]
+    },
+    {
+      "id": "meitu_fixed_5a2c0fec0283314f",
+      "name": "Mini 45",
+      "category": "group_2c8cbaf9516069be",
+      "groupName": "INSTAX",
+      "size": 33,
+      "file": "meitu-clean/5906737ca7d64f75.png",
+      "colors": [
+        "#cea085",
+        "#6a6675",
+        "#281813"
+      ]
+    },
+    {
+      "id": "meitu_fixed_685316fe23ce7184",
+      "name": "Phơi sáng 2",
+      "category": "group_2c8cbaf9516069be",
+      "groupName": "INSTAX",
+      "size": 33,
+      "file": "meitu-clean/7a6316bf9a24cce8.png",
+      "colors": [
+        "#e8e0d5",
+        "#55a0b8",
+        "#515763"
+      ]
+    },
+    {
+      "id": "meitu_fixed_012d03085f1963ed",
+      "name": "Phơi sáng 3",
+      "category": "group_2c8cbaf9516069be",
+      "groupName": "INSTAX",
+      "size": 33,
+      "file": "meitu-clean/dcaa662e696d7942.png",
+      "colors": [
+        "#eae2d0",
+        "#73c6ca",
+        "#605e63"
+      ]
+    },
+    {
+      "id": "meitu_fixed_112c0387816b85fc",
+      "name": "Yoga",
+      "category": "group_2c8cbaf9516069be",
+      "groupName": "INSTAX",
+      "size": 33,
+      "file": "meitu-clean/f6fe254f95cee020.png",
+      "colors": [
+        "#cdb4a4",
+        "#1684a1",
+        "#221d2d"
+      ]
+    },
+    {
+      "id": "meitu_fixed_a085e6b2b5ca77ec",
+      "name": "Americano",
+      "category": "group_f41c7e0a6f974b84",
+      "groupName": "Retro",
+      "size": 33,
+      "file": "meitu-clean/65095a25c49e1901.png",
+      "colors": [
+        "#c3ad9b",
+        "#5ea2b7",
+        "#1a1818"
+      ]
+    },
+    {
+      "id": "meitu_fixed_f8ee4629f80c631f",
+      "name": "Bản ghi nhớ",
+      "category": "group_f41c7e0a6f974b84",
+      "groupName": "Retro",
+      "size": 33,
+      "file": "meitu-clean/cc63534d7ccdf021.png",
+      "colors": [
+        "#cbaea8",
+        "#689ccd",
+        "#241b1c"
+      ]
+    },
+    {
+      "id": "meitu_fixed_6a5f9f5cd999f8f9",
+      "name": "Bánh quy",
+      "category": "group_f41c7e0a6f974b84",
+      "groupName": "Retro",
+      "size": 33,
+      "file": "meitu-clean/f72e137ec96b6635.png",
+      "colors": [
+        "#e6c4a4",
+        "#6c9fb8",
+        "#281c29"
+      ]
+    },
+    {
+      "id": "meitu_fixed_653bab8d3aa9a3f7",
+      "name": "California",
+      "category": "group_f41c7e0a6f974b84",
+      "groupName": "Retro",
+      "size": 33,
+      "file": "meitu-clean/a8166acee8c8a2a6.png",
+      "colors": [
+        "#dcbaa8",
+        "#5ca6c1",
+        "#333037"
+      ]
+    },
+    {
+      "id": "meitu_fixed_53ef60d073460dba",
+      "name": "Đồng tuyết",
+      "category": "group_f41c7e0a6f974b84",
+      "groupName": "Retro",
+      "size": 33,
+      "file": "meitu-clean/0f619c63fb929971.png",
+      "colors": [
+        "#e9c7b8",
+        "#78a1c9",
+        "#20110e"
+      ]
+    },
+    {
+      "id": "meitu_fixed_8bd6c029a6aa31bc",
+      "name": "Đông",
+      "category": "group_f41c7e0a6f974b84",
+      "groupName": "Retro",
+      "size": 33,
+      "file": "meitu-clean/02cd217d8def71d4.png",
+      "colors": [
+        "#ddb49a",
+        "#3fa6c7",
+        "#221d26"
+      ]
+    },
+    {
+      "id": "meitu_fixed_9b2d992c920d0084",
+      "name": "Đường phố",
+      "category": "group_f41c7e0a6f974b84",
+      "groupName": "Retro",
+      "size": 33,
+      "file": "meitu-clean/08d02390ff0618ae.png",
+      "colors": [
+        "#ecb688",
+        "#5b9f9a",
+        "#221f21"
+      ]
+    },
+    {
+      "id": "meitu_fixed_6ab2c98c3ae0e136",
+      "name": "Harajuku",
+      "category": "group_f41c7e0a6f974b84",
+      "groupName": "Retro",
+      "size": 33,
+      "file": "meitu-clean/16fc586c0dbced62.png",
+      "colors": [
+        "#e5a981",
+        "#35418e",
+        "#1f1d20"
+      ]
+    },
+    {
+      "id": "meitu_fixed_0008b9aa2d546d31",
+      "name": "Hoàng hôn",
+      "category": "group_f41c7e0a6f974b84",
+      "groupName": "Retro",
+      "size": 33,
+      "file": "meitu-clean/dbc4f941617d9973.png",
+      "colors": [
+        "#e1a76a",
+        "#987d65",
+        "#3c1e15"
+      ]
+    },
+    {
+      "id": "meitu_fixed_a76ddedde6fbb0e6",
+      "name": "Kịch",
+      "category": "group_f41c7e0a6f974b84",
+      "groupName": "Retro",
+      "size": 33,
+      "file": "meitu-clean/9b86228b3127ee38.png",
+      "colors": [
+        "#e6bea2",
+        "#5d91ac",
+        "#111626"
+      ]
+    },
+    {
+      "id": "meitu_fixed_95f39b8d8617e391",
+      "name": "Kitano",
+      "category": "group_f41c7e0a6f974b84",
+      "groupName": "Retro",
+      "size": 33,
+      "file": "meitu-clean/a42e425f300e77c7.png",
+      "colors": [
+        "#baa7a1",
+        "#3d86af",
+        "#26312e"
+      ]
+    },
+    {
+      "id": "meitu_fixed_8a2a667a76e1bd34",
+      "name": "Kuriyama",
+      "category": "group_f41c7e0a6f974b84",
+      "groupName": "Retro",
+      "size": 33,
+      "file": "meitu-clean/376a91643671759a.png",
+      "colors": [
+        "#f3ac8d",
+        "#378cbe",
+        "#211823"
+      ]
+    },
+    {
+      "id": "meitu_fixed_dc043bd0a5b04b3b",
+      "name": "Lối đi",
+      "category": "group_f41c7e0a6f974b84",
+      "groupName": "Retro",
+      "size": 33,
+      "file": "meitu-clean/da08aa9d97a1579b.png",
+      "colors": [
+        "#d8bea2",
+        "#3285a5",
+        "#1f1f21"
+      ]
+    },
+    {
+      "id": "meitu_fixed_a6571aa30b582b61",
+      "name": "Màu xanh lá",
+      "category": "group_f41c7e0a6f974b84",
+      "groupName": "Retro",
+      "size": 33,
+      "file": "meitu-clean/06099d21f3034c1f.png",
+      "colors": [
+        "#b4eb8d",
+        "#74cc6b",
+        "#394f2c"
+      ]
+    },
+    {
+      "id": "meitu_fixed_e2efdad10562f499",
+      "name": "Mộng mơ",
+      "category": "group_f41c7e0a6f974b84",
+      "groupName": "Retro",
+      "size": 33,
+      "file": "meitu-clean/fbf1708d81e8fb57.png",
+      "colors": [
+        "#e2e1d1",
+        "#7cc3eb",
+        "#574247"
+      ]
+    },
+    {
+      "id": "meitu_fixed_60bc45b0bdabf385",
+      "name": "Ngõ",
+      "category": "group_f41c7e0a6f974b84",
+      "groupName": "Retro",
+      "size": 33,
+      "file": "meitu-clean/a4f5e93929f5c05a.png",
+      "colors": [
+        "#ddb79d",
+        "#5a94af",
+        "#181a1f"
+      ]
+    },
+    {
+      "id": "meitu_fixed_5532b018f07d51c4",
+      "name": "nhìn thoáng qua",
+      "category": "group_f41c7e0a6f974b84",
+      "groupName": "Retro",
+      "size": 33,
+      "file": "meitu-clean/474de60283d871a9.png",
+      "colors": [
+        "#f9f1d7",
+        "#84dae9",
+        "#302536"
+      ]
+    },
+    {
+      "id": "meitu_fixed_2d47e45e8d51105c",
+      "name": "Nhung",
+      "category": "group_f41c7e0a6f974b84",
+      "groupName": "Retro",
+      "size": 33,
+      "file": "meitu-clean/bcf5b6a9e6fbec01.png",
+      "colors": [
+        "#e3c6b7",
+        "#61a6d7",
+        "#30202b"
+      ]
+    },
+    {
+      "id": "meitu_fixed_14705f560625c800",
+      "name": "Pastel âm bản",
+      "category": "group_f41c7e0a6f974b84",
+      "groupName": "Retro",
+      "size": 33,
+      "file": "meitu-clean/3f191f44797098ef.png",
+      "colors": [
+        "#f6d6c7",
+        "#8ac2e3",
+        "#4e2852"
+      ]
+    },
+    {
+      "id": "meitu_fixed_b3ddd9fc1ccc9d42",
+      "name": "Pháo xuân",
+      "category": "group_f41c7e0a6f974b84",
+      "groupName": "Retro",
+      "size": 33,
+      "file": "meitu-clean/2cd1e79f6f14292f.png",
+      "colors": [
+        "#ebceb5",
+        "#4d9bbe",
+        "#292130"
+      ]
+    },
+    {
+      "id": "meitu_fixed_30e54c39f65d5df0",
+      "name": "Quả cam",
+      "category": "group_f41c7e0a6f974b84",
+      "groupName": "Retro",
+      "size": 33,
+      "file": "meitu-clean/f8b7ae2452f2bb31.png",
+      "colors": [
+        "#f7b784",
+        "#dc7349",
+        "#552e18"
+      ]
+    },
+    {
+      "id": "meitu_fixed_1e1ab760b7f0db59",
+      "name": "Radio Hồng Kông",
+      "category": "group_f41c7e0a6f974b84",
+      "groupName": "Retro",
+      "size": 33,
+      "file": "meitu-clean/1b193300435066e0.png",
+      "colors": [
+        "#edd0ce",
+        "#61b6e8",
+        "#171218"
+      ]
+    },
+    {
+      "id": "meitu_fixed_f604ccc092439683",
+      "name": "Rực",
+      "category": "group_f41c7e0a6f974b84",
+      "groupName": "Retro",
+      "size": 33,
+      "file": "meitu-clean/a8dae926e8ce5ec6.png",
+      "colors": [
+        "#d1a588",
+        "#3a8eb5",
+        "#292028"
+      ]
+    },
+    {
+      "id": "meitu_fixed_49a89bd9869acbbd",
+      "name": "Sao",
+      "category": "group_f41c7e0a6f974b84",
+      "groupName": "Retro",
+      "size": 33,
+      "file": "meitu-clean/20e9bb7f1ccf67ef.png",
+      "colors": [
+        "#e5bda4",
+        "#6ea7c3",
+        "#2f2935"
+      ]
+    },
+    {
+      "id": "meitu_fixed_181e3314263160b3",
+      "name": "Sự mơ tưởng",
+      "category": "group_f41c7e0a6f974b84",
+      "groupName": "Retro",
+      "size": 33,
+      "file": "meitu-clean/864cc5a046aa68d1.png",
+      "colors": [
+        "#efcfb5",
+        "#449bcc",
+        "#33323c"
+      ]
+    },
+    {
+      "id": "meitu_fixed_48007c409a0cb608",
+      "name": "Tài lộc",
+      "category": "group_f41c7e0a6f974b84",
+      "groupName": "Retro",
+      "size": 33,
+      "file": "meitu-clean/8ccb40935ad382eb.png",
+      "colors": [
+        "#d3aa85",
+        "#587e92",
+        "#171518"
+      ]
+    },
+    {
+      "id": "meitu_fixed_5c61e362ae084b3d",
+      "name": "Xanh tùng",
+      "category": "group_f41c7e0a6f974b84",
+      "groupName": "Retro",
+      "size": 33,
+      "file": "meitu-clean/7ee255b3a05d2ffc.png",
+      "colors": [
+        "#eac7bd",
+        "#7aa7cb",
+        "#2a202c"
+      ]
+    },
+    {
+      "id": "meitu_fixed_1aa83e184685eb4c",
+      "name": "Ban ngày",
+      "category": "group_951d264f166416e0",
+      "groupName": "Cổ điển",
+      "size": 33,
+      "file": "meitu-clean/22cbb1ccec2d4033.png",
+      "colors": [
+        "#e2c6b5",
+        "#79b7de",
+        "#3a303d"
+      ]
+    },
+    {
+      "id": "meitu_fixed_d6c2ba15e3bddd1f",
+      "name": "Độ sáng",
+      "category": "group_951d264f166416e0",
+      "groupName": "Cổ điển",
+      "size": 33,
+      "file": "meitu-clean/6b6591305dc8313f.png",
+      "colors": [
+        "#e5bfb0",
+        "#50a0d8",
+        "#2e252e"
+      ]
+    },
+    {
+      "id": "meitu_fixed_cce9e14db882593f",
+      "name": "Gốc cây",
+      "category": "group_951d264f166416e0",
+      "groupName": "Cổ điển",
+      "size": 33,
+      "file": "meitu-clean/205702764ad7a195.png",
+      "colors": [
+        "#c5a17b",
+        "#58849a",
+        "#1b1a1b"
+      ]
+    },
+    {
+      "id": "meitu_fixed_1a2f0d020319138a",
+      "name": "Hồng ngọc",
+      "category": "group_951d264f166416e0",
+      "groupName": "Cổ điển",
+      "size": 33,
+      "file": "meitu-clean/0d52d561ed12fe5b.png",
+      "colors": [
+        "#d29978",
+        "#6295b3",
+        "#1d1a22"
+      ]
+    },
+    {
+      "id": "meitu_fixed_ce423c55222f12fa",
+      "name": "Quả thông",
+      "category": "group_951d264f166416e0",
+      "groupName": "Cổ điển",
+      "size": 33,
+      "file": "meitu-clean/1bf9e0dee626c882.png",
+      "colors": [
+        "#d4ac9d",
+        "#4778a7",
+        "#161214"
+      ]
+    },
+    {
+      "id": "meitu_fixed_80e755319a67c4cd",
+      "name": "Thịnh vượng",
+      "category": "group_951d264f166416e0",
+      "groupName": "Cổ điển",
+      "size": 33,
+      "file": "meitu-clean/30d9c51de6a0eea0.png",
+      "colors": [
+        "#e5c2ac",
+        "#6db2cf",
+        "#27262b"
+      ]
+    },
+    {
+      "id": "meitu_fixed_f0aa90d8f329bc78",
+      "name": "Chiếu sáng",
+      "category": "group_7a1981909b54ff8a",
+      "groupName": "Cơ bản",
+      "size": 33,
+      "file": "meitu-clean/945ba58971b876fd.png",
+      "colors": [
+        "#f0d4c4",
+        "#74b5dc",
+        "#473b46"
+      ]
+    },
+    {
+      "id": "meitu_fixed_1caa473c68ff1d01",
+      "name": "Dark mood",
+      "category": "group_7a1981909b54ff8a",
+      "groupName": "Cơ bản",
+      "size": 33,
+      "file": "meitu-clean/e75560afe08143b8.png",
+      "colors": [
+        "#c59272",
+        "#2774ac",
+        "#211921"
+      ]
+    },
+    {
+      "id": "meitu_fixed_800b30b017172125",
+      "name": "Flash G12",
+      "category": "group_7a1981909b54ff8a",
+      "groupName": "Cơ bản",
+      "size": 33,
+      "file": "meitu-clean/4928335fb65ba909.png",
+      "colors": [
+        "#d7b4a6",
+        "#499dce",
+        "#565153"
+      ]
+    },
+    {
+      "id": "meitu_fixed_90846c0ee5b23224",
+      "name": "Khử vàng",
+      "category": "group_7a1981909b54ff8a",
+      "groupName": "Cơ bản",
+      "size": 33,
+      "file": "meitu-clean/3e020ea001a3677b.png",
+      "colors": [
+        "#edd5d1",
+        "#6ec1e0",
+        "#493b52"
+      ]
+    },
+    {
+      "id": "meitu_fixed_eae317427d52bd60",
+      "name": "Khử xám tối",
+      "category": "group_7a1981909b54ff8a",
+      "groupName": "Cơ bản",
+      "size": 33,
+      "file": "meitu-clean/225cba4039e9358c.png",
+      "colors": [
+        "#d5b4a5",
+        "#699bbc",
+        "#1f1722"
+      ]
+    },
+    {
+      "id": "meitu_fixed_46419966616a6cc8",
+      "name": "Rực rỡ",
+      "category": "group_7a1981909b54ff8a",
+      "groupName": "Cơ bản",
+      "size": 33,
+      "file": "meitu-clean/10b41392056d3842.png",
+      "colors": [
+        "#f2b390",
+        "#199bcc",
+        "#2f1724"
+      ]
+    },
+    {
+      "id": "meitu_fixed_e2cc6c22e7e565b1",
+      "name": "Tăng sáng",
+      "category": "group_7a1981909b54ff8a",
+      "groupName": "Cơ bản",
+      "size": 33,
+      "file": "meitu-clean/5e0fe1b0c870d0e1.png",
+      "colors": [
+        "#f7caaf",
+        "#59aad9",
+        "#312730"
+      ]
+    },
+    {
+      "id": "meitu_fixed_19a0cc34729d9a3e",
+      "name": "Tươi tắn",
+      "category": "group_7a1981909b54ff8a",
+      "groupName": "Cơ bản",
+      "size": 33,
+      "file": "meitu-clean/51df9fb666313413.png",
+      "colors": [
+        "#e0af93",
+        "#3e96cf",
+        "#2c2332"
+      ]
+    },
+    {
+      "id": "meitu_fixed_dfd7df9a8e2c27fc",
+      "name": "Xanh tươi",
+      "category": "group_7a1981909b54ff8a",
+      "groupName": "Cơ bản",
+      "size": 33,
+      "file": "meitu-clean/9fb0315a584eaa63.png",
+      "colors": [
+        "#ecd2c3",
+        "#30adda",
+        "#171e2f"
+      ]
+    },
+    {
+      "id": "meitu_fixed_01885345969ca0d8",
+      "name": "Xoá mù",
+      "category": "group_7a1981909b54ff8a",
+      "groupName": "Cơ bản",
+      "size": 33,
+      "file": "meitu-clean/95cca6e15c8f5d0e.png",
+      "colors": [
+        "#cda185",
+        "#0981ac",
+        "#191319"
+      ]
+    },
+    {
+      "id": "meitu_fixed_5471535e0b6c38f4",
+      "name": "American",
+      "category": "group_b36c2611dcdfa190",
+      "groupName": "Daily",
+      "size": 33,
+      "file": "meitu-clean/a2c370c86706e7de.png",
+      "colors": [
+        "#f1b48e",
+        "#429fdb",
+        "#2d232c"
+      ]
+    },
+    {
+      "id": "meitu_fixed_9c9b33b151479ff4",
+      "name": "Bạch trà",
+      "category": "group_b36c2611dcdfa190",
+      "groupName": "Daily",
+      "size": 33,
+      "file": "meitu-clean/5287dc7130436063.png",
+      "colors": [
+        "#d9bfb3",
+        "#7fc0e1",
+        "#312c39"
+      ]
+    },
+    {
+      "id": "meitu_fixed_a18a7d2a3abdd7c9",
+      "name": "Cà phê",
+      "category": "group_b36c2611dcdfa190",
+      "groupName": "Daily",
+      "size": 33,
+      "file": "meitu-clean/81dfee743655f96b.png",
+      "colors": [
+        "#e2c5b1",
+        "#81b7ce",
+        "#52474d"
+      ]
+    },
+    {
+      "id": "meitu_fixed_05284c9d3953069a",
+      "name": "Ít hơn",
+      "category": "group_b36c2611dcdfa190",
+      "groupName": "Daily",
+      "size": 33,
+      "file": "meitu-clean/3a6fc2370c21bce5.png",
+      "colors": [
+        "#f5d1aa",
+        "#4a99a9",
+        "#2b2423"
+      ]
+    },
+    {
+      "id": "meitu_fixed_7b6874edff46f314",
+      "name": "Mềm mại",
+      "category": "group_e94c79197f8a3b45",
+      "groupName": "Tình yêu",
+      "size": 33,
+      "file": "meitu-clean/171837d7f16b774d.png",
+      "colors": [
+        "#eac7ab",
+        "#4ca7d2",
+        "#412f40"
+      ]
+    },
+    {
+      "id": "meitu_fixed_59712e037e3cd81b",
+      "name": "Tinh khôi",
+      "category": "group_e94c79197f8a3b45",
+      "groupName": "Tình yêu",
+      "size": 33,
+      "file": "meitu-clean/e60c7db9414a0a43.png",
+      "colors": [
+        "#e4c8ba",
+        "#86b3cf",
+        "#464146"
+      ]
+    },
+    {
+      "id": "meitu_fixed_4c23a136fc74fc4a",
+      "name": "Be",
+      "category": "group_1f75378406ec68a4",
+      "groupName": "Du lịch",
+      "size": 33,
+      "file": "meitu-clean/274b86522f698e38.png",
+      "colors": [
+        "#c9a78a",
+        "#3f88a4",
+        "#231f1f"
+      ]
+    },
+    {
+      "id": "meitu_fixed_857ee2e8dafda438",
+      "name": "Hoang dã",
+      "category": "group_1f75378406ec68a4",
+      "groupName": "Du lịch",
+      "size": 33,
+      "file": "meitu-clean/b5df055d9bcf729b.png",
+      "colors": [
+        "#fcceb0",
+        "#098ccd",
+        "#3c2934"
+      ]
+    },
+    {
+      "id": "meitu_fixed_d4e18ff8b923a8e9",
+      "name": "Lam hồ",
+      "category": "group_1f75378406ec68a4",
+      "groupName": "Du lịch",
+      "size": 33,
+      "file": "meitu-clean/5efbdd7423bb537a.png",
+      "colors": [
+        "#e5c4b0",
+        "#4097bc",
+        "#242232"
+      ]
+    },
+    {
+      "id": "meitu_fixed_8f2dbf2dc50b9d32",
+      "name": "Lục dã",
+      "category": "group_1f75378406ec68a4",
+      "groupName": "Du lịch",
+      "size": 33,
+      "file": "meitu-clean/45c2bcd8a6ce1a2c.png",
+      "colors": [
+        "#eebd96",
+        "#40a3dd",
+        "#261f2e"
+      ]
+    },
+    {
+      "id": "meitu_fixed_f737b9fe74d332ad",
+      "name": "Mùa mưa",
+      "category": "group_1f75378406ec68a4",
+      "groupName": "Du lịch",
+      "size": 33,
+      "file": "meitu-clean/f1c0104c2ca7545f.png",
+      "colors": [
+        "#d6a68f",
+        "#75aed7",
+        "#2d2f23"
+      ]
+    },
+    {
+      "id": "meitu_fixed_07447b29fe8d5a49",
+      "name": "Núi Xa",
+      "category": "group_1f75378406ec68a4",
+      "groupName": "Du lịch",
+      "size": 33,
+      "file": "meitu-clean/c5256eb7f22f0b3a.png",
+      "colors": [
+        "#eecbb8",
+        "#4ca1d2",
+        "#231c2e"
+      ]
+    },
+    {
+      "id": "meitu_fixed_d080a84a0f504f49",
+      "name": "Santorini",
+      "category": "group_1f75378406ec68a4",
+      "groupName": "Du lịch",
+      "size": 33,
+      "file": "meitu-clean/56dbf1f25c555a12.png",
+      "colors": [
+        "#edd9d3",
+        "#1f9ae9",
+        "#423660"
+      ]
+    },
+    {
+      "id": "meitu_fixed_b44bcc632ec0d690",
+      "name": "Ánh Dương Rực Cháy",
+      "category": "group_d5fcc24fe0b23659",
+      "groupName": "Ẩm thực",
+      "size": 33,
+      "file": "meitu-clean/b38789c4886d13d8.png",
+      "colors": [
+        "#f1cbac",
+        "#5abbe1",
+        "#271215"
+      ]
+    },
+    {
+      "id": "meitu_fixed_cb868b1efc295591",
+      "name": "Baklava",
+      "category": "group_d5fcc24fe0b23659",
+      "groupName": "Ẩm thực",
+      "size": 33,
+      "file": "meitu-clean/300c305a883a96a8.png",
+      "colors": [
+        "#f7c29f",
+        "#76b2c8",
+        "#4c3d4e"
+      ]
+    },
+    {
+      "id": "meitu_fixed_f345a8a7ffcc5a34",
+      "name": "Bánhvòng",
+      "category": "group_d5fcc24fe0b23659",
+      "groupName": "Ẩm thực",
+      "size": 33,
+      "file": "meitu-clean/beec645bfaa763b8.png",
+      "colors": [
+        "#e3b894",
+        "#66a0c9",
+        "#5b3c51"
+      ]
+    },
+    {
+      "id": "meitu_fixed_6e24d3a8af601ffb",
+      "name": "Chua cay",
+      "category": "group_d5fcc24fe0b23659",
+      "groupName": "Ẩm thực",
+      "size": 33,
+      "file": "meitu-clean/cb4dc480e18410eb.png",
+      "colors": [
+        "#e1c0b8",
+        "#6badda",
+        "#5c5368"
+      ]
+    },
+    {
+      "id": "meitu_fixed_a94c51b14f0d7375",
+      "name": "Đầu bếp nhỏ",
+      "category": "group_d5fcc24fe0b23659",
+      "groupName": "Ẩm thực",
+      "size": 33,
+      "file": "meitu-clean/3ad02a5d1e0ba3be.png",
+      "colors": [
+        "#f6c9b0",
+        "#5fb8df",
+        "#522f38"
+      ]
+    },
+    {
+      "id": "meitu_fixed_d14e36865244848f",
+      "name": "Lãng mạn",
+      "category": "group_d5fcc24fe0b23659",
+      "groupName": "Ẩm thực",
+      "size": 33,
+      "file": "meitu-clean/3ad8507087c33b90.png",
+      "colors": [
+        "#eac6ad",
+        "#59accd",
+        "#1e232a"
+      ]
+    },
+    {
+      "id": "meitu_fixed_cf0f9fa40c1e643f",
+      "name": "Mocha",
+      "category": "group_d5fcc24fe0b23659",
+      "groupName": "Ẩm thực",
+      "size": 33,
+      "file": "meitu-clean/81d03a9671bc649e.png",
+      "colors": [
+        "#d5ae8a",
+        "#309ec6",
+        "#1e191f"
+      ]
+    },
+    {
+      "id": "meitu_fixed_9cf41cc74aa306b5",
+      "name": "Nhẹ nhàng",
+      "category": "group_d5fcc24fe0b23659",
+      "groupName": "Ẩm thực",
+      "size": 33,
+      "file": "meitu-clean/a51ffaed001a1826.png",
+      "colors": [
+        "#f3d3ca",
+        "#78a0c3",
+        "#2d2834"
+      ]
+    },
+    {
+      "id": "meitu_fixed_ef2ed0e4e45b173b",
+      "name": "Rực rỡ",
+      "category": "group_d5fcc24fe0b23659",
+      "groupName": "Ẩm thực",
+      "size": 33,
+      "file": "meitu-clean/57db1df5103a2962.png",
+      "colors": [
+        "#f8e3d6",
+        "#5ebbea",
+        "#3d2846"
+      ]
+    },
+    {
+      "id": "meitu_fixed_bc449940afc1924d",
+      "name": "Soufflé",
+      "category": "group_d5fcc24fe0b23659",
+      "groupName": "Ẩm thực",
+      "size": 33,
+      "file": "meitu-clean/0663fdd143f0d3f9.png",
+      "colors": [
+        "#f1d0b3",
+        "#58c4e0",
+        "#321820"
+      ]
+    },
+    {
+      "id": "meitu_fixed_31cea285ae449766",
+      "name": "Tươi mới",
+      "category": "group_d5fcc24fe0b23659",
+      "groupName": "Ẩm thực",
+      "size": 33,
+      "file": "meitu-clean/9d3f1759f45f8e8f.png",
+      "colors": [
+        "#f5d3bf",
+        "#7ac6e0",
+        "#64454c"
+      ]
+    },
+    {
+      "id": "meitu_fixed_c36a8faafc3af399",
+      "name": "Ánh Ngày",
+      "category": "group_b478e6d17e3458ff",
+      "groupName": "Buổi tối",
+      "size": 33,
+      "file": "meitu-clean/0728bcc1867ae625.png",
+      "colors": [
+        "#eacfc5",
+        "#62c0e5",
+        "#3d2e38"
+      ]
+    },
+    {
+      "id": "meitu_fixed_0144ec5a1400010d",
+      "name": "Chạng vạng",
+      "category": "group_b478e6d17e3458ff",
+      "groupName": "Buổi tối",
+      "size": 33,
+      "file": "meitu-clean/9a6c01f35fa336c7.png",
+      "colors": [
+        "#d89a7d",
+        "#3489b5",
+        "#1f1b20"
+      ]
+    },
+    {
+      "id": "meitu_fixed_124274a2e8d631a0",
+      "name": "Chiều tà",
+      "category": "group_b478e6d17e3458ff",
+      "groupName": "Buổi tối",
+      "size": 33,
+      "file": "meitu-clean/03b59fb9fdc11bd5.png",
+      "colors": [
+        "#dca878",
+        "#4390ad",
+        "#1d1d21"
+      ]
+    },
+    {
+      "id": "meitu_fixed_52132702885df531",
+      "name": "Cổ điển",
+      "category": "group_b478e6d17e3458ff",
+      "groupName": "Buổi tối",
+      "size": 33,
+      "file": "meitu-clean/a95f871f1d32eddb.png",
+      "colors": [
+        "#dabb9e",
+        "#78a3c1",
+        "#2e2b2d"
+      ]
+    },
+    {
+      "id": "meitu_fixed_623cd1b51b159171",
+      "name": "Hoàng Hôn",
+      "category": "group_b478e6d17e3458ff",
+      "groupName": "Buổi tối",
+      "size": 33,
+      "file": "meitu-clean/59cd00b7b5357578.png",
+      "colors": [
+        "#d38f73",
+        "#2b78b1",
+        "#211520"
+      ]
+    },
+    {
+      "id": "meitu_fixed_f405904686ac1241",
+      "name": "Nâng cao",
+      "category": "group_b478e6d17e3458ff",
+      "groupName": "Buổi tối",
+      "size": 33,
+      "file": "meitu-clean/88a214588e98129f.png",
+      "colors": [
+        "#dab998",
+        "#458eda",
+        "#241e22"
+      ]
+    },
+    {
+      "id": "meitu_fixed_dbfbfb99d6568836",
+      "name": "Phố Vàng",
+      "category": "group_b478e6d17e3458ff",
+      "groupName": "Buổi tối",
+      "size": 33,
+      "file": "meitu-clean/4303b712b3703a04.png",
+      "colors": [
+        "#d99a7d",
+        "#118fbf",
+        "#251920"
+      ]
+    },
+    {
+      "id": "meitu_fixed_5caf1a3f4cdcb08c",
+      "name": "Rực Sáng",
+      "category": "group_b478e6d17e3458ff",
+      "groupName": "Buổi tối",
+      "size": 33,
+      "file": "meitu-clean/6d07d583127688aa.png",
+      "colors": [
+        "#edd4d1",
+        "#338fcc",
+        "#101728"
+      ]
+    },
+    {
+      "id": "meitu_fixed_25c01ec120cca963",
+      "name": "Xanh mướt",
+      "category": "group_b478e6d17e3458ff",
+      "groupName": "Buổi tối",
+      "size": 33,
+      "file": "meitu-clean/282a8d1e97be6256.png",
+      "colors": [
+        "#eddcd1",
+        "#57c9ea",
+        "#373b3e"
+      ]
+    },
+    {
+      "id": "meitu_fixed_89358df2621f487d",
+      "name": "Cánh",
+      "category": "group_db29e82a9287fc28",
+      "groupName": "Spring",
+      "size": 33,
+      "file": "meitu-clean/bb8365de6ae8861d.png",
+      "colors": [
+        "#e1bbb0",
+        "#5fa6d6",
+        "#242436"
+      ]
+    },
+    {
+      "id": "meitu_fixed_1eb5d27a5919bf42",
+      "name": "Hoa Anh Đào Xuân",
+      "category": "group_db29e82a9287fc28",
+      "groupName": "Spring",
+      "size": 33,
+      "file": "meitu-clean/19e413f03bab8f5f.png",
+      "colors": [
+        "#ebcfb5",
+        "#38a6c0",
+        "#2f2940"
+      ]
+    },
+    {
+      "id": "meitu_fixed_dc33010eb1758bab",
+      "name": "Lá xẻ",
+      "category": "group_db29e82a9287fc28",
+      "groupName": "Spring",
+      "size": 33,
+      "file": "meitu-clean/1bbe4f7cbd1fa970.png",
+      "colors": [
+        "#dab89e",
+        "#65a0cb",
+        "#58425c"
+      ]
+    },
+    {
+      "id": "meitu_fixed_f359be6d288fa6c1",
+      "name": "Mini 99",
+      "category": "group_db29e82a9287fc28",
+      "groupName": "Spring",
+      "size": 33,
+      "file": "meitu-clean/719e3cdba7c28708.png",
+      "colors": [
+        "#aba9ad",
+        "#2b95b9",
+        "#0e1e29"
+      ]
+    },
+    {
+      "id": "meitu_fixed_63dd30e5e7444c38",
+      "name": "Pinky",
+      "category": "group_db29e82a9287fc28",
+      "groupName": "Spring",
+      "size": 33,
+      "file": "meitu-clean/d312a196ac9791fd.png",
+      "colors": [
+        "#e9cfbf",
+        "#7cb1cb",
+        "#493d46"
+      ]
+    },
+    {
+      "id": "meitu_fixed_fbb36d5df5f8306f",
+      "name": "Tazetta",
+      "category": "group_db29e82a9287fc28",
+      "groupName": "Spring",
+      "size": 33,
+      "file": "meitu-clean/c06ac47a1c0445c2.png",
+      "colors": [
+        "#d6ae9b",
+        "#72a6c9",
+        "#463946"
+      ]
+    },
+    {
+      "id": "meitu_fixed_c6d8758d4025f85c",
+      "name": "Cây cọ",
+      "category": "group_c0de243c407c0e98",
+      "groupName": "Summer",
+      "size": 33,
+      "file": "meitu-clean/88775d61c77ad70d.png",
+      "colors": [
+        "#e3c5a5",
+        "#53b8b4",
+        "#544f67"
+      ]
+    },
+    {
+      "id": "meitu_fixed_aad1a7b9634d5412",
+      "name": "Giấy bạc",
+      "category": "group_c0de243c407c0e98",
+      "groupName": "Summer",
+      "size": 33,
+      "file": "meitu-clean/95f7db455b52d9f9.png",
+      "colors": [
+        "#dbb0a4",
+        "#5496af",
+        "#282021"
+      ]
+    },
+    {
+      "id": "meitu_fixed_4f18859195391fbb",
+      "name": "Sáng dịu",
+      "category": "group_c0de243c407c0e98",
+      "groupName": "Summer",
+      "size": 33,
+      "file": "meitu-clean/9a9d67c98190687a.png",
+      "colors": [
+        "#f3ddc9",
+        "#92d9f3",
+        "#897d52"
+      ]
+    },
+    {
+      "id": "meitu_fixed_8b75d8acdc47c720",
+      "name": "Hoài niệm",
+      "category": "group_1ee63a65f0ca227c",
+      "groupName": "Mùa Thu",
+      "size": 33,
+      "file": "meitu-clean/145f27d99fa7ef45.png",
+      "colors": [
+        "#dbbb9a",
+        "#639cb9",
+        "#221a1f"
+      ]
+    },
+    {
+      "id": "meitu_fixed_f96254727f907cff",
+      "name": "Mượt mà",
+      "category": "group_1ee63a65f0ca227c",
+      "groupName": "Mùa Thu",
+      "size": 33,
+      "file": "meitu-clean/642d34714b243d19.png",
+      "colors": [
+        "#f4d6c7",
+        "#87c1e5",
+        "#3f3343"
+      ]
+    },
+    {
+      "id": "meitu_fixed_b0af43418966792c",
+      "name": "Rực thu",
+      "category": "group_1ee63a65f0ca227c",
+      "groupName": "Mùa Thu",
+      "size": 33,
+      "file": "meitu-clean/aa1c4c24c31f43c2.png",
+      "colors": [
+        "#e0b888",
+        "#5898b4",
+        "#3f2531"
+      ]
+    },
+    {
+      "id": "meitu_fixed_d17d5562483cf4bc",
+      "name": "Thu tàn",
+      "category": "group_1ee63a65f0ca227c",
+      "groupName": "Mùa Thu",
+      "size": 33,
+      "file": "meitu-clean/7642e779b189cd8b.png",
+      "colors": [
+        "#f1c7b3",
+        "#65acdd",
+        "#1e1421"
+      ]
+    },
+    {
+      "id": "meitu_fixed_e2a93f8b9fef76a8",
+      "name": "Phần Lan",
+      "category": "group_1b17869e03ecc1b0",
+      "groupName": "Winter",
+      "size": 33,
+      "file": "meitu-clean/efe1ddaa9754b171.png",
+      "colors": [
+        "#d8babc",
+        "#6babe5",
+        "#464051"
+      ]
+    },
+    {
+      "id": "meitu_fixed_dbce13b29b92334c",
+      "name": "Tin nhắn",
+      "category": "group_1b17869e03ecc1b0",
+      "groupName": "Winter",
+      "size": 33,
+      "file": "meitu-clean/48e3a07cbee55316.png",
+      "colors": [
+        "#988577",
+        "#6f8291",
+        "#1f1916"
+      ]
+    },
+    {
+      "id": "meitu_fixed_4241a01fd7a82ff7",
+      "name": "Sequin",
+      "category": "group_30152252234e6da4",
+      "groupName": "Golden",
+      "size": 33,
+      "file": "meitu-clean/16171c0f9cbe24c2.png",
+      "colors": [
+        "#dcad96",
+        "#5e96a9",
+        "#291a1f"
+      ]
+    },
+    {
+      "id": "meitu_fixed_8f0839d8d31e3c19",
+      "name": "Thu",
+      "category": "group_30152252234e6da4",
+      "groupName": "Golden",
+      "size": 33,
+      "file": "meitu-clean/d5e496edbb6e58e5.png",
+      "colors": [
+        "#e4b696",
+        "#5399cb",
+        "#35242e"
+      ]
+    },
+    {
+      "id": "meitu_fixed_94dc3199f6d12691",
+      "name": "Cam quýt",
+      "category": "group_7fd142da3fac060e",
+      "groupName": "Sparling",
+      "size": 33,
+      "file": "meitu-clean/94374f6521229275.png",
+      "colors": [
+        "#e3c2b5",
+        "#38b2de",
+        "#3d323d"
+      ]
+    },
+    {
+      "id": "meitu_fixed_4f7f59100ba38e99",
+      "name": "Hoa anh đào",
+      "category": "group_7fd142da3fac060e",
+      "groupName": "Sparling",
+      "size": 33,
+      "file": "meitu-clean/e50a2aa8ff547759.png",
+      "colors": [
+        "#e2c5be",
+        "#5da9de",
+        "#332e39"
+      ]
+    },
+    {
+      "id": "meitu_fixed_c317dc369a9e0d18",
+      "name": "Hoa cúc",
+      "category": "group_7fd142da3fac060e",
+      "groupName": "Sparling",
+      "size": 33,
+      "file": "meitu-clean/bba011967cd2d37a.png",
+      "colors": [
+        "#dec0b4",
+        "#4fafd3",
+        "#373240"
+      ]
+    },
+    {
+      "id": "meitu_fixed_6caa3b975ef3993b",
+      "name": "Okayama",
+      "category": "group_7fd142da3fac060e",
+      "groupName": "Sparling",
+      "size": 33,
+      "file": "meitu-clean/d3de4f042b19d6d2.png",
+      "colors": [
+        "#f9f1d3",
+        "#2984aa",
+        "#2d282f"
+      ]
+    },
+    {
+      "id": "meitu_fixed_4f3bbc3233801d1a",
+      "name": "Ảnh Cũ",
+      "category": "group_c01576cf2381888c",
+      "groupName": "Shade",
+      "size": 33,
+      "file": "meitu-clean/166e5cc89bd4967b.png",
+      "colors": [
+        "#d6c0ab",
+        "#4da6be",
+        "#2b2930"
+      ]
+    },
+    {
+      "id": "meitu_fixed_613724075b678f37",
+      "name": "Đỏ đen",
+      "category": "group_c01576cf2381888c",
+      "groupName": "Shade",
+      "size": 33,
+      "file": "meitu-clean/f4692ac6fa90b3bd.png",
+      "colors": [
+        "#b37a69",
+        "#3d4245",
+        "#0d0d0d"
+      ]
+    },
+    {
+      "id": "meitu_fixed_14aeaeb034c8c07f",
+      "name": "Ngọc",
+      "category": "group_c01576cf2381888c",
+      "groupName": "Shade",
+      "size": 33,
+      "file": "meitu-clean/cc7a505b6f3532f3.png",
+      "colors": [
+        "#c28999",
+        "#327be3",
+        "#221e24"
+      ]
+    },
+    {
+      "id": "meitu_fixed_9819ddf37fe8aea9",
+      "name": "Phong",
+      "category": "group_c01576cf2381888c",
+      "groupName": "Shade",
+      "size": 33,
+      "file": "meitu-clean/ffdcb92e4c090d06.png",
+      "colors": [
+        "#deae95",
+        "#4a90c1",
+        "#1e161e"
+      ]
+    },
+    {
+      "id": "meitu_fixed_4895bd7a23c087ed",
+      "name": "Quả óc chó",
+      "category": "group_c01576cf2381888c",
+      "groupName": "Shade",
+      "size": 33,
+      "file": "meitu-clean/c7d053bcd7feb4da.png",
+      "colors": [
+        "#c09d8f",
+        "#526579",
+        "#291e23"
+      ]
+    },
+    {
+      "id": "meitu_fixed_86eda93f4aa565be",
+      "name": "Đĩa",
+      "category": "group_5f56dd30b53ee6f5",
+      "groupName": "Sporting Life",
+      "size": 33,
+      "file": "meitu-clean/b411b4a78375dcd7.png",
+      "colors": [
+        "#f1b7ad",
+        "#3398e0",
+        "#322734"
+      ]
+    },
+    {
+      "id": "meitu_fixed_a78799cf627ad44d",
+      "name": "Leo núi",
+      "category": "group_5f56dd30b53ee6f5",
+      "groupName": "Sporting Life",
+      "size": 33,
+      "file": "meitu-clean/9c88952ed42466df.png",
+      "colors": [
+        "#efc3a8",
+        "#4f92c0",
+        "#202424"
+      ]
+    },
+    {
+      "id": "meitu_fixed_d463f46a7e41467b",
+      "name": "Lướt sóng",
+      "category": "group_5f56dd30b53ee6f5",
+      "groupName": "Sporting Life",
+      "size": 33,
+      "file": "meitu-clean/6280d6388449b781.png",
+      "colors": [
+        "#e5c2c1",
+        "#57a9e9",
+        "#312635"
+      ]
+    },
+    {
+      "id": "meitu_fixed_0b8a1139759ab1a1",
+      "name": "Trà Gừng",
+      "category": "group_5f56dd30b53ee6f5",
+      "groupName": "Sporting Life",
+      "size": 33,
+      "file": "meitu-clean/b4a08ec2e2727c8a.png",
+      "colors": [
+        "#e7cdad",
+        "#66b8d8",
+        "#34363f"
+      ]
+    },
+    {
+      "id": "meitu_fixed_4db840845be01408",
+      "name": "Trượt tuyết",
+      "category": "group_5f56dd30b53ee6f5",
+      "groupName": "Sporting Life",
+      "size": 33,
+      "file": "meitu-clean/b88d439534f4afbd.png",
+      "colors": [
+        "#edcec9",
+        "#69bae6",
+        "#413c48"
+      ]
+    },
+    {
+      "id": "meitu_fixed_e7ce4167861a797c",
+      "name": "Dạo biển",
+      "category": "group_9e5dbf60f650f0cd",
+      "groupName": "Lomo",
+      "size": 33,
+      "file": "meitu-clean/2c80036602e932b6.png",
+      "colors": [
+        "#eac7ba",
+        "#5bb9e7",
+        "#443a55"
+      ]
+    },
+    {
+      "id": "meitu_fixed_2e6ffd3951a79141",
+      "name": "Hạm đội",
+      "category": "group_9e5dbf60f650f0cd",
+      "groupName": "Lomo",
+      "size": 33,
+      "file": "meitu-clean/a61e202ec7cec6d2.png",
+      "colors": [
+        "#e2cbb0",
+        "#75bcc7",
+        "#462d53"
+      ]
+    },
+    {
+      "id": "meitu_fixed_3f7c19e4fc6f3e8c",
+      "name": "Hoài cổ 80",
+      "category": "group_9e5dbf60f650f0cd",
+      "groupName": "Lomo",
+      "size": 33,
+      "file": "meitu-clean/4a722681081a40cf.png",
+      "colors": [
+        "#f7e9d7",
+        "#43beee",
+        "#3c2f37"
+      ]
+    },
+    {
+      "id": "meitu_fixed_3ad85cf06b053e6b",
+      "name": "Kinh điển",
+      "category": "group_9e5dbf60f650f0cd",
+      "groupName": "Lomo",
+      "size": 33,
+      "file": "meitu-clean/af19bf2a38b2499e.png",
+      "colors": [
+        "#e5cab7",
+        "#85a9c4",
+        "#2e242b"
+      ]
+    },
+    {
+      "id": "meitu_fixed_d4db4da26d8a45ab",
+      "name": "Lilac",
+      "category": "group_9e5dbf60f650f0cd",
+      "groupName": "Lomo",
+      "size": 33,
+      "file": "meitu-clean/0da0f446afcc58f6.png",
+      "colors": [
+        "#f5e5e3",
+        "#48baff",
+        "#413158"
+      ]
+    },
+    {
+      "id": "meitu_fixed_857ad5d1f921d354",
+      "name": "Vintage",
+      "category": "group_9e5dbf60f650f0cd",
+      "groupName": "Lomo",
+      "size": 33,
+      "file": "meitu-clean/7f43a952bc8a46d5.png",
+      "colors": [
+        "#eccaa1",
+        "#489abe",
+        "#373044"
+      ]
+    },
+    {
+      "id": "meitu_fixed_59fcc359dd456e98",
+      "name": "Bóng râm",
+      "category": "group_dd384d8d18adf6f4",
+      "groupName": "Y2K",
+      "size": 33,
+      "file": "meitu-clean/600375e3e2967900.png",
+      "colors": [
+        "#958178",
+        "#53575f",
+        "#151516"
+      ]
+    },
+    {
+      "id": "meitu_fixed_9dfd72ffc175c59e",
+      "name": "Dreamcore",
+      "category": "group_dd384d8d18adf6f4",
+      "groupName": "Y2K",
+      "size": 33,
+      "file": "meitu-clean/b1ad2a018704abe3.png",
+      "colors": [
+        "#fadcf2",
+        "#6ea7f4",
+        "#473444"
+      ]
+    },
+    {
+      "id": "meitu_fixed_2571f6dcc7817ca7",
+      "name": "Đá lửa",
+      "category": "group_dd384d8d18adf6f4",
+      "groupName": "Y2K",
+      "size": 33,
+      "file": "meitu-clean/647488a8ae079e0f.png",
+      "colors": [
+        "#c9a184",
+        "#4c575b",
+        "#1d1a1d"
+      ]
+    },
+    {
+      "id": "meitu_fixed_88acf8cd8f16e61b",
+      "name": "Galena",
+      "category": "group_dd384d8d18adf6f4",
+      "groupName": "Y2K",
+      "size": 33,
+      "file": "meitu-clean/2b43396c2a0ab06b.png",
+      "colors": [
+        "#dcc1b1",
+        "#47576a",
+        "#1d1d20"
+      ]
+    },
+    {
+      "id": "meitu_fixed_261e519314a8800e",
+      "name": "Ginza",
+      "category": "group_dd384d8d18adf6f4",
+      "groupName": "Y2K",
+      "size": 33,
+      "file": "meitu-clean/5bdfe377fbbcabf0.png",
+      "colors": [
+        "#f7e8d8",
+        "#97d0ec",
+        "#323257"
+      ]
+    },
+    {
+      "id": "meitu_fixed_730d3eb1675b92f4",
+      "name": "Shibuya",
+      "category": "group_dd384d8d18adf6f4",
+      "groupName": "Y2K",
+      "size": 33,
+      "file": "meitu-clean/18cac872f7ce0e54.png",
+      "colors": [
+        "#f7eae4",
+        "#55c7f1",
+        "#2d2b2f"
+      ]
+    },
+    {
+      "id": "meitu_fixed_65e1f307cbd99ec5",
+      "name": "Stibnite",
+      "category": "group_dd384d8d18adf6f4",
+      "groupName": "Y2K",
+      "size": 33,
+      "file": "meitu-clean/728f71e505b0e84d.png",
+      "colors": [
+        "#cb9995",
+        "#4472aa",
+        "#040103"
+      ]
+    },
+    {
+      "id": "meitu_fixed_8dbc686487d0be5f",
+      "name": "Bỏ rơi",
+      "category": "group_3627fee602b8c6fc",
+      "groupName": "Các màu sắc",
+      "size": 33,
+      "file": "meitu-clean/5b483ef121ffa1d1.png",
+      "colors": [
+        "#daa37e",
+        "#2c90c8",
+        "#43363a"
+      ]
+    },
+    {
+      "id": "meitu_fixed_038b49a215359b68",
+      "name": "Bông",
+      "category": "group_3627fee602b8c6fc",
+      "groupName": "Các màu sắc",
+      "size": 33,
+      "file": "meitu-clean/65da1918afa9d3c0.png",
+      "colors": [
+        "#e6c9b9",
+        "#68b5dc",
+        "#423646"
+      ]
+    },
+    {
+      "id": "meitu_fixed_7625425c91fc9399",
+      "name": "Đen tối",
+      "category": "group_3627fee602b8c6fc",
+      "groupName": "Các màu sắc",
+      "size": 33,
+      "file": "meitu-clean/cb20ba48780f65a6.png",
+      "colors": [
+        "#c1c2c0",
+        "#31302f",
+        "#100f0e"
+      ]
+    },
+    {
+      "id": "meitu_fixed_fe957e33fa0d9d16",
+      "name": "Hoàng kim",
+      "category": "group_3627fee602b8c6fc",
+      "groupName": "Các màu sắc",
+      "size": 33,
+      "file": "meitu-clean/53279d4983ae82e9.png",
+      "colors": [
+        "#b39081",
+        "#51707f",
+        "#141214"
+      ]
+    },
+    {
+      "id": "meitu_fixed_995dfb7fd8a67cde",
+      "name": "Hồng",
+      "category": "group_3627fee602b8c6fc",
+      "groupName": "Các màu sắc",
+      "size": 33,
+      "file": "meitu-clean/73359e832f33eb5c.png",
+      "colors": [
+        "#e3b3b1",
+        "#679dd3",
+        "#513e4b"
+      ]
+    },
+    {
+      "id": "meitu_fixed_c62b64d6d107a743",
+      "name": "Nâu",
+      "category": "group_3627fee602b8c6fc",
+      "groupName": "Các màu sắc",
+      "size": 33,
+      "file": "meitu-clean/f309e2d15822ccc3.png",
+      "colors": [
+        "#d7b59e",
+        "#4d91bb",
+        "#271d23"
+      ]
+    },
+    {
+      "id": "meitu_fixed_033747304d696576",
+      "name": "Oliu",
+      "category": "group_3627fee602b8c6fc",
+      "groupName": "Các màu sắc",
+      "size": 33,
+      "file": "meitu-clean/a1935aee71e80490.png",
+      "colors": [
+        "#baa08d",
+        "#4b86bb",
+        "#24242b"
+      ]
+    },
+    {
+      "id": "meitu_fixed_68d54de4eb4f9c75",
+      "name": "Tím",
+      "category": "group_3627fee602b8c6fc",
+      "groupName": "Các màu sắc",
+      "size": 33,
+      "file": "meitu-clean/2480fb5ce70f9797.png",
+      "colors": [
+        "#e8ae97",
+        "#5271af",
+        "#1a1327"
+      ]
+    },
+    {
+      "id": "meitu_fixed_03b543bce68fb20b",
+      "name": "Âm u",
+      "category": "group_36568d110deed994",
+      "groupName": "B&W",
+      "size": 33,
+      "file": "meitu-clean/f540791562583b86.png",
+      "colors": [
+        "#bab8b8",
+        "#403c3c",
+        "#1f1a1a"
+      ]
+    },
+    {
+      "id": "meitu_fixed_adfcdfffbbd09d8d",
+      "name": "Đen trắng",
+      "category": "group_36568d110deed994",
+      "groupName": "B&W",
+      "size": 33,
+      "file": "meitu-clean/e85d81a784936219.png",
+      "colors": [
+        "#bfbebe",
+        "#737373",
+        "#1c1c1c"
+      ]
+    },
+    {
+      "id": "meitu_fixed_38fcb12ddf594afc",
+      "name": "Lo-Fi 0.2",
+      "category": "group_36568d110deed994",
+      "groupName": "B&W",
+      "size": 33,
+      "file": "meitu-clean/b92332bc516f003b.png",
+      "colors": [
+        "#f4dcc9",
+        "#83c6e8",
+        "#5e5352"
+      ]
+    },
+    {
+      "id": "meitu_fixed_c9c8450ee3ad0bca",
+      "name": "Moriyama",
+      "category": "group_36568d110deed994",
+      "groupName": "B&W",
+      "size": 33,
+      "file": "meitu-clean/7195e1adc3d07d2e.png",
+      "colors": [
+        "#d0d0d0",
+        "#101010",
+        "#141414"
+      ]
+    },
+    {
+      "id": "meitu_fixed_3a95928cb79bb2e7",
+      "name": "Nâu đậm",
+      "category": "group_36568d110deed994",
+      "groupName": "B&W",
+      "size": 33,
+      "file": "meitu-clean/409c5184e4c061e0.png",
+      "colors": [
+        "#c9b7a0",
+        "#5e4b41",
+        "#33211b"
+      ]
+    },
+    {
+      "id": "meitu_fixed_9f2fc4952e921861",
+      "name": "Ngay",
+      "category": "group_36568d110deed994",
+      "groupName": "B&W",
+      "size": 33,
+      "file": "meitu-clean/a8e1fad5641398a3.png",
+      "colors": [
+        "#bebfba",
+        "#5b5e5d",
+        "#2c2f2e"
+      ]
+    },
+    {
+      "id": "meitu_fixed_22182a8599400e9e",
+      "name": "Nhẹ nhàng",
+      "category": "group_36568d110deed994",
+      "groupName": "B&W",
+      "size": 33,
+      "file": "meitu-clean/8011b6bbe34674d6.png",
+      "colors": [
+        "#e1dedd",
+        "#66625f",
+        "#5e5a56"
+      ]
+    },
+    {
+      "id": "meitu_fixed_5b016f5edda0e322",
+      "name": "Bọt sữa",
+      "category": "group_8124f27abc557529",
+      "groupName": "Khac",
+      "size": 33,
+      "file": "meitu-clean/e1dbd61a4f1f0e60.png",
+      "colors": [
+        "#e8c9b7",
+        "#7bb4d9",
+        "#252028"
+      ]
+    },
+    {
+      "id": "meitu_fixed_1e5606554ef1b5e8",
+      "name": "Bơ",
+      "category": "group_8124f27abc557529",
+      "groupName": "Khac",
+      "size": 33,
+      "file": "meitu-clean/0cdccc10446ccff1.png",
+      "colors": [
+        "#e8c0a5",
+        "#6e9ecb",
+        "#6c5461"
+      ]
+    },
+    {
+      "id": "meitu_fixed_d0e6004e1df138e7",
+      "name": "Canon G12",
+      "category": "group_8124f27abc557529",
+      "groupName": "Khac",
+      "size": 33,
+      "file": "meitu-clean/43b4aa51f48e640e.png",
+      "colors": [
+        "#f8cba8",
+        "#3893df",
+        "#2b2427"
+      ]
+    },
+    {
+      "id": "meitu_fixed_cb26e14ef114746e",
+      "name": "Hồ sơ",
+      "category": "group_8124f27abc557529",
+      "groupName": "Khac",
+      "size": 33,
+      "file": "meitu-clean/9e400d92c6109f0a.png",
+      "colors": [
+        "#dedede",
+        "#8a8a8a",
+        "#252525"
+      ]
+    },
+    {
+      "id": "meitu_fixed_c7ba0bd5e3849a2b",
+      "name": "Hồng trong",
+      "category": "group_8124f27abc557529",
+      "groupName": "Khac",
+      "size": 33,
+      "file": "meitu-clean/5128c37c493c2b0b.png",
+      "colors": [
+        "#e7c9c4",
+        "#64b5e2",
+        "#3c2d38"
+      ]
+    },
+    {
+      "id": "meitu_fixed_ea5ed88a484a9392",
+      "name": "Kẹo",
+      "category": "group_8124f27abc557529",
+      "groupName": "Khac",
+      "size": 33,
+      "file": "meitu-clean/fbad897ffda56739.png",
+      "colors": [
+        "#f8b9a8",
+        "#2875da",
+        "#634749"
+      ]
+    },
+    {
+      "id": "meitu_fixed_65bd874b14cda227",
+      "name": "Lam tím",
+      "category": "group_8124f27abc557529",
+      "groupName": "Khac",
+      "size": 33,
+      "file": "meitu-clean/65b963e0f4f44ffb.png",
+      "colors": [
+        "#cdb3a2",
+        "#5f9acd",
+        "#252125"
+      ]
+    },
+    {
+      "id": "meitu_fixed_f9c61e406a2a3059",
+      "name": "Lãng mạn",
+      "category": "group_8124f27abc557529",
+      "groupName": "Khac",
+      "size": 33,
+      "file": "meitu-clean/465b04f55caaaa41.png",
+      "colors": [
+        "#dab7ac",
+        "#59a6d0",
+        "#2a2c35"
+      ]
+    },
+    {
+      "id": "meitu_fixed_b7d0df20a2d283a1",
+      "name": "Mèo ngọt ngào",
+      "category": "group_8124f27abc557529",
+      "groupName": "Khac",
+      "size": 33,
+      "file": "meitu-clean/5dbae2af9921eaba.png",
+      "colors": [
+        "#f7ded0",
+        "#75cdef",
+        "#3c3147"
+      ]
+    },
+    {
+      "id": "meitu_fixed_2e19a9b848f46224",
+      "name": "Mềm mại",
+      "category": "group_8124f27abc557529",
+      "groupName": "Khac",
+      "size": 33,
+      "file": "meitu-clean/f3fb4652feece3aa.png",
+      "colors": [
+        "#ebd6d8",
+        "#6db8ec",
+        "#332e37"
+      ]
+    },
+    {
+      "id": "meitu_fixed_f382abf717f5066d",
+      "name": "người Pháp",
+      "category": "group_8124f27abc557529",
+      "groupName": "Khac",
+      "size": 33,
+      "file": "meitu-clean/c53e0368f723057d.png",
+      "colors": [
+        "#e3b9a9",
+        "#79a5ca",
+        "#4d3e40"
+      ]
+    },
+    {
+      "id": "meitu_fixed_fde43801ebe25600",
+      "name": "Paris",
+      "category": "group_8124f27abc557529",
+      "groupName": "Khac",
+      "size": 33,
+      "file": "meitu-clean/cfa5f98b5167df67.png",
+      "colors": [
+        "#d4ac9f",
+        "#5c9cb2",
+        "#55414b"
+      ]
+    },
+    {
+      "id": "meitu_fixed_8e4f5cc2895fbe8c",
+      "name": "Phấn hồng",
+      "category": "group_8124f27abc557529",
+      "groupName": "Khac",
+      "size": 33,
+      "file": "meitu-clean/ba2da9e0aef8f0d9.png",
+      "colors": [
+        "#dfc0ab",
+        "#419ece",
+        "#211c23"
+      ]
+    },
+    {
+      "id": "meitu_fixed_c26d94e640ce8717",
+      "name": "Quá sáng t",
+      "category": "group_8124f27abc557529",
+      "groupName": "Khac",
+      "size": 33,
+      "file": "meitu-clean/92adcfa08dae76cb.png",
+      "colors": [
+        "#f1ddd0",
+        "#52c2e8",
+        "#262225"
+      ]
+    },
+    {
+      "id": "meitu_fixed_d061c385709554fe",
+      "name": "Sylvan",
+      "category": "group_8124f27abc557529",
+      "groupName": "Khac",
+      "size": 33,
+      "file": "meitu-clean/a0fa5ef29c35e1e2.png",
+      "colors": [
+        "#cab6ad",
+        "#639ec0",
+        "#313647"
+      ]
+    },
+    {
+      "id": "meitu_fixed_0f013c0f244278cb",
+      "name": "Tia",
+      "category": "group_8124f27abc557529",
+      "groupName": "Khac",
+      "size": 33,
+      "file": "meitu-clean/d44787c6698b790e.png",
+      "colors": [
+        "#cfaa9c",
+        "#558ebd",
+        "#43333c"
+      ]
+    },
+    {
+      "id": "meitu_fixed_cb50e16b6dbeaf61",
+      "name": "Trăng",
+      "category": "group_8124f27abc557529",
+      "groupName": "Khac",
+      "size": 33,
+      "file": "meitu-clean/8e2dba87e0485bac.png",
+      "colors": [
+        "#dfc7c2",
+        "#8eaacd",
+        "#545259"
+      ]
+    },
+    {
+      "id": "meitu_fixed_b1d0a31cdb94ff4a",
+      "name": "Trong sáng",
+      "category": "group_8124f27abc557529",
+      "groupName": "Khac",
+      "size": 33,
+      "file": "meitu-clean/97eaa13a4c18258c.png",
+      "colors": [
+        "#f1a07d",
+        "#1a93dc",
+        "#42313e"
+      ]
+    },
+    {
+      "id": "meitu_fixed_177691de6a0c786d",
+      "name": "Vanilla",
+      "category": "group_8124f27abc557529",
+      "groupName": "Khac",
+      "size": 33,
+      "file": "meitu-clean/4a3c0184bde5dcc1.png",
+      "colors": [
+        "#bb9f96",
+        "#658fad",
+        "#41353c"
+      ]
+    },
+    {
+      "id": "meitu_fixed_bb1069f9a528a402",
+      "name": "Xanh băng",
+      "category": "group_8124f27abc557529",
+      "groupName": "Khac",
+      "size": 33,
+      "file": "meitu-clean/3f6d2d2e89fbae94.png",
+      "colors": [
+        "#e3ccc9",
+        "#5facdc",
+        "#2f3137"
+      ]
+    },
+    {
+      "id": "meitu_fixed_f7c5e5dfa3d49aef",
+      "name": "Xanh lá",
+      "category": "group_8124f27abc557529",
+      "groupName": "Khac",
+      "size": 33,
+      "file": "meitu-clean/8a682decfa2011dd.png",
+      "colors": [
+        "#d9bba7",
+        "#3a96ac",
+        "#2a3239"
+      ]
+    },
+    {
+      "id": "meitu_fixed_45d5f1d2a7befb56",
+      "name": "Xanh Lofi",
+      "category": "group_8124f27abc557529",
+      "groupName": "Khac",
+      "size": 33,
+      "file": "meitu-clean/cc1831365f923431.png",
+      "colors": [
+        "#e6cfb7",
+        "#66b4ea",
+        "#332e32"
+      ]
+    },
+    {
+      "id": "meitu_fixed_8b0982be3fb31a4b",
+      "name": "Xanh oxy",
+      "category": "group_8124f27abc557529",
+      "groupName": "Khac",
+      "size": 33,
+      "file": "meitu-clean/31da8571c2b6f1a4.png",
+      "colors": [
+        "#e3c9bc",
+        "#6bb4d2",
+        "#2f2d37"
+      ]
+    },
+    {
+      "id": "meitu_fixed_be3f1508548cd291",
+      "name": "Xanh trầm",
+      "category": "group_8124f27abc557529",
+      "groupName": "Khac",
+      "size": 33,
+      "file": "meitu-clean/aa153963e0c569c9.png",
+      "colors": [
+        "#dcc7c5",
+        "#4088b9",
+        "#171329"
+      ]
+    }
+  ]
+}

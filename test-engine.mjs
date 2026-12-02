@@ -95,7 +95,11 @@ await new Promise((resolve, reject) => {
 // 6. Kiểm tra kho 148 bộ LUTs, trình đọc .cube, trạng thái Edit & khớp 100% ID giữa index.html và app.js
 import {
   DEFAULT_EDIT_PARAMS,
+  getAllAvailableLuts,
+  getMeituCatalog,
   hasActivePhotoEdits,
+  loadLutCatalog,
+  loadMeituCatalog,
   parseCubeFileText
 } from './webapp/photo-editor.js';
 
@@ -116,12 +120,42 @@ assert.equal(parsedCustom.rgba.length, 2 * 2 * 2 * 4);
 
 const lutManifest = JSON.parse(fs.readFileSync('webapp/assets/luts/manifest.json', 'utf8'));
 assert(lutManifest.length >= 145, `Expected >=145 LUTs, got ${lutManifest.length}`);
-for (const entry of lutManifest) {
+const meituManifest = JSON.parse(fs.readFileSync('webapp/assets/luts/meitu-clean/manifest.json', 'utf8'));
+assert.equal(meituManifest.items.length, 334);
+assert.equal(meituManifest.categories.length, 35);
+assert.equal(new Set([...lutManifest, ...meituManifest.items].map((entry) => entry.id)).size,
+  lutManifest.length + meituManifest.items.length);
+for (const category of meituManifest.categories) {
+  const matching = meituManifest.items.filter((entry) => entry.category === category.id);
+  assert.equal(matching.length, category.count, category.label);
+  assert(matching.every((entry) => entry.groupName === category.label));
+}
+assert.equal(meituManifest.categories.reduce((total, category) => total + category.count, 0), meituManifest.items.length);
+
+for (const entry of [...lutManifest, ...meituManifest.items]) {
   const p = path.join('webapp/assets/luts', entry.file);
   const buf = fs.readFileSync(p);
   assert.equal(buf[0], 0x89);
   assert.equal(buf.readUInt32BE(16), entry.size, `Width of ${entry.file} must equal size`);
   assert.equal(buf.readUInt32BE(20), entry.size * entry.size, `Height of ${entry.file} must equal size^2`);
+}
+
+const originalFetch = globalThis.fetch;
+const catalogs = new Map([
+  ['./assets/luts/manifest.json', lutManifest],
+  ['./assets/luts/meitu-clean/manifest.json', meituManifest]
+]);
+try {
+  globalThis.fetch = async (url) => {
+    assert(catalogs.has(url), `Unexpected catalog URL: ${url}`);
+    return Response.json(catalogs.get(url));
+  };
+  await Promise.all([loadLutCatalog(), loadMeituCatalog()]);
+  assert.deepEqual(getAllAvailableLuts().map((entry) => entry.id),
+    [parsedCustom.id, ...lutManifest.map((entry) => entry.id)]);
+  assert.deepEqual(getMeituCatalog(), meituManifest);
+} finally {
+  globalThis.fetch = originalFetch;
 }
 
 // Đối chiếu mọi getElementById trong app.js đều tồn tại trong index.html

@@ -105,6 +105,7 @@
 
           <div class="edit-subnav">
             <button type="button" class="edit-subbtn active" data-esub="lut">🎞️ Bộ màu LUT</button>
+            <button type="button" class="edit-subbtn" data-esub="meitu">Màu Meitu</button>
             <button type="button" class="edit-subbtn" data-esub="beauty">🌸 Đều & Trắng da</button>
             <button type="button" class="edit-subbtn" data-esub="color">☀️ Chỉnh màu</button>
           </div>
@@ -365,20 +366,25 @@
 
   <!-- HỘP THOẠI CHỈNH TRỰC QUAN TỪNG ẢNH (LIVE WEBGL2 PREVIEW + SO SÁNH TRƯỚC/SAU + ĐỒNG BỘ LÔ) -->
   <div id="editorModal" class="modal-backdrop" hidden>
-    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div id="editorDialog" class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
       <div class="modal-header">
         <h3 id="modalTitle">Chỉnh sửa chi tiết ảnh</h3>
-        <button id="btnCloseModal" class="icon-btn" type="button">✕ Đóng</button>
+        <div class="editor-header-actions">
+          <button id="btnEditorFullscreen" class="icon-btn" type="button" aria-pressed="false">Toàn màn hình</button>
+          <button id="btnCloseModal" class="icon-btn" type="button">✕ Đóng</button>
+        </div>
       </div>
 
-      <div class="modal-body-split">
-        <div class="modal-stage">
+      <div id="editorBody" class="modal-body-split">
+        <div id="modalStage" class="modal-stage">
           <div id="stageWrap" class="stage-canvas-wrap">
             <canvas id="stagePreviewCanvas" class="stage-preview-canvas"></canvas>
             <img id="stageLogo" class="stage-logo-drag" alt="Kéo để di chuyển logo" />
           </div>
           <button id="btnCompareHold" class="btn-compare-hold" type="button" hidden>👁️ Giữ xem Trước/Sau</button>
         </div>
+
+        <div id="stageResizeHandle" class="editor-stage-resize" role="separator" tabindex="0" aria-label="Chiều cao vùng xem ảnh" aria-controls="modalStage" aria-orientation="horizontal" aria-valuemin="24" aria-valuemax="75" aria-valuenow="48"></div>
 
         <div class="modal-side-panel">
           <!-- Tab chuyển giữa Màu/Làm đẹp và Vị trí Logo ở Mục 3 -->
@@ -391,6 +397,7 @@
           <div id="modalEditPane" hidden>
             <div class="edit-subnav">
               <button type="button" class="edit-subbtn active" data-mesub="lut">🎞️ LUTs</button>
+              <button type="button" class="edit-subbtn" data-mesub="meitu">Màu Meitu</button>
               <button type="button" class="edit-subbtn" data-mesub="beauty">🌸 Đều da</button>
               <button type="button" class="edit-subbtn" data-mesub="color">☀️ Màu</button>
             </div>
@@ -492,6 +499,7 @@
           <button id="btnModalApply" class="btn btn-primary" type="button">✔ Lưu cho ảnh này</button>
         </div>
       </div>
+      <button id="editorResizeHandle" class="editor-window-resize" type="button" aria-label="Đổi kích thước cửa sổ bằng cách kéo hoặc dùng phím mũi tên" title="Kéo để đổi kích thước">↘</button>
     </div>
   </div>
 

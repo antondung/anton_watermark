@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gxtt-watermark-pwa-v7';
+const CACHE_NAME = 'gxtt-watermark-pwa-v11';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -12,7 +12,8 @@ const CORE_ASSETS = [
   './assets/icon-512.png',
   './assets/icon-maskable-512.png',
   './assets/apple-touch-icon.png',
-  './assets/luts/manifest.json'
+  './assets/luts/manifest.json',
+  './assets/luts/meitu-clean/manifest.json'
 ];
 
 self.addEventListener('install', (event) => {

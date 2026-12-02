@@ -549,7 +549,7 @@ body {
 /* --- PHẦN EDIT ẢNH: KHAY LUT MÀU + YÊU THÍCH + LÀM ĐẸP HYPIC/MEITU --- */
 .edit-subnav {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 5px;
   margin-bottom: 11px;
 }
@@ -608,10 +608,17 @@ body {
   margin-bottom: 9px;
 }
 
+.lut-cat-bar--meitu {
+  align-content: flex-start;
+  max-height: 112px;
+  overflow-y: auto;
+}
+
 @media (max-width: 640px) {
   .lut-cat-bar {
     flex-wrap: nowrap;
     overflow-x: auto;
+    overflow-y: hidden;
     padding-bottom: 4px;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
@@ -1242,6 +1249,60 @@ input[type="range"] {
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
 }
 
+#editorDialog {
+  position: relative;
+  width: min(var(--editor-width, 1020px), 100%);
+  height: min(var(--editor-height, 760px), 100%);
+  max-width: none;
+  max-height: none;
+}
+
+#editorModal.editor-fullscreen {
+  padding: 0;
+}
+
+#editorModal.editor-fullscreen #editorDialog {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+
+.editor-header-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.editor-header-actions .icon-btn {
+  min-height: 32px;
+  white-space: nowrap;
+}
+
+.editor-window-resize {
+  position: absolute;
+  bottom: 3px;
+  right: 3px;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--primary);
+  font-size: 1.2rem;
+  cursor: nwse-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.editor-window-resize:hover {
+  background: var(--surface-soft);
+}
+
+.editor-fullscreen .editor-window-resize,
+.editor-stage-resize {
+  display: none;
+}
+
 .modal-header {
   padding: 10px 15px;
   border-bottom: 1px solid var(--border);
@@ -1264,8 +1325,9 @@ input[type="range"] {
 .modal-body-split {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 375px;
+  grid-template-rows: minmax(0, 1fr);
   min-height: 0;
-  flex: 1 1 auto;
+  flex: 1 1 0;
   overflow: hidden;
 }
 
@@ -1282,14 +1344,13 @@ input[type="range"] {
   padding: 10px;
   position: relative;
   overflow: hidden;
-  min-height: 240px;
+  min-height: 0;
 }
 
 .stage-canvas-wrap {
   position: relative;
   display: inline-block;
   max-width: 100%;
-  max-height: 64vh;
   user-select: none;
   touch-action: none;
 }
@@ -1297,7 +1358,6 @@ input[type="range"] {
 .stage-preview-canvas {
   display: block;
   max-width: 100%;
-  max-height: 64vh;
   width: auto;
   height: auto;
   border-radius: 4px;
@@ -1360,6 +1420,12 @@ input[type="range"] {
   flex-shrink: 0;
 }
 
+@media (min-width: 841px) {
+  #editorModal:not(.editor-fullscreen) .modal-footer {
+    padding-right: 42px;
+  }
+}
+
 @media (max-width: 840px) {
   /* Chế độ toàn màn hình trên điện thoại: Ghim ảnh ở nửa trên, cuộn thanh trượt ở nửa dưới như Meitu / Hypic */
   #editorModal.modal-backdrop {
@@ -1367,11 +1433,14 @@ input[type="range"] {
     align-items: stretch;
   }
 
-  #editorModal .modal-box {
-    max-width: 100%;
-    height: 100dvh;
-    max-height: 100dvh;
+  #editorDialog {
+    width: 100%;
+    height: 100%;
     border-radius: 0;
+  }
+
+  .editor-window-resize {
+    display: none;
   }
 
   #editorModal .modal-header {
@@ -1379,25 +1448,33 @@ input[type="range"] {
   }
 
   .modal-body-split {
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: var(--editor-stage-height, 48%) 22px minmax(0, 1fr);
   }
 
   .modal-stage {
-    flex: 0 0 38dvh;
-    max-height: 38dvh;
-    min-height: 180px;
     padding: 8px;
   }
 
-  .stage-canvas-wrap,
-  .stage-preview-canvas {
-    max-height: calc(38dvh - 16px);
+  .editor-stage-resize {
+    display: grid;
+    place-items: center;
+    background: var(--surface-soft);
+    cursor: ns-resize;
+    touch-action: none;
+    user-select: none;
+  }
+
+  .editor-stage-resize::before {
+    content: '';
+    width: 36px;
+    height: 4px;
+    border-radius: 4px;
+    background: var(--primary);
+    opacity: 0.55;
   }
 
   .modal-side-panel {
-    flex: 1 1 auto;
     min-height: 0;
     border-left: none;
     border-top: 1px solid var(--border);

@@ -13,6 +13,8 @@ import {
   LUT_CATEGORIES,
   hasActivePhotoEdits,
   loadLutCatalog,
+  loadMeituCatalog,
+  getMeituCatalog,
   getAllAvailableLuts,
   parseCubeFileText,
   gpuPhotoEditor
@@ -73,11 +75,9 @@ const state = {
   logoUrl: DEFAULT_LOGO_PATH,
   isCustomLogo: false,
   favoriteLuts: loadSavedFavorites(),
-  sideLutCategory: 'all',
-  sideLutQuery: '',
+  sideLutPicker: { collection: 'lut', category: 'all', query: '' },
   sideActiveTab: 'edit', // 'edit' | 'logo' (cho Mục 3)
-  modalLutCategory: 'all',
-  modalLutQuery: '',
+  modalLutPicker: { collection: 'lut', category: 'all', query: '' },
   modalActiveTab: 'edit', // 'edit' | 'logo'
   settings: {
     workflowMode: 'logo',      // 'logo' (Mục 1) | 'edit' (Mục 2) | 'both' (Mục 3)
@@ -183,6 +183,12 @@ const el = {
 
   // Modal Editor
   editorModal: document.getElementById('editorModal'),
+  editorDialog: document.getElementById('editorDialog'),
+  editorBody: document.getElementById('editorBody'),
+  modalStage: document.getElementById('modalStage'),
+  editorResizeHandle: document.getElementById('editorResizeHandle'),
+  stageResizeHandle: document.getElementById('stageResizeHandle'),
+  btnEditorFullscreen: document.getElementById('btnEditorFullscreen'),
   modalTitle: document.getElementById('modalTitle'),
   btnCloseModal: document.getElementById('btnCloseModal'),
   stageWrap: document.getElementById('stageWrap'),
@@ -248,7 +254,8 @@ async function init() {
   setupMobileEnvironmentBanner();
   await Promise.all([
     loadDefaultLogo(),
-    loadLutCatalog().catch((e) => console.warn(e))
+    loadLutCatalog().catch((e) => console.warn(e)),
+    loadMeituCatalog().catch((e) => console.warn(e))
   ]);
 
   renderBeautyPresetRow(el.sideBeautyPresets, (values) => {
@@ -420,18 +427,10 @@ function toggleFavoriteLut(lutId) {
 }
 
 function refreshAllLutPickers() {
-  renderLutCategoryBar(
+  renderLutPicker(
     el.sideLutCatBar,
-    state.sideLutCategory,
-    (catId) => {
-      state.sideLutCategory = catId;
-      refreshAllLutPickers();
-    }
-  );
-  renderLutGrid(
     el.sideLutGrid,
-    state.sideLutCategory,
-    state.sideLutQuery,
+    state.sideLutPicker,
     state.settings.editParams.lutId,
     (lutId) => {
       state.settings.editParams.lutId = lutId;
@@ -441,18 +440,10 @@ function refreshAllLutPickers() {
   );
 
   if (!el.editorModal.hidden && state.modalDraft) {
-    renderLutCategoryBar(
+    renderLutPicker(
       el.modalLutCatBar,
-      state.modalLutCategory,
-      (catId) => {
-        state.modalLutCategory = catId;
-        refreshAllLutPickers();
-      }
-    );
-    renderLutGrid(
       el.modalLutGrid,
-      state.modalLutCategory,
-      state.modalLutQuery,
+      state.modalLutPicker,
       state.modalDraft.editParams.lutId,
       (lutId) => {
         state.modalDraft.editParams.lutId = lutId;
@@ -463,19 +454,42 @@ function refreshAllLutPickers() {
   }
 }
 
-function renderLutCategoryBar(container, activeCat, onSelect) {
-  container.innerHTML = '';
-  const allLuts = getAllAvailableLuts();
-  const favCount = allLuts.filter((l) => state.favoriteLuts.has(l.id)).length;
+function switchLutCollection(picker, collection, searchInput) {
+  if (picker.collection === collection) return;
+  picker.collection = collection;
+  picker.category = 'all';
+  picker.query = '';
+  searchInput.value = '';
+  refreshAllLutPickers();
+}
 
-  for (const cat of LUT_CATEGORIES) {
+function renderLutPicker(categoryBar, grid, picker, selectedLutId, onPickLut) {
+  const isMeitu = picker.collection === 'meitu';
+  const catalog = getMeituCatalog();
+  const luts = isMeitu ? catalog?.items ?? [] : getAllAvailableLuts();
+  const categories = isMeitu
+    ? [...LUT_CATEGORIES.slice(0, 2), ...(catalog?.categories ?? [])]
+    : LUT_CATEGORIES;
+  categoryBar.classList.toggle('lut-cat-bar--meitu', isMeitu);
+  renderLutCategoryBar(categoryBar, picker.category, categories, luts, (catId) => {
+    picker.category = catId;
+    refreshAllLutPickers();
+  });
+  renderLutGrid(grid, picker.category, picker.query, luts, selectedLutId, onPickLut);
+}
+
+function renderLutCategoryBar(container, activeCat, categories, luts, onSelect) {
+  container.innerHTML = '';
+  const favCount = luts.filter((l) => state.favoriteLuts.has(l.id)).length;
+
+  for (const cat of categories) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = `lut-cat-chip ${cat.id === activeCat ? 'active' : ''}`;
     if (cat.id === 'fav') {
       btn.textContent = `❤️ Yêu thích (${favCount})`;
     } else if (cat.id === 'all') {
-      btn.textContent = `Tất cả (${allLuts.length})`;
+      btn.textContent = `Tất cả (${luts.length})`;
     } else {
       btn.textContent = cat.label;
     }
@@ -484,10 +498,9 @@ function renderLutCategoryBar(container, activeCat, onSelect) {
   }
 }
 
-function renderLutGrid(container, activeCat, query, selectedLutId, onPickLut) {
+function renderLutGrid(container, activeCat, query, luts, selectedLutId, onPickLut) {
   container.innerHTML = '';
-  const q = (query || '').trim().toLowerCase();
-  const allLuts = getAllAvailableLuts();
+  const q = query.trim().normalize('NFC').toLowerCase();
 
   // Thẻ "Gốc (Không dùng LUT)" luôn đứng đầu tiên
   if (!q && activeCat !== 'fav') {
@@ -501,10 +514,10 @@ function renderLutGrid(container, activeCat, query, selectedLutId, onPickLut) {
     container.appendChild(noneCard);
   }
 
-  let filtered = allLuts.filter((lut) => {
+  const filtered = luts.filter((lut) => {
     if (activeCat === 'fav' && !state.favoriteLuts.has(lut.id)) return false;
     if (activeCat !== 'all' && activeCat !== 'fav' && lut.category !== activeCat) return false;
-    if (q && !lut.name.toLowerCase().includes(q)) return false;
+    if (q && !lut.name.normalize('NFC').toLowerCase().includes(q)) return false;
     return true;
   });
 
@@ -532,7 +545,7 @@ function renderLutGrid(container, activeCat, query, selectedLutId, onPickLut) {
 
     const card = document.createElement('div');
     card.className = `lut-card ${selectedLutId === lut.id ? 'active' : ''}`;
-    card.title = lut.name;
+    card.title = lut.groupName ? `${lut.name} · ${lut.groupName}` : lut.name;
     card.innerHTML = `
       <div class="lut-swatch" style="background: linear-gradient(125deg, ${c1} 0%, ${c2} 54%, ${c3} 100%);">
         <button type="button" class="lut-fav-btn ${isFav ? 'is-fav' : ''}" title="Đánh dấu Yêu thích">${isFav ? '♥' : '♡'}</button>
@@ -618,15 +631,19 @@ function bindEvents() {
     btn.addEventListener('click', () => {
       const target = btn.dataset.esub;
       document.querySelectorAll('[data-esub]').forEach((b) => b.classList.toggle('active', b === btn));
-      el.esubLut.hidden = target !== 'lut';
+      el.esubLut.hidden = target !== 'lut' && target !== 'meitu';
       el.esubBeauty.hidden = target !== 'beauty';
       el.esubColor.hidden = target !== 'color';
+      if (!el.esubLut.hidden) {
+        el.btnImportCube.hidden = target === 'meitu';
+        switchLutCollection(state.sideLutPicker, target, el.inputLutSearch);
+      }
     });
   });
 
   // Tìm kiếm LUT & nạp thêm file .cube
   el.inputLutSearch.addEventListener('input', () => {
-    state.sideLutQuery = el.inputLutSearch.value;
+    state.sideLutPicker.query = el.inputLutSearch.value;
     refreshAllLutPickers();
   });
 
@@ -639,7 +656,7 @@ function bindEvents() {
       const added = parseCubeFileText(text, file.name);
       state.favoriteLuts.add(added.id);
       saveFavorites(state.favoriteLuts);
-      state.sideLutCategory = 'all';
+      state.sideLutPicker.category = 'all';
       state.settings.editParams.lutId = added.id;
       refreshAllLutPickers();
       markNeedsReprocess();
@@ -1544,7 +1561,6 @@ async function openEditorModal(itemId) {
   syncModalEditSliders();
   refreshAllLutPickers();
   await renderModalLivePreviewNow();
-  requestAnimationFrame(() => updateModalStageLogoPosition());
 }
 
 function setModalTopTab(tabName) {
@@ -1558,6 +1574,7 @@ function setModalTopTab(tabName) {
 
 function closeEditorModal() {
   el.editorModal.hidden = true;
+  setEditorFullscreen(false);
   state.editingItemId = null;
   state.modalDraft = null;
   isHoldingCompare = false;
@@ -1595,6 +1612,7 @@ async function renderModalLivePreviewNow() {
     targetCanvas.width = pw;
     targetCanvas.height = ph;
   }
+  layoutModalPreview();
   const ctx = targetCanvas.getContext('2d', { alpha: false });
 
   const wf = state.settings.workflowMode;
@@ -1609,9 +1627,20 @@ async function renderModalLivePreviewNow() {
 
   const showLogo = (wf === 'logo' || wf === 'both') && !isHoldingCompare;
   el.stageLogo.hidden = !showLogo;
-  if (showLogo) {
-    updateModalStageLogoPosition();
-  }
+}
+
+function layoutModalPreview() {
+  if (el.editorModal.hidden || !modalSourceBitmapCanvas) return;
+  const stageStyle = getComputedStyle(el.modalStage);
+  const width = el.modalStage.clientWidth - parseFloat(stageStyle.paddingLeft) - parseFloat(stageStyle.paddingRight);
+  const height = el.modalStage.clientHeight - parseFloat(stageStyle.paddingTop) - parseFloat(stageStyle.paddingBottom);
+  if (width <= 0 || height <= 0) return;
+
+  const canvas = el.stagePreviewCanvas;
+  const scale = Math.min(width / canvas.width, height / canvas.height);
+  canvas.style.width = `${Math.max(1, Math.floor(canvas.width * scale))}px`;
+  canvas.style.height = `${Math.max(1, Math.floor(canvas.height * scale))}px`;
+  updateModalStageLogoPosition();
 }
 
 function updateModalStageLogoPosition() {
@@ -1633,7 +1662,6 @@ function updateModalStageLogoPosition() {
     customPos: state.modalDraft.customPos
   });
 
-  state.modalDraft.customPos = { x: box.x / dispW, y: box.y / dispH };
   state.modalDraft.renderedW = box.width;
   state.modalDraft.renderedH = box.height;
 
@@ -1643,11 +1671,108 @@ function updateModalStageLogoPosition() {
   el.stageLogo.style.top = `${box.y}px`;
 }
 
-function bindModalEditorEvents() {
-  window.addEventListener('resize', () => {
-    if (!el.editorModal.hidden) updateModalStageLogoPosition();
+function setEditorFullscreen(active) {
+  el.editorModal.classList.toggle('editor-fullscreen', active);
+  el.btnEditorFullscreen.setAttribute('aria-pressed', String(active));
+  el.btnEditorFullscreen.textContent = active ? 'Thoát toàn màn hình' : 'Toàn màn hình';
+  if (!active && document.fullscreenElement === el.editorModal) {
+    document.exitFullscreen().catch(() => {});
+  }
+  if (typeof ResizeObserver !== 'function') layoutModalPreview();
+}
+
+function bindEditorResizeDrag(handle, startResize) {
+  let resizeFromStart = null;
+  handle.addEventListener('pointerdown', (event) => {
+    if (!event.isPrimary || event.button !== 0) return;
+    const { clientX, clientY } = event;
+    const resize = startResize();
+    resizeFromStart = (move) => resize(move.clientX - clientX, move.clientY - clientY);
+    handle.setPointerCapture(event.pointerId);
+  });
+  handle.addEventListener('pointermove', (event) => {
+    if (handle.hasPointerCapture(event.pointerId)) resizeFromStart?.(event);
+  });
+  handle.addEventListener('lostpointercapture', () => {
+    resizeFromStart = null;
+  });
+}
+
+function bindEditorViewportEvents() {
+  if (typeof ResizeObserver === 'function') {
+    const observer = new ResizeObserver(layoutModalPreview);
+    observer.observe(el.modalStage);
+  } else {
+    window.addEventListener('resize', layoutModalPreview);
+  }
+
+  el.btnEditorFullscreen.addEventListener('click', async () => {
+    const active = !el.editorModal.classList.contains('editor-fullscreen');
+    setEditorFullscreen(active);
+    if (active && document.fullscreenEnabled && !document.fullscreenElement) {
+      try {
+        await el.editorModal.requestFullscreen();
+      } catch {
+        // Cửa sổ chỉnh ảnh vẫn phủ hết vùng hiển thị nếu trình duyệt từ chối toàn màn hình.
+      }
+    }
+  });
+  document.addEventListener('fullscreenchange', () => {
+    if (document.fullscreenElement !== el.editorModal || el.editorModal.hidden ||
+        !el.editorModal.classList.contains('editor-fullscreen')) {
+      setEditorFullscreen(false);
+    }
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !el.editorModal.hidden && document.fullscreenElement !== el.editorModal) {
+      setEditorFullscreen(false);
+    }
   });
 
+  const resizeDialog = (width, height) => {
+    const style = getComputedStyle(el.editorModal);
+    const maxWidth = el.editorModal.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const maxHeight = el.editorModal.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+    el.editorDialog.style.setProperty('--editor-width', `${Math.min(maxWidth, Math.max(700, width))}px`);
+    el.editorDialog.style.setProperty('--editor-height', `${Math.min(maxHeight, Math.max(400, height))}px`);
+    if (typeof ResizeObserver !== 'function') layoutModalPreview();
+  };
+  bindEditorResizeDrag(el.editorResizeHandle, () => {
+    const { offsetWidth, offsetHeight } = el.editorDialog;
+    // Cửa sổ nằm giữa màn hình, nên mỗi cạnh di chuyển một nửa mức đổi kích thước.
+    return (dx, dy) => resizeDialog(offsetWidth + 2 * dx, offsetHeight + 2 * dy);
+  });
+  el.editorResizeHandle.addEventListener('keydown', (event) => {
+    const step = event.shiftKey ? 64 : 24;
+    const offsets = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+    const offset = offsets[event.key];
+    if (!Array.isArray(offset)) return;
+    event.preventDefault();
+    resizeDialog(el.editorDialog.offsetWidth + offset[0], el.editorDialog.offsetHeight + offset[1]);
+  });
+
+  const resizeStage = (height) => {
+    if (!el.editorBody.clientHeight) return;
+    const percent = 100 * height / el.editorBody.clientHeight;
+    const size = Math.min(75, Math.max(24, percent));
+    el.editorBody.style.setProperty('--editor-stage-height', `${size}%`);
+    el.stageResizeHandle.setAttribute('aria-valuenow', String(Math.round(size)));
+    if (typeof ResizeObserver !== 'function') layoutModalPreview();
+  };
+  bindEditorResizeDrag(el.stageResizeHandle, () => {
+    const height = el.modalStage.offsetHeight;
+    return (_dx, dy) => resizeStage(height + dy);
+  });
+  el.stageResizeHandle.addEventListener('keydown', (event) => {
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+    event.preventDefault();
+    const delta = event.key === 'ArrowUp' ? -24 : 24;
+    resizeStage(el.modalStage.offsetHeight + delta);
+  });
+}
+
+function bindModalEditorEvents() {
+  bindEditorViewportEvents();
   // Tab chính trong Modal (Mục 3)
   document.querySelectorAll('[data-mtab]').forEach((btn) => {
     btn.addEventListener('click', () => setModalTopTab(btn.dataset.mtab));
@@ -1658,14 +1783,17 @@ function bindModalEditorEvents() {
     btn.addEventListener('click', () => {
       const target = btn.dataset.mesub;
       document.querySelectorAll('[data-mesub]').forEach((b) => b.classList.toggle('active', b === btn));
-      el.mesubLut.hidden = target !== 'lut';
+      el.mesubLut.hidden = target !== 'lut' && target !== 'meitu';
       el.mesubBeauty.hidden = target !== 'beauty';
       el.mesubColor.hidden = target !== 'color';
+      if (!el.mesubLut.hidden) {
+        switchLutCollection(state.modalLutPicker, target, el.modalLutSearch);
+      }
     });
   });
 
   el.modalLutSearch.addEventListener('input', () => {
-    state.modalLutQuery = el.modalLutSearch.value;
+    state.modalLutPicker.query = el.modalLutSearch.value;
     refreshAllLutPickers();
   });
 
@@ -1750,14 +1878,12 @@ function bindModalEditorEvents() {
     if (!state.modalDraft) return;
     e.preventDefault();
     el.stageLogo.setPointerCapture(e.pointerId);
-    const dispW = el.stagePreviewCanvas.clientWidth;
-    const dispH = el.stagePreviewCanvas.clientHeight;
     dragStart = {
       pointerId: e.pointerId,
       startX: e.clientX,
       startY: e.clientY,
-      origLeft: state.modalDraft.customPos.x * dispW,
-      origTop: state.modalDraft.customPos.y * dispH
+      origLeft: el.stageLogo.offsetLeft,
+      origTop: el.stageLogo.offsetTop
     };
   });
 
