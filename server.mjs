@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const webRoot = path.join(__dirname, 'webapp');
+const modelsRoot = path.join(__dirname, 'models');
+const ortDistRoot = path.join(__dirname, 'node_modules', 'onnxruntime-web', 'dist');
 const httpPort = Number(process.env.PORT || 3456);
 const httpsPort = Number(process.env.HTTPS_PORT || 3443);
 
@@ -15,6 +17,10 @@ const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.wasm': 'application/wasm',
+  '.onnx': 'application/octet-stream',
+  '.tflite': 'application/octet-stream',
   '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.png': 'image/png',
@@ -170,10 +176,25 @@ function getCachedOrNewTls(ips) {
 
 function handleRequest(req, res) {
   const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
-  const relPath = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
-  const fullPath = path.resolve(webRoot, relPath);
 
-  if (!fullPath.startsWith(webRoot)) {
+  let rootDir = webRoot;
+  let relPath = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
+  let cacheHeader = 'no-store';
+
+  if (urlPath.startsWith('/local-models/')) {
+    rootDir = modelsRoot;
+    relPath = urlPath.slice('/local-models/'.length).replace(/^\/+/, '');
+    cacheHeader = 'public, max-age=86400';
+  } else if (urlPath.startsWith('/local-ort/')) {
+    rootDir = ortDistRoot;
+    relPath = urlPath.slice('/local-ort/'.length).replace(/^\/+/, '');
+    cacheHeader = 'public, max-age=86400';
+  }
+
+  const fullPath = path.resolve(rootDir, relPath);
+  const rootPrefix = rootDir.endsWith(path.sep) ? rootDir : rootDir + path.sep;
+
+  if (fullPath !== rootDir && !fullPath.startsWith(rootPrefix)) {
     res.writeHead(403);
     res.end('Forbidden');
     return;
@@ -188,8 +209,15 @@ function handleRequest(req, res) {
     const ext = path.extname(fullPath).toLowerCase();
     res.writeHead(200, {
       'Content-Type': MIME[ext] || 'application/octet-stream',
-      'Cache-Control': 'no-store'
+      'Content-Length': stat.size,
+      'Cache-Control': cacheHeader,
+      'Cross-Origin-Opener-Policy': 'same-origin',
+      'Cross-Origin-Embedder-Policy': 'credentialless'
     });
+    if (req.method === 'HEAD') {
+      res.end();
+      return;
+    }
     fs.createReadStream(fullPath).pipe(res);
   });
 }

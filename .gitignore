@@ -7,4 +7,6 @@ Luts color*.zip
 cube_out/
 meitu_clean/
 meitu_vip_fixed/
+/models/
+package-lock.json
 

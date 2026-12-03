@@ -460,19 +460,21 @@ export async function analyzeSmartPlacement({
 // --- Chỉnh màu/da GPU + Ghép logo độ phân giải cao và xuất Blob chất lượng gốc ---
 export async function renderPhotoItem({
   file,
+  cleanedBlob = null,
   logoImg,
   settings,
   itemOverride = null
 }) {
-  const srcUrl = URL.createObjectURL(file);
+  const srcUrl = URL.createObjectURL(cleanedBlob || file);
   try {
     const img = await loadImage(srcUrl);
     const srcW = img.naturalWidth || img.width;
     const srcH = img.naturalHeight || img.height;
 
-    const workflowMode = settings.workflowMode || 'logo'; // 'logo' | 'edit' | 'both'
+    const workflowMode = settings.workflowMode || 'logo'; // 'logo' | 'edit' | 'both' | 'erase'
     const enableEdit = workflowMode === 'edit' || workflowMode === 'both';
     const enableLogo = (workflowMode === 'logo' || workflowMode === 'both') && Boolean(logoImg);
+    const hasErased = Boolean(cleanedBlob);
 
     const effectiveEdit = enableEdit
       ? { ...DEFAULT_EDIT_PARAMS, ...(settings.editParams || {}), ...(itemOverride?.editParams || {}) }
@@ -599,7 +601,7 @@ export async function renderPhotoItem({
     prevCanvas.width = 1;
     prevCanvas.height = 1;
 
-    const suffix = enableLogo ? '_GXTT' : '_Edit';
+    const suffix = enableLogo ? '_GXTT' : workflowMode === 'erase' ? '_Clean' : '_Edit';
     const outputName = buildOutputFilename(file.name, ext, suffix);
 
     return {
@@ -613,6 +615,7 @@ export async function renderPhotoItem({
       outH,
       hasLogo: enableLogo,
       isEdited,
+      hasErased,
       corner: chosenCorner,
       placement: placementRatio,
       autoMoved,
@@ -641,7 +644,7 @@ export function resolveOutputFormat(file, formatMode = 'auto-high') {
 }
 
 export function buildOutputFilename(originalName, ext, suffix = '_GXTT') {
-  const base = (originalName || 'anh').replace(/\.[^.]+$/, '').replace(/_(GXTT|Edit)$/i, '');
+  const base = (originalName || 'anh').replace(/\.[^.]+$/, '').replace(/_(GXTT|Edit|Clean)$/i, '');
   return `${base}${suffix}${ext}`;
 }
 

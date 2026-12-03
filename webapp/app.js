@@ -20,6 +20,15 @@ import {
   gpuPhotoEditor
 } from './photo-editor.js';
 
+import {
+  inpaintPhotoCanvas,
+  restorePhotoCanvas,
+  magicSelector,
+  expandMaskWithCastShadow,
+  dilateMaskBinary
+} from './inpaint-engine.js';
+import { bindImageViewport } from './editor-viewport.js';
+
 const DEFAULT_LOGO_PATH = './assets/logo-trimmed.png';
 const FAV_STORAGE_KEY = 'gxtt_favorite_luts_v1';
 
@@ -112,6 +121,7 @@ const el = {
 
   bothModePanelTabs: document.getElementById('bothModePanelTabs'),
   sideEditSection: document.getElementById('sideEditSection'),
+  sideEraseGuide: document.getElementById('sideEraseGuide'),
   sideLogoSection: document.getElementById('sideLogoSection'),
 
   // Sidebar Edit controls
@@ -192,12 +202,43 @@ const el = {
   modalTitle: document.getElementById('modalTitle'),
   btnCloseModal: document.getElementById('btnCloseModal'),
   stageWrap: document.getElementById('stageWrap'),
+  stageViewport: document.getElementById('stageViewport'),
+  btnStageZoomIn: document.getElementById('btnStageZoomIn'),
+  btnStageZoomOut: document.getElementById('btnStageZoomOut'),
+  stageZoomValue: document.getElementById('stageZoomValue'),
+  btnStagePan: document.getElementById('btnStagePan'),
+  btnStageZoomReset: document.getElementById('btnStageZoomReset'),
   stagePreviewCanvas: document.getElementById('stagePreviewCanvas'),
+  stageMaskCanvas: document.getElementById('stageMaskCanvas'),
+  brushCursorRing: document.getElementById('brushCursorRing'),
   stageLogo: document.getElementById('stageLogo'),
   btnCompareHold: document.getElementById('btnCompareHold'),
   modalTopTabs: document.getElementById('modalTopTabs'),
+  modalErasePane: document.getElementById('modalErasePane'),
   modalEditPane: document.getElementById('modalEditPane'),
   modalLogoPane: document.getElementById('modalLogoPane'),
+  eraseToolHint: document.getElementById('eraseToolHint'),
+  btnEraseMode: document.getElementById('btnEraseMode'),
+  btnRestoreMode: document.getElementById('btnRestoreMode'),
+  btnApplyRestore: document.getElementById('btnApplyRestore'),
+  eraseShadowRow: document.getElementById('eraseShadowRow'),
+  eraseBackendField: document.getElementById('eraseBackendField'),
+  eraseBrushRange: document.getElementById('eraseBrushRange'),
+  eraseBrushLabel: document.getElementById('eraseBrushLabel'),
+  chkAutoShadow: document.getElementById('chkAutoShadow'),
+  btnPreviewShadow: document.getElementById('btnPreviewShadow'),
+  btnExpandEraseMask: document.getElementById('btnExpandEraseMask'),
+  btnUndoStroke: document.getElementById('btnUndoStroke'),
+  btnClearMask: document.getElementById('btnClearMask'),
+  btnRunInpaintFast: document.getElementById('btnRunInpaintFast'),
+  btnRunInpaintDeep: document.getElementById('btnRunInpaintDeep'),
+  selectDeepBackend: document.getElementById('selectDeepBackend'),
+  eraseProgressBox: document.getElementById('eraseProgressBox'),
+  eraseProgressText: document.getElementById('eraseProgressText'),
+  eraseProgressPct: document.getElementById('eraseProgressPct'),
+  eraseProgressFill: document.getElementById('eraseProgressFill'),
+  btnUndoEraseResult: document.getElementById('btnUndoEraseResult'),
+  btnResetEraseResult: document.getElementById('btnResetEraseResult'),
   mesubLut: document.getElementById('mesubLut'),
   mesubBeauty: document.getElementById('mesubBeauty'),
   mesubColor: document.getElementById('mesubColor'),
@@ -357,7 +398,7 @@ function trimTransparentCanvas(img) {
   return out.toDataURL('image/png');
 }
 
-// --- Chuyển đổi giữa 3 Mục chức năng (1. Logo | 2. Edit | 3. Logo + Edit) ---
+// --- Chuyển đổi giữa 4 Mục chức năng (1. Logo | 2. Edit | 3. Logo + Edit | 4. Xóa người/vật) ---
 function enterWorkflow(mode) {
   const prevMode = state.settings.workflowMode;
   state.settings.workflowMode = mode;
@@ -368,6 +409,8 @@ function enterWorkflow(mode) {
   document.querySelectorAll('.wf-tab[data-wf]').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.wf === mode);
   });
+
+  el.sideEraseGuide.hidden = mode !== 'erase';
 
   if (mode === 'logo') {
     el.bothModePanelTabs.hidden = true;
@@ -385,7 +428,16 @@ function enterWorkflow(mode) {
     if (state.activeFilter === 'moved') setFilter('all');
     el.dropzoneIcon.textContent = '✨';
     el.dropzoneTitle.textContent = 'Tải lên 1 hoặc 100+ ảnh để Chỉnh màu LUT & Làm đẹp da';
-    el.galleryTipText.textContent = '💡 Chạm vào ảnh bất kỳ để thử 148+ LUTs, làm đều da & xem Trước/Sau';
+    el.galleryTipText.textContent = '💡 Chạm vào ảnh bất kỳ để thử màu LUT, làm đều da hoặc xóa vật thừa';
+  } else if (mode === 'erase') {
+    el.bothModePanelTabs.hidden = true;
+    el.sideEditSection.hidden = true;
+    el.sideLogoSection.hidden = true;
+    el.tabMoved.hidden = true;
+    if (state.activeFilter === 'moved') setFilter('all');
+    el.dropzoneIcon.textContent = '🪄';
+    el.dropzoneTitle.textContent = 'Tải ảnh lên để Xóa người thừa & Vật thể (4K Local AI)';
+    el.galleryTipText.textContent = '💡 Chạm vào ảnh bất kỳ để mở phòng Xóa người & Vật thể';
   } else {
     // Mục 3: Logo và Edit
     el.bothModePanelTabs.hidden = false;
@@ -393,7 +445,7 @@ function enterWorkflow(mode) {
     el.tabMoved.hidden = false;
     el.dropzoneIcon.textContent = '🎨';
     el.dropzoneTitle.textContent = 'Tải lên 1 hoặc 100+ ảnh để Chỉnh màu & Đóng dấu Logo';
-    el.galleryTipText.textContent = '💡 Chạm vào ảnh để thử màu LUT / đều da trực tiếp & chỉnh góc Logo';
+    el.galleryTipText.textContent = '💡 Chạm vào ảnh để xóa người, chỉnh màu LUT / đều da & kéo Logo';
   }
 
   if (state.items.length > 0 && prevMode !== mode) {
@@ -943,8 +995,10 @@ async function processQueue() {
     updateProgressUI(doneCount, total, startTime, completedInRun);
 
     try {
+      const cleanedBlob = await blobVault.get(`clean_${nextItem.id}`);
       const res = await renderPhotoItem({
         file: nextItem.file,
+        cleanedBlob,
         logoImg: state.logoImg,
         settings: state.settings,
         itemOverride: nextItem.override
@@ -963,6 +1017,7 @@ async function processQueue() {
       nextItem.outH = res.outH;
       nextItem.hasLogo = res.hasLogo;
       nextItem.isEdited = res.isEdited;
+      nextItem.hasErased = res.hasErased;
       nextItem.corner = res.corner;
       nextItem.placement = res.placement;
       nextItem.autoMoved = res.autoMoved;
@@ -1022,9 +1077,11 @@ function updateProgressUI(done, total, startTime, completedInRun) {
   const wf = state.settings.workflowMode;
   const actionLabel = wf === 'edit'
     ? 'Đang chỉnh màu LUT & làm đẹp da...'
-    : wf === 'both'
-      ? 'Đang chỉnh màu, đều da & đóng dấu bản quyền...'
-      : 'Đang tự động căn chỉnh & đóng dấu bản quyền...';
+    : wf === 'erase'
+      ? 'Đang nạp ảnh cho phòng Xóa người/vật...'
+      : wf === 'both'
+        ? 'Đang chỉnh màu, đều da & đóng dấu bản quyền...'
+        : 'Đang tự động căn chỉnh & đóng dấu bản quyền...';
   el.statusText.textContent = `${actionLabel}${etaText}`;
 }
 
@@ -1043,9 +1100,11 @@ function prepareSavePanel() {
   const movedNote = wf !== 'edit' && movedCount > 0 ? ` (có ${movedCount} ảnh tự né mặt/chủ thể)` : '';
   const doneTitleVerb = wf === 'edit'
     ? 'chỉnh ảnh'
-    : wf === 'both'
-      ? 'chỉnh ảnh & gắn logo'
-      : 'gắn bản quyền';
+    : wf === 'erase'
+      ? 'nạp & xử lý'
+      : wf === 'both'
+        ? 'chỉnh ảnh & gắn logo'
+        : 'gắn bản quyền';
   el.savePanelTitle.textContent = `✅ Đã ${doneTitleVerb} xong ${count} ảnh chất lượng cao!${movedNote}`;
 
   state.mobileBatches = buildMobileShareBatches(doneItems);
@@ -1323,6 +1382,7 @@ function triggerBlobDownload(blob, filename) {
 }
 
 async function clearAllItems() {
+  if (eraseState.busy) return;
   state.processGeneration++;
   state.isProcessing = false;
   for (const it of state.items) {
@@ -1341,12 +1401,16 @@ async function clearAllItems() {
 }
 
 async function removeSingleItem(itemId) {
+  if (eraseState.busy && itemId === state.editingItemId) return;
   const idx = state.items.findIndex((it) => it.id === itemId);
   if (idx === -1) return;
 
   const [removed] = state.items.splice(idx, 1);
   if (removed.previewUrl) URL.revokeObjectURL(removed.previewUrl);
-  await blobVault.delete(removed.id);
+  await Promise.all([
+    blobVault.delete(removed.id),
+    blobVault.delete(`clean_${removed.id}`)
+  ]);
 
   document.getElementById(`card_${removed.id}`)?.remove();
 
@@ -1432,12 +1496,15 @@ function renderOrUpdateCard(item) {
   let badgeClass = 'card-badge';
   let badgeText = '';
   if (!item.hasLogo) {
-    badgeText = item.isEdited ? '✨ Đã chỉnh màu/da' : '📷 Màu gốc';
+    if (item.hasErased && item.isEdited) badgeText = '🪄✨ Đã xóa & chỉnh màu';
+    else if (item.hasErased) badgeText = '🪄 Đã xóa người/vật';
+    else badgeText = item.isEdited ? '✨ Đã chỉnh màu/da' : '📷 Ảnh gốc';
   } else if (item.autoMoved) {
     badgeClass = 'card-badge moved';
-    badgeText = `✨ Né → ${CORNER_LABELS[item.corner]}`;
+    badgeText = `${item.hasErased ? '🪄 ' : ''}✨ Né → ${CORNER_LABELS[item.corner]}`;
   } else {
-    badgeText = `${item.isEdited ? '🎨 ' : '📍 '}${CORNER_LABELS[item.corner] || 'Chuẩn'}`;
+    const prefixIcon = item.hasErased ? '🪄 ' : item.isEdited ? '🎨 ' : '📍 ';
+    badgeText = `${prefixIcon}${CORNER_LABELS[item.corner] || 'Chuẩn'}`;
   }
 
   const saveBtnLabel = isMobile ? '📲 Lưu' : '⬇️ Tải';
@@ -1484,13 +1551,49 @@ function renderOrUpdateCard(item) {
   });
 }
 
-// --- Hộp thoại chỉnh trực quan thời gian thực (WebGL2 Live Preview + Giữ xem Trước/Sau) ---
-let modalSourceBitmapCanvas = null; // Ảnh thu gọn ~1280px để render 60fps mượt tức thì
+// --- Hộp thoại chỉnh trực quan thời gian thực (WebGL2 Live Preview + Xóa Người/Vật AI + Giữ xem Trước/Sau) ---
+let modalSourceBitmapCanvas = null;   // Ảnh hiện tại (đã xóa người nếu có) thu gọn ~1280px cho 60fps
+let modalOriginalBitmapCanvas = null; // Ảnh gốc ban đầu chưa xóa để giữ nút So sánh Trước/Sau
 let modalRenderingBusy = false;
 let modalRenderPending = false;
 let isHoldingCompare = false;
+let editorImageViewport;
+
+const eraseState = {
+  tool: 'magic',        // 'magic' | 'brush' | 'eraser'
+  operation: 'erase',
+  hasCleaned: false,
+  brushSize: 36,
+  busy: false,
+  strokeHistory: [],    // Lưu ImageData các bước vẽ mask (tối đa 15 bước)
+  cleanHistory: []      // Lưu các Blob ảnh độ phân giải gốc trước khi xóa (tối đa 5 bước)
+};
+
+async function buildBitmapCanvasFromBlobOrFile(blobOrFile) {
+  const tmpUrl = URL.createObjectURL(blobOrFile);
+  try {
+    const fullImg = await loadImage(tmpUrl);
+    const iw = fullImg.naturalWidth || fullImg.width;
+    const ih = fullImg.naturalHeight || fullImg.height;
+    const scale = Math.min(1, 1280 / Math.max(iw, ih));
+    const pw = Math.max(1, Math.round(iw * scale));
+    const ph = Math.max(1, Math.round(ih * scale));
+
+    const c = document.createElement('canvas');
+    c.width = pw;
+    c.height = ph;
+    const sCtx = c.getContext('2d', { alpha: false });
+    sCtx.imageSmoothingEnabled = true;
+    sCtx.imageSmoothingQuality = 'high';
+    sCtx.drawImage(fullImg, 0, 0, pw, ph);
+    return c;
+  } finally {
+    URL.revokeObjectURL(tmpUrl);
+  }
+}
 
 async function openEditorModal(itemId) {
+  if (eraseState.busy) return;
   const item = state.items.find((it) => it.id === itemId && it.status === 'done');
   if (!item) return;
 
@@ -1510,54 +1613,56 @@ async function openEditorModal(itemId) {
     editParams: baseEdit
   };
 
+  eraseState.strokeHistory = [];
+  eraseState.cleanHistory = item.cleanHistory ? [...item.cleanHistory] : [];
+
   el.modalTitle.textContent = `${item.file.name} (${item.outW}×${item.outH})`;
   el.modalScaleRange.value = String(Math.round(currentIndivScale * 100));
   el.modalScaleLabel.textContent = `${Math.round(currentIndivScale * 100)}%`;
 
-  // Cấu hình các bảng trong Modal khớp với Mục 1 / Mục 2 / Mục 3
   const hasEdit = wf === 'edit' || wf === 'both';
   const hasLogo = wf === 'logo' || wf === 'both';
+  const hasErase = wf === 'erase' || wf === 'edit' || wf === 'both';
 
-  el.btnCompareHold.hidden = !hasEdit;
+  // Hiển thị các tab hợp lý theo từng mục làm việc
+  document.querySelector('[data-mtab="erase"]').hidden = !hasErase;
+  document.querySelector('[data-mtab="edit"]').hidden = !hasEdit;
+  document.querySelector('[data-mtab="logo"]').hidden = !hasLogo;
+
+  const visibleTabsCount = (hasErase ? 1 : 0) + (hasEdit ? 1 : 0) + (hasLogo ? 1 : 0);
+  el.modalTopTabs.hidden = visibleTabsCount <= 1;
+
+  el.btnCompareHold.hidden = !(hasEdit || hasErase);
   el.btnModalApplyAllColor.hidden = !hasEdit || state.items.length <= 1;
   el.stageLogo.hidden = !hasLogo;
   el.stageLogo.src = state.logoUrl;
 
-  if (wf === 'both') {
-    el.modalTopTabs.hidden = false;
-    setModalTopTab(state.modalActiveTab);
+  const cleanedBlob = await blobVault.get(`clean_${item.id}`);
+  eraseState.hasCleaned = Boolean(cleanedBlob);
+  setEraseOperation('erase');
+  modalOriginalBitmapCanvas = await buildBitmapCanvasFromBlobOrFile(item.file);
+  modalSourceBitmapCanvas = cleanedBlob
+    ? await buildBitmapCanvasFromBlobOrFile(cleanedBlob)
+    : modalOriginalBitmapCanvas;
+
+  // Khớp độ phân giải stageMaskCanvas với ảnh xem trước (~1280px)
+  el.stageMaskCanvas.width = modalSourceBitmapCanvas.width;
+  el.stageMaskCanvas.height = modalSourceBitmapCanvas.height;
+  el.stageMaskCanvas.getContext('2d').clearRect(0, 0, el.stageMaskCanvas.width, el.stageMaskCanvas.height);
+
+  if (wf === 'erase') {
+    setModalTopTab('erase');
   } else if (wf === 'edit') {
-    el.modalTopTabs.hidden = true;
-    el.modalEditPane.hidden = false;
-    el.modalLogoPane.hidden = true;
+    setModalTopTab(state.modalActiveTab === 'erase' ? 'erase' : 'edit');
+  } else if (wf === 'logo') {
+    setModalTopTab('logo');
   } else {
-    el.modalTopTabs.hidden = true;
-    el.modalEditPane.hidden = true;
-    el.modalLogoPane.hidden = false;
+    setModalTopTab(state.modalActiveTab || 'edit');
   }
 
-  // Tạo bề mặt ảnh xem trước ~1280px để kéo thanh trượt LUT / Đều da mượt 60fps
-  const tmpUrl = URL.createObjectURL(item.file);
-  try {
-    const fullImg = await loadImage(tmpUrl);
-    const iw = fullImg.naturalWidth || fullImg.width;
-    const ih = fullImg.naturalHeight || fullImg.height;
-    const scale = Math.min(1, 1280 / Math.max(iw, ih));
-    const pw = Math.max(1, Math.round(iw * scale));
-    const ph = Math.max(1, Math.round(ih * scale));
-
-    modalSourceBitmapCanvas = document.createElement('canvas');
-    modalSourceBitmapCanvas.width = pw;
-    modalSourceBitmapCanvas.height = ph;
-    const sCtx = modalSourceBitmapCanvas.getContext('2d', { alpha: false });
-    sCtx.imageSmoothingEnabled = true;
-    sCtx.imageSmoothingQuality = 'high';
-    sCtx.drawImage(fullImg, 0, 0, pw, ph);
-  } finally {
-    URL.revokeObjectURL(tmpUrl);
-  }
-
+  updateEraseUiButtons();
   el.editorModal.hidden = false;
+  editorImageViewport.clear();
   syncModalEditSliders();
   refreshAllLutPickers();
   await renderModalLivePreviewNow();
@@ -1568,21 +1673,38 @@ function setModalTopTab(tabName) {
   document.querySelectorAll('[data-mtab]').forEach((b) => {
     b.classList.toggle('active', b.dataset.mtab === tabName);
   });
+  el.modalErasePane.hidden = tabName !== 'erase';
   el.modalEditPane.hidden = tabName !== 'edit';
   el.modalLogoPane.hidden = tabName !== 'logo';
+
+  const onEraseTab = tabName === 'erase';
+  el.stageMaskCanvas.hidden = !onEraseTab;
+  if (!onEraseTab) el.brushCursorRing.hidden = true;
+  if (!el.editorModal.hidden) {
+    scheduleModalPreviewRender();
+  }
 }
 
 function closeEditorModal() {
+  if (eraseState.busy) return;
+  editorImageViewport.clear();
   el.editorModal.hidden = true;
   setEditorFullscreen(false);
   state.editingItemId = null;
   state.modalDraft = null;
   isHoldingCompare = false;
-  if (modalSourceBitmapCanvas) {
+  el.brushCursorRing.hidden = true;
+  el.eraseProgressBox.hidden = true;
+  if (modalSourceBitmapCanvas && modalSourceBitmapCanvas !== modalOriginalBitmapCanvas) {
     modalSourceBitmapCanvas.width = 1;
     modalSourceBitmapCanvas.height = 1;
-    modalSourceBitmapCanvas = null;
   }
+  if (modalOriginalBitmapCanvas) {
+    modalOriginalBitmapCanvas.width = 1;
+    modalOriginalBitmapCanvas.height = 1;
+  }
+  modalSourceBitmapCanvas = null;
+  modalOriginalBitmapCanvas = null;
 }
 
 async function scheduleModalPreviewRender() {
@@ -1616,36 +1738,46 @@ async function renderModalLivePreviewNow() {
   const ctx = targetCanvas.getContext('2d', { alpha: false });
 
   const wf = state.settings.workflowMode;
+  const sourceToDraw = isHoldingCompare && modalOriginalBitmapCanvas ? modalOriginalBitmapCanvas : modalSourceBitmapCanvas;
   const shouldEdit = (wf === 'edit' || wf === 'both') && !isHoldingCompare && hasActivePhotoEdits(state.modalDraft.editParams);
 
   if (shouldEdit) {
-    const glSurface = await gpuPhotoEditor.render(modalSourceBitmapCanvas, pw, ph, state.modalDraft.editParams);
+    const glSurface = await gpuPhotoEditor.render(sourceToDraw, pw, ph, state.modalDraft.editParams);
     ctx.drawImage(glSurface, 0, 0, pw, ph);
   } else {
-    ctx.drawImage(modalSourceBitmapCanvas, 0, 0, pw, ph);
+    ctx.drawImage(sourceToDraw, 0, 0, pw, ph);
   }
 
-  const showLogo = (wf === 'logo' || wf === 'both') && !isHoldingCompare;
+  const showMask = state.modalActiveTab === 'erase' && !isHoldingCompare;
+  el.stageMaskCanvas.hidden = !showMask;
+  if (!showMask) el.brushCursorRing.hidden = true;
+
+  const showLogo = (wf === 'logo' || wf === 'both') && !isHoldingCompare && state.modalActiveTab !== 'erase';
   el.stageLogo.hidden = !showLogo;
 }
 
 function layoutModalPreview() {
   if (el.editorModal.hidden || !modalSourceBitmapCanvas) return;
-  const stageStyle = getComputedStyle(el.modalStage);
-  const width = el.modalStage.clientWidth - parseFloat(stageStyle.paddingLeft) - parseFloat(stageStyle.paddingRight);
-  const height = el.modalStage.clientHeight - parseFloat(stageStyle.paddingTop) - parseFloat(stageStyle.paddingBottom);
+  const width = el.stageViewport.clientWidth;
+  const height = el.stageViewport.clientHeight;
   if (width <= 0 || height <= 0) return;
 
   const canvas = el.stagePreviewCanvas;
   const scale = Math.min(width / canvas.width, height / canvas.height);
-  canvas.style.width = `${Math.max(1, Math.floor(canvas.width * scale))}px`;
-  canvas.style.height = `${Math.max(1, Math.floor(canvas.height * scale))}px`;
+  const cssW = `${Math.max(1, Math.floor(canvas.width * scale))}px`;
+  const cssH = `${Math.max(1, Math.floor(canvas.height * scale))}px`;
+  canvas.style.width = cssW;
+  canvas.style.height = cssH;
+  el.stageMaskCanvas.style.width = cssW;
+  el.stageMaskCanvas.style.height = cssH;
+  el.brushCursorRing.hidden = true;
+  editorImageViewport.render();
   updateModalStageLogoPosition();
 }
 
 function updateModalStageLogoPosition() {
   const wf = state.settings.workflowMode;
-  if (wf === 'edit' || !state.modalDraft) return;
+  if (wf === 'edit' || wf === 'erase' || !state.modalDraft) return;
 
   const dispW = el.stagePreviewCanvas.clientWidth;
   const dispH = el.stagePreviewCanvas.clientHeight;
@@ -1701,7 +1833,7 @@ function bindEditorResizeDrag(handle, startResize) {
 function bindEditorViewportEvents() {
   if (typeof ResizeObserver === 'function') {
     const observer = new ResizeObserver(layoutModalPreview);
-    observer.observe(el.modalStage);
+    observer.observe(el.stageViewport);
   } else {
     window.addEventListener('resize', layoutModalPreview);
   }
@@ -1773,9 +1905,35 @@ function bindEditorViewportEvents() {
 
 function bindModalEditorEvents() {
   bindEditorViewportEvents();
+  const cancelBrush = bindEraseRoomEvents();
+  let dragStart = null;
+  editorImageViewport = bindImageViewport({
+    viewport: el.stageViewport,
+    image: el.stageWrap,
+    zoomIn: el.btnStageZoomIn,
+    zoomOut: el.btnStageZoomOut,
+    zoomValue: el.stageZoomValue,
+    resetButton: el.btnStageZoomReset,
+    panButton: el.btnStagePan,
+    isOpen: () => !el.editorModal.hidden,
+    isEditTarget: (target) => target === el.stageMaskCanvas || target === el.stageLogo,
+    cancelEdit: () => {
+      cancelBrush();
+      if (dragStart && state.modalDraft) {
+        state.modalDraft.corner = dragStart.corner;
+        state.modalDraft.customPos = dragStart.customPos;
+        updateModalStageLogoPosition();
+      }
+      dragStart = null;
+    }
+  });
   // Tab chính trong Modal (Mục 3)
   document.querySelectorAll('[data-mtab]').forEach((btn) => {
-    btn.addEventListener('click', () => setModalTopTab(btn.dataset.mtab));
+    btn.addEventListener('click', () => {
+      if (eraseState.busy) return;
+      editorImageViewport.useEditTool();
+      setModalTopTab(btn.dataset.mtab);
+    });
   });
 
   // Sub-tabs trong phần Màu & Làm đẹp của Modal
@@ -1873,9 +2031,8 @@ function bindModalEditorEvents() {
     updateModalStageLogoPosition();
   });
 
-  let dragStart = null;
   el.stageLogo.addEventListener('pointerdown', (e) => {
-    if (!state.modalDraft) return;
+    if (!e.isPrimary || e.button !== 0 || !state.modalDraft) return;
     e.preventDefault();
     el.stageLogo.setPointerCapture(e.pointerId);
     dragStart = {
@@ -1883,7 +2040,9 @@ function bindModalEditorEvents() {
       startX: e.clientX,
       startY: e.clientY,
       origLeft: el.stageLogo.offsetLeft,
-      origTop: el.stageLogo.offsetTop
+      origTop: el.stageLogo.offsetTop,
+      corner: state.modalDraft.corner,
+      customPos: state.modalDraft.customPos
     };
   });
 
@@ -1896,8 +2055,9 @@ function bindModalEditorEvents() {
     const lw = state.modalDraft.renderedW || el.stageLogo.clientWidth;
     const lh = state.modalDraft.renderedH || el.stageLogo.clientHeight;
 
-    const newLeft = Math.max(0, Math.min(dispW - lw, dragStart.origLeft + (e.clientX - dragStart.startX)));
-    const newTop = Math.max(0, Math.min(dispH - lh, dragStart.origTop + (e.clientY - dragStart.startY)));
+    const scale = editorImageViewport.scale;
+    const newLeft = Math.max(0, Math.min(dispW - lw, dragStart.origLeft + (e.clientX - dragStart.startX) / scale));
+    const newTop = Math.max(0, Math.min(dispH - lh, dragStart.origTop + (e.clientY - dragStart.startY) / scale));
 
     state.modalDraft.corner = 'custom';
     state.modalDraft.customPos = { x: newLeft / dispW, y: newTop / dispH };
@@ -1910,16 +2070,17 @@ function bindModalEditorEvents() {
   };
   el.stageLogo.addEventListener('pointerup', endDrag);
   el.stageLogo.addEventListener('pointercancel', endDrag);
+  el.stageLogo.addEventListener('lostpointercapture', endDrag);
 
   el.btnModalDeleteSingle.addEventListener('click', async () => {
-    if (!state.editingItemId) return;
+    if (!state.editingItemId || eraseState.busy) return;
     await removeSingleItem(state.editingItemId);
   });
 
   // Lưu thay đổi riêng cho bức ảnh này
   el.btnModalApply.addEventListener('click', async () => {
     const item = state.items.find((it) => it.id === state.editingItemId);
-    if (!item || !state.modalDraft) return;
+    if (!item || !state.modalDraft || eraseState.busy) return;
     el.btnModalApply.disabled = true;
     try {
       applyDraftToItemOverride(item);
@@ -1933,7 +2094,7 @@ function bindModalEditorEvents() {
 
   // Đồng bộ công thức Màu + LUT + Làm đẹp da này sang TOÀN BỘ các ảnh đã chọn
   el.btnModalApplyAllColor.addEventListener('click', async () => {
-    if (!state.modalDraft) return;
+    if (!state.modalDraft || eraseState.busy) return;
     state.settings.editParams = { ...state.modalDraft.editParams };
     syncSidebarEditSliders();
     refreshAllLutPickers();
@@ -1961,7 +2122,7 @@ function bindModalEditorEvents() {
 
   el.btnModalSaveSingle.addEventListener('click', async () => {
     const item = state.items.find((it) => it.id === state.editingItemId);
-    if (!item || !state.modalDraft) return;
+    if (!item || !state.modalDraft || eraseState.busy) return;
 
     applyDraftToItemOverride(item);
     await rerenderSingleItem(item);
@@ -1996,8 +2157,10 @@ function applyDraftToItemOverride(item) {
 }
 
 async function rerenderSingleItem(item) {
+  const cleanedBlob = await blobVault.get(`clean_${item.id}`);
   const res = await renderPhotoItem({
     file: item.file,
+    cleanedBlob,
     logoImg: state.logoImg,
     settings: state.settings,
     itemOverride: item.override
@@ -2011,6 +2174,7 @@ async function rerenderSingleItem(item) {
   item.outH = res.outH;
   item.hasLogo = res.hasLogo;
   item.isEdited = res.isEdited;
+  item.hasErased = res.hasErased;
   item.corner = res.corner;
   item.placement = res.placement;
   item.autoMoved = res.autoMoved;
@@ -2025,6 +2189,462 @@ async function rerenderSingleItem(item) {
   renderOrUpdateCard(item);
   updateCountsAndTabs();
   prepareSavePanel();
+}
+
+// ============================================================================
+// PHÒNG XÓA NGƯỜI & VẬT THỂ (CHẠM TÁCH MASK + CỌ TÔ + QUÉT BÓNG + 2-PASS AI 4K)
+// ============================================================================
+
+function updateEraseUiButtons() {
+  const mCtx = el.stageMaskCanvas.getContext('2d', { willReadFrequently: true });
+  let hasMaskPixels = false;
+  if (el.stageMaskCanvas.width > 1 && el.stageMaskCanvas.height > 1) {
+    const d = mCtx.getImageData(0, 0, el.stageMaskCanvas.width, el.stageMaskCanvas.height).data;
+    for (let i = 3; i < d.length; i += 4) {
+      if (d[i] >= 64) { hasMaskPixels = true; break; }
+    }
+  }
+
+  el.btnUndoStroke.disabled = eraseState.strokeHistory.length === 0 || eraseState.busy;
+  el.btnClearMask.disabled = !hasMaskPixels || eraseState.busy;
+  el.btnPreviewShadow.disabled = !hasMaskPixels || eraseState.busy;
+  el.btnExpandEraseMask.disabled = !hasMaskPixels || eraseState.busy;
+  el.btnRunInpaintFast.disabled = !hasMaskPixels || eraseState.busy;
+  el.btnRunInpaintDeep.disabled = !hasMaskPixels || eraseState.busy;
+  el.btnApplyRestore.disabled = !hasMaskPixels || !eraseState.hasCleaned || eraseState.busy;
+  el.btnEraseMode.disabled = eraseState.busy;
+  el.btnRestoreMode.disabled = !eraseState.hasCleaned || eraseState.busy;
+
+  const hasHistory = eraseState.cleanHistory.length > 0;
+  el.btnUndoEraseResult.disabled = !hasHistory || eraseState.busy;
+  el.btnResetEraseResult.disabled = !eraseState.hasCleaned || eraseState.busy;
+  el.btnCloseModal.disabled = eraseState.busy;
+}
+
+function readMaskSnapshot() {
+  const c = el.stageMaskCanvas;
+  return c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height);
+}
+
+function pushMaskStrokeSnapshot(snapshot = readMaskSnapshot()) {
+  eraseState.strokeHistory.push(snapshot);
+  if (eraseState.strokeHistory.length > 15) eraseState.strokeHistory.shift();
+}
+
+function readBinarySelection() {
+  const { data, width, height } = readMaskSnapshot();
+  const mask = new Uint8Array(width * height);
+  for (let p = 0; p < mask.length; p++) mask[p] = data[p * 4 + 3] >= 64 ? 255 : 0;
+  return { mask, width, height };
+}
+
+function paintBinaryMaskOntoOverlay(binaryUint8, width, height) {
+  const ctx = el.stageMaskCanvas.getContext('2d', { willReadFrequently: true });
+  const cur = ctx.getImageData(0, 0, width, height);
+  const data = cur.data;
+  for (let p = 0; p < width * height; p++) {
+    if (binaryUint8[p] >= 128) {
+      data[p * 4] = 225;
+      data[p * 4 + 1] = 29;
+      data[p * 4 + 2] = 72;
+      data[p * 4 + 3] = 255;
+    }
+  }
+  ctx.putImageData(cur, 0, 0);
+}
+
+function setEraseTool(tool) {
+  eraseState.tool = tool;
+  document.querySelectorAll('[data-etool]').forEach((button) => {
+    const active = button.dataset.etool === tool;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+  el.brushCursorRing.hidden = true;
+  el.stageMaskCanvas.style.cursor = tool === 'magic' ? 'pointer' : 'none';
+  const hints = {
+    magic: 'Chạm vào người hoặc vật để khoanh vùng. Dùng cọ tô kín phần còn sót trước khi xóa.',
+    brush: eraseState.operation === 'restore'
+      ? 'Tô phần bạn muốn lấy lại từ ảnh gốc, rồi bấm Phục hồi vùng tô.'
+      : 'Tô kín người hoặc vật cần xóa, kể cả viền. App chỉ thay nền trong vùng tô.',
+    eraser: 'Kéo qua phần tô lẹm để bỏ phần đó khỏi vùng chọn.'
+  };
+  el.eraseToolHint.textContent = hints[tool];
+}
+
+function setEraseOperation(operation) {
+  eraseState.operation = operation;
+  const restoring = operation === 'restore';
+  el.btnEraseMode.classList.toggle('active', !restoring);
+  el.btnRestoreMode.classList.toggle('active', restoring);
+  el.btnEraseMode.setAttribute('aria-pressed', String(!restoring));
+  el.btnRestoreMode.setAttribute('aria-pressed', String(restoring));
+  el.stageMaskCanvas.classList.toggle('is-restoring', restoring);
+  el.brushCursorRing.classList.toggle('is-restoring', restoring);
+  document.querySelector('[data-etool="magic"]').hidden = restoring;
+  el.eraseShadowRow.hidden = restoring;
+  el.eraseBackendField.hidden = restoring;
+  el.btnRunInpaintFast.hidden = restoring;
+  el.btnRunInpaintDeep.hidden = restoring;
+  el.btnApplyRestore.hidden = !restoring;
+  setEraseTool(restoring && eraseState.tool === 'magic' ? 'brush' : eraseState.tool);
+}
+
+function clearRetouchSelection() {
+  const canvas = el.stageMaskCanvas;
+  canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+  eraseState.strokeHistory = [];
+  el.brushCursorRing.hidden = true;
+}
+
+function bindEraseRoomEvents() {
+  let paintingPointer = null;
+  let strokeBefore = null;
+  let lastPt = null;
+  let lastCursor = null;
+  const changeOperation = (operation) => {
+    if (eraseState.busy || paintingPointer !== null) return;
+    editorImageViewport?.useEditTool();
+    if (operation !== eraseState.operation) setEraseOperation(operation);
+  };
+  el.btnEraseMode.addEventListener('click', () => changeOperation('erase'));
+  el.btnRestoreMode.addEventListener('click', () => {
+    if (eraseState.hasCleaned) changeOperation('restore');
+  });
+  document.querySelectorAll('[data-etool]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (eraseState.busy || paintingPointer !== null) return;
+      editorImageViewport?.useEditTool();
+      setEraseTool(btn.dataset.etool);
+    });
+  });
+
+  el.eraseBrushRange.addEventListener('input', () => {
+    eraseState.brushSize = Number(el.eraseBrushRange.value);
+    el.eraseBrushLabel.textContent = `${eraseState.brushSize} px`;
+    if (lastCursor && !el.brushCursorRing.hidden) updateCursorRing(lastCursor);
+  });
+
+  const getMaskCoords = (e) => {
+    const rect = el.stageMaskCanvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    return {
+      normX: Math.max(0, Math.min(1, x / Math.max(1, rect.width))),
+      normY: Math.max(0, Math.min(1, y / Math.max(1, rect.height))),
+      x,
+      y,
+      scaleX: el.stageMaskCanvas.width / Math.max(1, rect.width),
+      scaleY: el.stageMaskCanvas.height / Math.max(1, rect.height)
+    };
+  };
+
+  const updateCursorRing = (e) => {
+    if (eraseState.tool === 'magic' || el.stageMaskCanvas.hidden) {
+      el.brushCursorRing.hidden = true;
+      return;
+    }
+    const rect = el.stageViewport.getBoundingClientRect();
+    lastCursor = { clientX: e.clientX, clientY: e.clientY };
+    el.brushCursorRing.hidden = false;
+    el.brushCursorRing.style.width = `${eraseState.brushSize}px`;
+    el.brushCursorRing.style.height = `${eraseState.brushSize}px`;
+    el.brushCursorRing.style.left = `${e.clientX - rect.left}px`;
+    el.brushCursorRing.style.top = `${e.clientY - rect.top}px`;
+  };
+
+  const drawBrushLine = (p1, p2) => {
+    const ctx = el.stageMaskCanvas.getContext('2d');
+    ctx.save();
+    ctx.setTransform(p2.scaleX, 0, 0, p2.scaleY, 0, 0);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = eraseState.brushSize;
+    ctx.globalCompositeOperation = eraseState.tool === 'eraser' ? 'destination-out' : 'source-over';
+    ctx.strokeStyle = '#e11d48';
+    ctx.fillStyle = ctx.strokeStyle;
+    ctx.beginPath();
+    if (p1) {
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.stroke();
+    } else {
+      ctx.arc(p2.x, p2.y, eraseState.brushSize / 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  };
+
+  async function selectAtPoint(pt) {
+    eraseState.busy = true;
+    updateEraseUiButtons();
+    el.eraseProgressBox.hidden = false;
+    el.eraseProgressText.textContent = 'Đang khoanh vùng người/vật...';
+    el.eraseProgressPct.textContent = '50%';
+    el.eraseProgressFill.style.width = '50%';
+    try {
+      const w = modalSourceBitmapCanvas.width;
+      const h = modalSourceBitmapCanvas.height;
+      let mask = await magicSelector.segmentAtPoint(modalSourceBitmapCanvas, pt.normX, pt.normY);
+      if (el.chkAutoShadow.checked) {
+        const rgba = modalSourceBitmapCanvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data;
+        mask = expandMaskWithCastShadow(rgba, mask, w, h, { autoShadow: true, edgeDilatePx: 2 });
+      }
+      pushMaskStrokeSnapshot();
+      paintBinaryMaskOntoOverlay(mask, w, h);
+      showToast('Kiểm tra vùng tô trước khi xóa.');
+    } catch (error) {
+      console.error(error);
+      showToast('Không khoanh được tự động, hãy thử Cọ tô');
+    } finally {
+      eraseState.busy = false;
+      el.eraseProgressBox.hidden = true;
+      updateEraseUiButtons();
+    }
+  }
+
+  el.stageMaskCanvas.addEventListener('pointerdown', (e) => {
+    if (!e.isPrimary || e.button !== 0 || paintingPointer !== null ||
+        eraseState.busy || el.stageMaskCanvas.hidden || !modalSourceBitmapCanvas) return;
+    e.preventDefault();
+    el.stageMaskCanvas.setPointerCapture(e.pointerId);
+    paintingPointer = e.pointerId;
+    lastPt = getMaskCoords(e);
+    if (eraseState.tool !== 'magic' && e.pointerType !== 'touch') {
+      strokeBefore = readMaskSnapshot();
+      drawBrushLine(null, lastPt);
+    }
+    updateCursorRing(e);
+  });
+
+  el.stageMaskCanvas.addEventListener('pointermove', (e) => {
+    if (!e.isPrimary) return;
+    updateCursorRing(e);
+    if (paintingPointer !== e.pointerId || eraseState.busy || eraseState.tool === 'magic') return;
+    const pt = getMaskCoords(e);
+    if (!strokeBefore) {
+      if (Math.hypot(pt.x - lastPt.x, pt.y - lastPt.y) < 4) return;
+      strokeBefore = readMaskSnapshot();
+    }
+    drawBrushLine(lastPt, pt);
+    lastPt = pt;
+  });
+
+  function cancelStroke() {
+    el.brushCursorRing.hidden = true;
+    if (paintingPointer === null) return;
+    if (strokeBefore) el.stageMaskCanvas.getContext('2d').putImageData(strokeBefore, 0, 0);
+    paintingPointer = null;
+    strokeBefore = null;
+    lastPt = null;
+    updateEraseUiButtons();
+  }
+  el.stageMaskCanvas.addEventListener('pointerup', (event) => {
+    if (paintingPointer !== event.pointerId) return;
+    paintingPointer = null;
+    const start = lastPt;
+    lastPt = null;
+    if (event.pointerType !== 'mouse') el.brushCursorRing.hidden = true;
+
+    if (eraseState.tool === 'magic') {
+      const end = getMaskCoords(event);
+      if (Math.hypot(end.x - start.x, end.y - start.y) < 8) void selectAtPoint(end);
+      return;
+    }
+    if (!strokeBefore) {
+      strokeBefore = readMaskSnapshot();
+      drawBrushLine(null, start);
+    }
+    pushMaskStrokeSnapshot(strokeBefore);
+    strokeBefore = null;
+    updateEraseUiButtons();
+  });
+  for (const type of ['pointercancel', 'lostpointercapture']) {
+    el.stageMaskCanvas.addEventListener(type, (event) => {
+      if (paintingPointer === event.pointerId) cancelStroke();
+    });
+  }
+  el.stageMaskCanvas.addEventListener('pointerleave', () => {
+    if (paintingPointer === null) el.brushCursorRing.hidden = true;
+  });
+
+  el.btnUndoStroke.addEventListener('click', () => {
+    if (eraseState.strokeHistory.length === 0 || eraseState.busy) return;
+    const prev = eraseState.strokeHistory.pop();
+    el.stageMaskCanvas.getContext('2d').putImageData(prev, 0, 0);
+    updateEraseUiButtons();
+  });
+
+  el.btnClearMask.addEventListener('click', () => {
+    if (eraseState.busy) return;
+    pushMaskStrokeSnapshot();
+    el.stageMaskCanvas.getContext('2d').clearRect(0, 0, el.stageMaskCanvas.width, el.stageMaskCanvas.height);
+    updateEraseUiButtons();
+  });
+
+  el.btnPreviewShadow.addEventListener('click', () => {
+    if (!modalSourceBitmapCanvas || eraseState.busy) return;
+    pushMaskStrokeSnapshot();
+    const { mask, width: w, height: h } = readBinarySelection();
+    const rgba = modalSourceBitmapCanvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data;
+    const expanded = expandMaskWithCastShadow(rgba, mask, w, h, { autoShadow: true, edgeDilatePx: 2 });
+    paintBinaryMaskOntoOverlay(expanded, w, h);
+    updateEraseUiButtons();
+    showToast('Đã tự động quét gộp thêm vùng bóng đổ dưới chân/cạnh người!');
+  });
+  el.btnExpandEraseMask.addEventListener('click', () => {
+    if (eraseState.busy || el.btnExpandEraseMask.disabled) return;
+    const { mask, width, height } = readBinarySelection();
+    pushMaskStrokeSnapshot();
+    const radius = Math.max(2, Math.round(Math.min(width, height) * 0.008));
+    paintBinaryMaskOntoOverlay(dilateMaskBinary(mask, width, height, radius), width, height);
+    updateEraseUiButtons();
+  });
+
+  el.btnRunInpaintFast.addEventListener('click', () => executeRetouchOnCurrentItem('fast'));
+  el.btnRunInpaintDeep.addEventListener('click', () => executeRetouchOnCurrentItem('deep'));
+  el.btnApplyRestore.addEventListener('click', () => executeRetouchOnCurrentItem('restore'));
+  el.btnUndoEraseResult.addEventListener('click', () => changeRetouchHistory(false));
+  el.btnResetEraseResult.addEventListener('click', () => changeRetouchHistory(true));
+  return cancelStroke;
+}
+
+async function loadRetouchImage(blob) {
+  const url = URL.createObjectURL(blob);
+  try {
+    return await loadImage(url);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function releaseRetouchCanvas(canvas) {
+  canvas.width = 1;
+  canvas.height = 1;
+}
+
+async function setRetouchResult(item, nextBlob, previousBlob) {
+  const preview = nextBlob ? await buildBitmapCanvasFromBlobOrFile(nextBlob) : modalOriginalBitmapCanvas;
+  const key = `clean_${item.id}`;
+  try {
+    if (nextBlob) await blobVault.put(key, nextBlob);
+    else await blobVault.delete(key);
+    await rerenderSingleItem(item);
+  } catch (error) {
+    if (preview !== modalOriginalBitmapCanvas) releaseRetouchCanvas(preview);
+    if (previousBlob) await blobVault.put(key, previousBlob);
+    else await blobVault.delete(key);
+    throw error;
+  }
+  if (modalSourceBitmapCanvas !== modalOriginalBitmapCanvas) releaseRetouchCanvas(modalSourceBitmapCanvas);
+  modalSourceBitmapCanvas = preview;
+  eraseState.hasCleaned = Boolean(nextBlob);
+  if (!nextBlob) setEraseOperation('erase');
+  clearRetouchSelection();
+  await scheduleModalPreviewRender().catch((error) => console.warn('Không hiển thị được ảnh đã xử lý:', error));
+}
+
+async function changeRetouchHistory(reset) {
+  const item = state.items.find((it) => it.id === state.editingItemId);
+  const history = eraseState.cleanHistory;
+  if (!item || eraseState.busy || (reset ? !eraseState.hasCleaned : !history.length)) return;
+
+  eraseState.busy = true;
+  updateEraseUiButtons();
+  try {
+    const previous = await blobVault.get(`clean_${item.id}`);
+    await setRetouchResult(item, reset ? null : history.at(-1), previous);
+    if (reset) history.length = 0;
+    else history.pop();
+    item.cleanHistory = [...history];
+    showToast(reset ? 'Đã khôi phục toàn bộ ảnh gốc' : 'Đã hoàn tác kết quả trước đó');
+  } catch (error) {
+    console.error(error);
+    showToast('Không thể khôi phục kết quả trước đó. Hãy thử lại.');
+  } finally {
+    eraseState.busy = false;
+    updateEraseUiButtons();
+  }
+}
+
+async function executeRetouchOnCurrentItem(mode) {
+  const item = state.items.find((it) => it.id === state.editingItemId);
+  const restoring = mode === 'restore';
+  const actionButton = restoring ? el.btnApplyRestore : mode === 'deep' ? el.btnRunInpaintDeep : el.btnRunInpaintFast;
+  if (!item || eraseState.busy || actionButton.disabled || actionButton.hidden) return;
+
+  eraseState.busy = true;
+  updateEraseUiButtons();
+  el.eraseProgressBox.hidden = false;
+  el.eraseProgressText.textContent = restoring ? 'Đang phục hồi từ ảnh gốc...' : 'Đang chuẩn bị vùng xóa...';
+  el.eraseProgressPct.textContent = '2%';
+  el.eraseProgressFill.style.width = '2%';
+
+  const canvases = new Set();
+  try {
+    const previous = await blobVault.get(`clean_${item.id}`);
+    if (restoring && !previous) return;
+    const image = await loadRetouchImage(previous || item.file);
+    const source = document.createElement('canvas');
+    canvases.add(source);
+    source.width = image.naturalWidth;
+    source.height = image.naturalHeight;
+    source.getContext('2d', { alpha: false }).drawImage(image, 0, 0);
+
+    const mask = document.createElement('canvas');
+    canvases.add(mask);
+    mask.width = source.width;
+    mask.height = source.height;
+    mask.getContext('2d').drawImage(el.stageMaskCanvas, 0, 0, mask.width, mask.height);
+
+    let result;
+    let usedFallback = false;
+    if (restoring) {
+      result = restorePhotoCanvas(source, mask, await loadRetouchImage(item.file));
+    } else {
+      let deepBackend = el.selectDeepBackend.value;
+      if (mode === 'deep' && deepBackend === 'moebius' && !('gpu' in navigator)) {
+        usedFallback = true;
+        deepBackend = 'hybrid-2pass';
+      }
+      result = await inpaintPhotoCanvas({
+        sourceCanvas: source,
+        maskCanvas: mask,
+        mode,
+        deepBackend,
+        autoShadow: false,
+        onFallback: () => { usedFallback = true; },
+        onProgress: (message, current, total) => {
+          const percent = total > 0 ? Math.min(99, Math.round(current / total * 100)) : 50;
+          el.eraseProgressText.textContent = message;
+          el.eraseProgressPct.textContent = `${percent}%`;
+          el.eraseProgressFill.style.width = `${percent}%`;
+        }
+      });
+    }
+    canvases.add(result);
+    if (result !== source) releaseRetouchCanvas(source);
+    releaseRetouchCanvas(mask);
+    const blob = await new Promise((resolve, reject) => {
+      result.toBlob((value) => value ? resolve(value) : reject(new Error('Không thể lưu ảnh đã xử lý')), 'image/png');
+    });
+    releaseRetouchCanvas(result);
+    await setRetouchResult(item, blob, previous);
+
+    eraseState.cleanHistory.push(previous || null);
+    if (eraseState.cleanHistory.length > 5) eraseState.cleanHistory.shift();
+    item.cleanHistory = [...eraseState.cleanHistory];
+    showToast(restoring ? 'Đã phục hồi vùng tô từ ảnh gốc'
+      : usedFallback ? 'Đã xóa vùng chọn, có dùng LaMa + MI-GAN dự phòng' : 'Đã xóa vùng chọn');
+  } catch (error) {
+    console.error(error);
+    showToast(`${restoring ? 'Không thể phục hồi' : 'Không thể xóa'}: ${error.message || 'Lỗi xử lý ảnh'}`);
+  } finally {
+    for (const canvas of canvases) releaseRetouchCanvas(canvas);
+    eraseState.busy = false;
+    el.eraseProgressBox.hidden = true;
+    updateEraseUiButtons();
+  }
 }
 
 // --- Hộp thoại xem ảnh độ phân giải gốc 100% để Nhấn giữ -> "Lưu vào Ảnh" trên iPhone ---

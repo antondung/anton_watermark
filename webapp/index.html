@@ -73,6 +73,16 @@
         </div>
         <span class="entry-cta">Dùng cả Logo & Edit →</span>
       </button>
+
+      <button type="button" class="entry-card" data-enter-mode="erase">
+        <span class="entry-badge-top" style="background: var(--green);">AI Local 0đ</span>
+        <div>
+          <div class="entry-icon">🪄</div>
+          <h3>4. Xóa người & Vật thể</h3>
+          <p>Xóa người thừa, vật cản che bàn ghế & kiến trúc giữ nguyên độ nét 4K. Chạy 100% trên máy (LaMa + MI-GAN 2 lượt / Moebius).</p>
+        </div>
+        <span class="entry-cta">Mở phòng xóa người/vật →</span>
+      </button>
     </div>
   </section>
 
@@ -84,6 +94,7 @@
         <button type="button" class="wf-tab active" data-wf="logo">🏷️ 1. Logo<span class="hide-mobile"> & Căn chỉnh</span></button>
         <button type="button" class="wf-tab" data-wf="edit">✨ 2. Edit<span class="hide-mobile"> ảnh</span></button>
         <button type="button" class="wf-tab" data-wf="both">🎨 3. Cả hai<span class="hide-mobile"> (Logo & Edit)</span></button>
+        <button type="button" class="wf-tab" data-wf="erase">🪄 4. Xóa<span class="hide-mobile"> người/vật</span></button>
       </div>
     </div>
 
@@ -182,6 +193,24 @@
               <label for="rangeWarmth"><span>Nhiệt độ màu (Lạnh ↔ Ấm)</span><span id="valWarmth">0</span></label>
               <input id="rangeWarmth" type="range" min="-50" max="50" step="1" value="0" data-eparam="warmth" />
             </div>
+          </div>
+        </div>
+
+        <!-- KHỐI HƯỚNG DẪN NHANH KHI Ở MỤC 4 (XÓA NGƯỜI & VẬT THỂ) -->
+        <div id="sideEraseGuide" hidden>
+          <div class="card-title">
+            <span>🪄 Xóa người & Vật thể AI Local</span>
+          </div>
+          <div class="erase-guide-box">
+            <p style="margin: 0 0 8px;"><strong>Cách dùng 3 bước:</strong></p>
+            <ol style="margin: 0; padding-left: 18px; font-size: 0.81rem; line-height: 1.55;">
+              <li>Tải ảnh lên ở khung bên cạnh (chạm vào ảnh để mở phòng Xóa).</li>
+              <li>Bấm <strong>🪄 Chạm chọn Người</strong> hoặc tô cọ lên người/vật + bóng đổ.</li>
+              <li>Chọn <strong>⚡ Xóa nhanh</strong> (nền dễ) hoặc <strong>✨ Xóa kỹ (2 lượt)</strong> (che bàn ghế, kiến trúc, người khác).</li>
+            </ol>
+            <p style="margin: 8px 0 0; font-size: 0.77rem; color: var(--text-muted);">
+              💡 Sau khi xóa xong, bạn có thể bấm sang <strong>Mục 2 / Mục 3</strong> ở trên để chỉnh màu Meitu & gắn Logo ngay trên ảnh vừa xóa!
+            </p>
           </div>
         </div>
 
@@ -377,20 +406,105 @@
 
       <div id="editorBody" class="modal-body-split">
         <div id="modalStage" class="modal-stage">
-          <div id="stageWrap" class="stage-canvas-wrap">
-            <canvas id="stagePreviewCanvas" class="stage-preview-canvas"></canvas>
-            <img id="stageLogo" class="stage-logo-drag" alt="Kéo để di chuyển logo" />
+          <div class="stage-toolbar">
+            <div class="stage-zoom-controls" role="group" aria-label="Thu phóng và di chuyển ảnh">
+              <button id="btnStageZoomOut" type="button" aria-label="Thu nhỏ ảnh" disabled>−</button>
+              <output id="stageZoomValue">100%</output>
+              <button id="btnStageZoomIn" type="button" aria-label="Phóng to ảnh">+</button>
+              <button id="btnStagePan" type="button" aria-label="Chế độ kéo ảnh" aria-pressed="false" title="Phóng to ảnh để kéo đến vùng cần chỉnh" disabled>Kéo ảnh</button>
+              <button id="btnStageZoomReset" type="button" title="Đưa toàn bộ ảnh về vừa khung" disabled>Vừa ảnh</button>
+            </div>
+            <button id="btnCompareHold" class="btn-compare-hold" type="button" title="Giữ để xem ảnh ban đầu" aria-label="Giữ để xem Trước/Sau" hidden>Trước/Sau</button>
           </div>
-          <button id="btnCompareHold" class="btn-compare-hold" type="button" hidden>👁️ Giữ xem Trước/Sau</button>
+          <div id="stageViewport" class="stage-viewport">
+            <div id="stageWrap" class="stage-canvas-wrap">
+              <canvas id="stagePreviewCanvas" class="stage-preview-canvas"></canvas>
+              <canvas id="stageMaskCanvas" class="stage-mask-canvas" hidden></canvas>
+              <img id="stageLogo" class="stage-logo-drag" alt="Kéo để di chuyển logo" draggable="false" />
+            </div>
+            <div id="brushCursorRing" class="brush-cursor-ring" hidden></div>
+          </div>
         </div>
 
         <div id="stageResizeHandle" class="editor-stage-resize" role="separator" tabindex="0" aria-label="Chiều cao vùng xem ảnh" aria-controls="modalStage" aria-orientation="horizontal" aria-valuemin="24" aria-valuemax="75" aria-valuenow="48"></div>
 
         <div class="modal-side-panel">
-          <!-- Tab chuyển giữa Màu/Làm đẹp và Vị trí Logo ở Mục 3 -->
+          <!-- Tab chuyển giữa Xóa người/vật, Màu/Làm đẹp và Vị trí Logo -->
           <div id="modalTopTabs" class="panel-tabs" hidden>
-            <button type="button" class="panel-tab-btn active" data-mtab="edit">✨ Màu & Làm đẹp</button>
-            <button type="button" class="panel-tab-btn" data-mtab="logo">📍 Vị trí Logo</button>
+            <button type="button" class="panel-tab-btn" data-mtab="erase">Xóa / Phục hồi</button>
+            <button type="button" class="panel-tab-btn active" data-mtab="edit">✨ Màu & Da</button>
+            <button type="button" class="panel-tab-btn" data-mtab="logo">📍 Logo</button>
+          </div>
+
+          <!-- Khối Xóa Người & Vật Thể Hybrid Local AI -->
+          <div id="modalErasePane" hidden>
+            <div class="erase-operation-row" aria-label="Thao tác với vùng tô">
+              <button id="btnEraseMode" type="button" class="erase-tool-btn active" aria-pressed="true">Xóa</button>
+              <button id="btnRestoreMode" type="button" class="erase-tool-btn" aria-pressed="false" disabled>Phục hồi</button>
+            </div>
+            <div class="erase-tools-grid">
+              <button type="button" class="erase-tool-btn active" data-etool="magic">🪄 Chạm chọn</button>
+              <button type="button" class="erase-tool-btn" data-etool="brush">🖌️ Cọ tô</button>
+              <button type="button" class="erase-tool-btn" data-etool="eraser">Tẩy nét tô</button>
+            </div>
+
+            <p id="eraseToolHint" style="margin: 0 0 9px; font-size: 0.77rem; color: var(--text-muted);">
+              Chạm trực tiếp vào người/vật trên ảnh để AI khoanh vùng, hoặc chuyển sang Cọ tô để vẽ tay.
+            </p>
+
+            <div class="field" style="margin-bottom: 9px;">
+              <label for="eraseBrushRange"><span>Kích thước cọ tô / tẩy</span><span id="eraseBrushLabel">36 px</span></label>
+              <input id="eraseBrushRange" type="range" min="8" max="120" step="2" value="36" />
+            </div>
+
+            <div id="eraseShadowRow" class="erase-shadow-row">
+              <label style="display: flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 600; cursor: pointer;">
+                <input id="chkAutoShadow" type="checkbox" style="accent-color: var(--primary); transform: scale(1.1);" />
+                <span>Kèm bóng đổ khi chạm chọn</span>
+              </label>
+              <div class="erase-mask-actions">
+                <button id="btnExpandEraseMask" type="button" class="icon-btn" title="Mở rộng vùng tô để bao luôn đường viền còn sót" disabled>Nới viền</button>
+                <button id="btnPreviewShadow" type="button" class="icon-btn" title="Thêm bóng đổ vào vùng tô">Quét bóng</button>
+              </div>
+            </div>
+
+            <div class="erase-mini-actions">
+              <button id="btnUndoStroke" type="button" class="icon-btn" disabled>↩ Hoàn tác nét</button>
+              <button id="btnClearMask" type="button" class="icon-btn" disabled>Bỏ vùng tô</button>
+            </div>
+
+            <div class="erase-action-pair">
+              <button id="btnRunInpaintFast" type="button" class="btn btn-primary">
+                Xóa nhanh
+              </button>
+              <button id="btnRunInpaintDeep" type="button" class="btn btn-green">
+                Xóa kỹ
+              </button>
+            </div>
+            <button id="btnApplyRestore" type="button" class="btn btn-green btn-block" hidden disabled>Phục hồi vùng tô</button>
+
+            <div id="eraseBackendField" class="field" style="margin-top: 9px; margin-bottom: 8px;">
+              <label for="selectDeepBackend">Nhân xử lý Xóa kỹ</label>
+              <select id="selectDeepBackend">
+                <option value="hybrid-2pass" selected>LaMa + MI-GAN (~90 MB)</option>
+                <option value="moebius">Moebius 0.22B Tạo sinh sâu (WebGPU ~1.2GB)</option>
+              </select>
+            </div>
+
+            <div id="eraseProgressBox" class="erase-progress-box" hidden>
+              <div class="progress-head" style="margin-bottom: 4px; font-size: 0.78rem;">
+                <span id="eraseProgressText">Đang chuẩn bị AI...</span>
+                <span id="eraseProgressPct">0%</span>
+              </div>
+              <div class="progress-track" style="height: 7px;">
+                <div id="eraseProgressFill" class="progress-fill"></div>
+              </div>
+            </div>
+
+            <div class="erase-history-row">
+              <button id="btnUndoEraseResult" type="button" class="btn btn-outline" style="padding: 7px 10px; font-size: 0.78rem;" disabled>Hoàn tác kết quả</button>
+              <button id="btnResetEraseResult" type="button" class="btn btn-outline" style="padding: 7px 10px; font-size: 0.78rem;" disabled>🔄 Ảnh chưa xóa</button>
+            </div>
           </div>
 
           <!-- Khối chỉnh Màu & Làm đẹp trực tiếp trong Modal -->

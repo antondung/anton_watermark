@@ -166,4 +166,22 @@ for (const m of appSrc.matchAll(/getElementById\('([^']+)'\)/g)) {
   assert(htmlIds.has(m[1]), `Missing id="${m[1]}" in webapp/index.html!`);
 }
 
+// Giữ điểm đang soi dưới con trỏ và chặn kéo ảnh lọt khỏi khung.
+{
+  const { nextImageView } = await import('./webapp/editor-viewport.js');
+  const fit = { scale: 1, x: 0, y: 0 };
+  const bounds = { imageWidth: 500, imageHeight: 500 };
+  const cursor = { x: 70, y: 100 };
+  const movedCursor = { x: 20, y: 90 };
+  const zoomed = nextImageView(fit, 2, cursor, cursor, bounds);
+  assert.deepEqual(zoomed, { scale: 2, x: -70, y: -100 });
+  assert.deepEqual(nextImageView(fit, 2, cursor, movedCursor, bounds), { scale: 2, x: -120, y: -110 });
+  const portrait = { imageWidth: 180, imageHeight: 500 };
+  assert.deepEqual(nextImageView(
+    { scale: 1.25, x: 0, y: 0 }, 1.25, fit, { x: 200, y: -400 }, portrait
+  ), { scale: 1.25, x: 112.5, y: -312.5 });
+  assert.deepEqual(nextImageView(zoomed, 1, cursor, cursor, bounds), fit);
+  assert.equal(nextImageView(zoomed, 40, cursor, cursor, bounds).scale, 8);
+}
+
 console.log('ALL_ENGINE_LUT_UI_AND_HTTPS_TESTS_PASSED');

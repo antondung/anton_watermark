@@ -206,7 +206,7 @@ body {
 
 .entry-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 16px;
 }
 
@@ -428,8 +428,9 @@ body {
 /* Sub-tabs trong cột trái ở Mục 3 (Logo + Edit) */
 .panel-tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 5px;
   background: var(--surface-soft);
   padding: 4px;
   border-radius: 11px;
@@ -437,14 +438,17 @@ body {
 }
 
 .panel-tab-btn {
-  padding: 8px 10px;
+  padding: 8px 6px;
   border: none;
   border-radius: 8px;
   background: transparent;
-  font-size: 0.83rem;
+  font-size: 0.8rem;
   font-weight: 700;
   color: var(--text-muted);
   cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .panel-tab-btn.active {
@@ -1338,13 +1342,86 @@ input[type="range"] {
 
 .modal-stage {
   background: #181411;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  gap: 6px;
   padding: 10px;
   position: relative;
   overflow: hidden;
   min-height: 0;
+}
+
+.stage-viewport {
+  position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: none;
+  overscroll-behavior: contain;
+  cursor: grab;
+}
+
+.stage-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.stage-viewport.is-panning *,
+.stage-viewport.is-panning {
+  cursor: grab !important;
+}
+
+.stage-viewport.is-dragging *,
+.stage-viewport.is-dragging {
+  cursor: grabbing !important;
+}
+
+.stage-zoom-controls {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  color: #fff;
+  background: rgba(24, 20, 17, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 9px;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.stage-zoom-controls button {
+  color: inherit;
+  padding: 4px 7px;
+  min-width: 30px;
+  min-height: 34px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.stage-zoom-controls button:hover:not(:disabled),
+.stage-zoom-controls button[aria-pressed="true"] {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.stage-zoom-controls button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.stage-zoom-controls output {
+  min-width: 4ch;
+  text-align: center;
 }
 
 .stage-canvas-wrap {
@@ -1355,12 +1432,132 @@ input[type="range"] {
   touch-action: none;
 }
 
+.erase-mask-actions {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
 .stage-preview-canvas {
   display: block;
   max-width: 100%;
   width: auto;
   height: auto;
   border-radius: 4px;
+}
+
+.stage-mask-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 4px;
+  cursor: crosshair;
+  touch-action: none;
+  z-index: 2;
+  opacity: 0.62;
+}
+
+.stage-mask-canvas.is-restoring {
+  filter: hue-rotate(145deg);
+}
+
+.brush-cursor-ring {
+  position: absolute;
+  border: 1px solid #ffffff;
+  box-shadow: inset 0 0 0 1px rgba(20, 12, 6, 0.85);
+  border-radius: 50%;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  z-index: 4;
+}
+
+.brush-cursor-ring.is-restoring {
+  border-color: #90ffc2;
+}
+
+.erase-guide-box {
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  font-size: 0.82rem;
+  color: var(--text);
+}
+
+.erase-operation-row,
+.erase-tools-grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.erase-tool-btn {
+  padding: 8px 6px;
+  border-radius: 9px;
+  border: 1.5px solid var(--border);
+  background: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.erase-tool-btn.active {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+
+.erase-shadow-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  margin-bottom: 9px;
+}
+
+.erase-mini-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.erase-action-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.erase-action-pair .btn {
+  padding: 10px 8px;
+  font-size: 0.82rem;
+}
+
+.erase-progress-box {
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 8px 10px;
+  margin: 8px 0;
+}
+
+.erase-history-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 8px;
 }
 
 .stage-logo-drag {
@@ -1378,9 +1575,6 @@ input[type="range"] {
 }
 
 .btn-compare-hold {
-  position: absolute;
-  bottom: 10px;
-  right: 10px;
   background: rgba(20, 14, 10, 0.78);
   color: #fff;
   border: 1px solid rgba(255, 255, 255, 0.35);
@@ -1392,7 +1586,6 @@ input[type="range"] {
   user-select: none;
   -webkit-user-select: none;
   backdrop-filter: blur(4px);
-  z-index: 5;
 }
 
 .btn-compare-hold:active {

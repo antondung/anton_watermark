@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gxtt-watermark-pwa-v11';
+const CACHE_NAME = 'gxtt-watermark-pwa-v14';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -6,6 +6,8 @@ const CORE_ASSETS = [
   './app.js',
   './engine.js',
   './photo-editor.js',
+  './inpaint-engine.js',
+  './editor-viewport.js',
   './manifest.webmanifest',
   './assets/logo-trimmed.png',
   './assets/icon-192.png',
