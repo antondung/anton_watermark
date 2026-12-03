@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gxtt-watermark-pwa-v15';
+const CACHE_NAME = 'gxtt-watermark-pwa-v19';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -6,7 +6,9 @@ const CORE_ASSETS = [
   './app.js',
   './engine.js',
   './photo-editor.js',
-  './inpaint-engine.js',
+  './design-editor.js',
+  './design-renderer.js',
+  './assets/meitu-text/manifest.json',
   './editor-viewport.js',
   './manifest.webmanifest',
   './assets/logo-trimmed.png',
@@ -15,7 +17,7 @@ const CORE_ASSETS = [
   './assets/icon-maskable-512.png',
   './assets/apple-touch-icon.png',
   './assets/luts/manifest.json',
-  './assets/luts/meitu-clean/manifest.json'
+  './assets/luts/meitu-final/manifest.json'
 ];
 
 self.addEventListener('install', (event) => {

@@ -136,9 +136,9 @@ assert.equal(parsedCustom.rgba.length, 2 * 2 * 2 * 4);
 
 const lutManifest = JSON.parse(fs.readFileSync('webapp/assets/luts/manifest.json', 'utf8'));
 assert(lutManifest.length >= 145, `Expected >=145 LUTs, got ${lutManifest.length}`);
-const meituManifest = JSON.parse(fs.readFileSync('webapp/assets/luts/meitu-clean/manifest.json', 'utf8'));
-assert.equal(meituManifest.items.length, 334);
-assert.equal(meituManifest.categories.length, 35);
+const meituManifest = JSON.parse(fs.readFileSync('webapp/assets/luts/meitu-final/manifest.json', 'utf8'));
+assert.equal(meituManifest.items.length, 370);
+assert.equal(meituManifest.categories.length, 36);
 assert.equal(new Set([...lutManifest, ...meituManifest.items].map((entry) => entry.id)).size,
   lutManifest.length + meituManifest.items.length);
 for (const category of meituManifest.categories) {
@@ -147,6 +147,23 @@ for (const category of meituManifest.categories) {
   assert(matching.every((entry) => entry.groupName === category.label));
 }
 assert.equal(meituManifest.categories.reduce((total, category) => total + category.count, 0), meituManifest.items.length);
+
+const designRoot = 'webapp/assets/meitu-text';
+const designManifest = JSON.parse(fs.readFileSync(path.join(designRoot, 'manifest.json'), 'utf8'));
+const fontIds = new Set(designManifest.fonts.map((font) => font.id));
+assert.equal(fontIds.size, designManifest.fonts.length);
+for (const entry of [...designManifest.fonts, ...designManifest.graphics]) {
+  assert(fs.statSync(path.join(designRoot, entry.file)).size > 0);
+}
+for (const style of designManifest.styles) {
+  assert(fs.statSync(path.join(designRoot, style.preview)).size > 0);
+  if (style.font) assert(fontIds.has(style.font));
+  if (!style.glyphs) continue;
+  const length = fs.statSync(path.join(designRoot, style.file)).size;
+  for (const [offset, size] of Object.values(style.glyphs)) {
+    assert(offset >= 0 && size > 0 && offset + size <= length);
+  }
+}
 
 for (const entry of [...lutManifest, ...meituManifest.items]) {
   const p = path.join('webapp/assets/luts', entry.file);
@@ -159,7 +176,7 @@ for (const entry of [...lutManifest, ...meituManifest.items]) {
 const originalFetch = globalThis.fetch;
 const catalogs = new Map([
   ['./assets/luts/manifest.json', lutManifest],
-  ['./assets/luts/meitu-clean/manifest.json', meituManifest]
+  ['./assets/luts/meitu-final/manifest.json', meituManifest]
 ]);
 try {
   globalThis.fetch = async (url) => {
@@ -198,6 +215,27 @@ for (const m of appSrc.matchAll(/getElementById\('([^']+)'\)/g)) {
   ), { scale: 1.25, x: 112.5, y: -312.5 });
   assert.deepEqual(nextImageView(zoomed, 1, cursor, cursor, bounds), fit);
   assert.equal(nextImageView(zoomed, 40, cursor, cursor, bounds).scale, 8);
+}
+
+// Phông chữ và vị trí được tính theo ảnh, kể cả khi khung xem và file xuất khác độ phân giải.
+{
+  const { drawDesignLayer, moveDesignLayer, limitDesignSize } = await import('./webapp/design-renderer.js');
+  const layer = { kind: 'text', text: 'Thượng Thụy\nGiới trẻ', x: 0.5, y: 0.5, size: 0.1, color: '#ffffff' };
+  const canvas = {
+    save() {},
+    restore() {},
+    measureText(text) { return { width: text.length * parseFloat(this.font) * 0.5 }; }
+  };
+  const preview = drawDesignLayer(canvas, layer, 640, 480, false);
+  const output = drawDesignLayer(canvas, layer, 2560, 1920, false);
+  for (const key of ['x', 'y', 'width', 'height']) assert.equal(output[key], preview[key] * 4);
+  moveDesignLayer(layer, preview, 0.75, 0.8, 640, 480);
+  assert.equal(layer.x, 0.75);
+  assert.equal(layer.y, 0.8);
+  moveDesignLayer(layer, preview, -1, 2, 640, 480);
+  assert.equal(layer.x, preview.width / 1280);
+  assert.equal(layer.y, 1 - preview.height / 960);
+  assert.equal(limitDesignSize(100), 1.5);
 }
 
 console.log('ALL_ENGINE_LUT_UI_AND_HTTPS_TESTS_PASSED');

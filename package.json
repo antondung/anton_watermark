@@ -2,9 +2,5 @@
   "name": "gxtt-watermark-studio",
   "version": "1.0.0",
   "private": true,
-  "type": "module",
-  "dependencies": {
-    "@mediapipe/tasks-vision": "^0.10.21",
-    "onnxruntime-web": "^1.21.0"
-  }
+  "type": "module"
 }

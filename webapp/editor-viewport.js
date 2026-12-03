@@ -15,17 +15,16 @@ export function nextImageView(view, zoom, from, to, bounds) {
 }
 
 export function bindImageViewport({
-  viewport, image, zoomIn, zoomOut, zoomValue, resetButton, panButton,
-  isOpen, isEditTarget, isLogoTarget, isLogoResizeGrip, resizeLogo, cancelEdit
+  viewport, image, zoomIn, zoomOut, zoomValue, resetButton,
+  isOpen, getObjectTarget, resizeObject, cancelEdit
 }) {
   const center = { x: 0, y: 0 };
   let view = { scale: 1, ...center };
-  let panMode = false;
   let spaceHeld = false;
   let pointerOverViewport = false;
   let dragging = null;
   let pinching = false;
-  let pinchingLogo = false;
+  let pinchTarget = null;
   const touches = new Map();
 
   function render(zoom = view.scale, from = center, to = from) {
@@ -38,24 +37,15 @@ export function bindImageViewport({
     zoomOut.disabled = view.scale <= 1;
     zoomIn.disabled = view.scale >= MAX_ZOOM;
     resetButton.disabled = view.scale === 1;
-    panButton.disabled = view.scale === 1;
   }
 
   function updateCursor() {
-    viewport.classList.toggle('is-panning', panMode || spaceHeld);
+    viewport.classList.toggle('is-panning', view.scale > 1 || spaceHeld);
     viewport.classList.toggle('is-dragging', Boolean(dragging) || pinching);
-    panButton.setAttribute('aria-pressed', String(panMode));
-    panButton.textContent = panMode ? 'Chỉnh ảnh' : 'Kéo ảnh';
-    panButton.title = panMode
-      ? 'Đang kéo ảnh. Bấm để quay lại công cụ chỉnh ảnh.'
-      : 'Bật kéo ảnh bằng chuột hoặc một ngón tay.';
   }
 
   function zoomAt(zoom, from = center, to = from) {
-    const wasFit = view.scale === 1;
     render(zoom, from, to);
-    if (wasFit && view.scale > 1) panMode = true;
-    if (view.scale === 1) panMode = false;
     updateCursor();
   }
 
@@ -91,12 +81,13 @@ export function bindImageViewport({
   viewport.addEventListener('pointerdown', (event) => {
     if (!isOpen() || (event.button !== 0 && event.button !== 1)) return;
     const current = point(event);
+    const target = getObjectTarget(event.target);
     if (event.pointerType === 'touch') {
-      touches.set(event.pointerId, { ...current, onLogo: isLogoTarget(event.target) });
+      touches.set(event.pointerId, { ...current, target });
       if (touches.size >= 2) {
         consume(event);
         if (!pinching) {
-          pinchingLogo = !spaceHeld && [...touches.values()].some((touch) => touch.onLogo);
+          pinchTarget = spaceHeld ? null : [...touches.values()].find((touch) => touch.target)?.target;
           cancelEdit();
         }
         pinching = true;
@@ -106,8 +97,7 @@ export function bindImageViewport({
         return;
       }
     }
-    if (!spaceHeld && event.button === 0 &&
-        (isLogoResizeGrip(event.target) || (!panMode && isEditTarget(event.target)))) return;
+    if ((!spaceHeld && event.button === 0 && target) || view.scale === 1) return;
     consume(event);
     cancelEdit();
     dragging = { id: event.pointerId, point: current };
@@ -125,7 +115,7 @@ export function bindImageViewport({
         const after = pinch();
         consume(event);
         const factor = after.distance / Math.max(before.distance, 1);
-        if (pinchingLogo) resizeLogo(factor);
+        if (pinchTarget) resizeObject(pinchTarget, factor);
         else zoomAt(view.scale * factor, before, after);
         return;
       }
@@ -146,14 +136,14 @@ export function bindImageViewport({
     touches.delete(event.pointerId);
     if (!handled) return;
     consume(event);
-    if (pinching && !pinchingLogo && touches.size === 1) {
+    if (pinching && !pinchTarget && touches.size === 1) {
       const [[id, remaining]] = touches;
       dragging = { id, point: remaining };
     } else if (touches.size < 2) {
       dragging = null;
     }
-    pinching = touches.size >= 2 || (pinchingLogo && touches.size === 1);
-    if (!pinching) pinchingLogo = false;
+    pinching = touches.size >= 2 || Boolean(pinchTarget && touches.size === 1);
+    if (!pinching) pinchTarget = null;
     updateCursor();
   }
   viewport.addEventListener('pointerup', finish, true);
@@ -182,18 +172,11 @@ export function bindImageViewport({
   });
   window.addEventListener('blur', releaseSpace);
 
-  panButton.addEventListener('click', () => {
-    if (view.scale === 1) return;
-    panMode = !panMode;
-    cancelEdit();
-    updateCursor();
-  });
   zoomIn.addEventListener('click', () => { cancelEdit(); zoomAt(view.scale * ZOOM_STEP); });
   zoomOut.addEventListener('click', () => { cancelEdit(); zoomAt(view.scale / ZOOM_STEP); });
   function reset() {
     cancelEdit();
     view = { scale: 1, ...center };
-    panMode = false;
     render();
     updateCursor();
   }
@@ -201,15 +184,11 @@ export function bindImageViewport({
   return {
     render,
     get scale() { return view.scale; },
-    useEditTool() {
-      panMode = false;
-      updateCursor();
-    },
     clear() {
       touches.clear();
       dragging = null;
       pinching = false;
-      pinchingLogo = false;
+      pinchTarget = null;
       spaceHeld = false;
       pointerOverViewport = false;
       reset();

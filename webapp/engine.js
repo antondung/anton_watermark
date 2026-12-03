@@ -2,6 +2,7 @@
 // Xử lý 100% trên thiết bị, tuần tự tiết kiệm RAM, bảo toàn độ phân giải gốc / Full HD / 4K.
 
 import { gpuPhotoEditor, hasActivePhotoEdits, DEFAULT_EDIT_PARAMS } from './photo-editor.js';
+import { drawDesignLayer, prepareDesignLayers } from './design-renderer.js';
 
 export const CORNERS = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
 
@@ -461,21 +462,20 @@ export async function analyzeSmartPlacement({
 // --- Chỉnh màu/da GPU + Ghép logo độ phân giải cao và xuất Blob chất lượng gốc ---
 export async function renderPhotoItem({
   file,
-  cleanedBlob = null,
   logoImg,
   settings,
   itemOverride = null
 }) {
-  const srcUrl = URL.createObjectURL(cleanedBlob || file);
+  const srcUrl = URL.createObjectURL(file);
   try {
     const img = await loadImage(srcUrl);
     const srcW = img.naturalWidth || img.width;
     const srcH = img.naturalHeight || img.height;
 
-    const workflowMode = settings.workflowMode || 'logo'; // 'logo' | 'edit' | 'both' | 'erase'
+    const workflowMode = settings.workflowMode || 'logo'; // 'logo' | 'edit' | 'both' | 'design'
     const enableEdit = workflowMode === 'edit' || workflowMode === 'both';
     const enableLogo = (workflowMode === 'logo' || workflowMode === 'both') && Boolean(logoImg);
-    const hasErased = Boolean(cleanedBlob);
+    const layers = itemOverride?.layers || [];
 
     const effectiveEdit = enableEdit
       ? { ...DEFAULT_EDIT_PARAMS, ...(settings.editParams || {}), ...(itemOverride?.editParams || {}) }
@@ -581,6 +581,9 @@ export async function renderPhotoItem({
       };
     }
 
+    await prepareDesignLayers(layers);
+    for (const layer of layers) drawDesignLayer(ctx, layer, outW, outH);
+
     const { mimeType, quality, ext } = resolveOutputFormat(file, settings.formatMode);
     const fullBlob = await canvasToBlob(canvas, mimeType, quality);
 
@@ -602,7 +605,7 @@ export async function renderPhotoItem({
     prevCanvas.width = 1;
     prevCanvas.height = 1;
 
-    const suffix = enableLogo ? '_GXTT' : workflowMode === 'erase' ? '_Clean' : '_Edit';
+    const suffix = enableLogo ? '_GXTT' : workflowMode === 'design' ? '_Text' : '_Edit';
     const outputName = buildOutputFilename(file.name, ext, suffix);
 
     return {
@@ -616,7 +619,7 @@ export async function renderPhotoItem({
       outH,
       hasLogo: enableLogo,
       isEdited,
-      hasErased,
+      hasDesign: layers.length > 0,
       corner: chosenCorner,
       placement: placementRatio,
       autoMoved,

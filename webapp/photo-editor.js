@@ -91,7 +91,7 @@ export async function loadLutCatalog() {
 
 export async function loadMeituCatalog() {
   if (meituCatalogCache) return meituCatalogCache;
-  const res = await fetch('./assets/luts/meitu-clean/manifest.json');
+  const res = await fetch('./assets/luts/meitu-final/manifest.json');
   if (!res.ok) throw new Error('Không tải được danh mục Màu Meitu');
   const catalog = await res.json();
   if (!Array.isArray(catalog?.categories) || !Array.isArray(catalog?.items)) {

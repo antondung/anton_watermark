@@ -9,4 +9,7 @@ meitu_clean/
 meitu_vip_fixed/
 /models/
 package-lock.json
-
+/meitu_final_web/
+/meitu_official_luts_v3/
+/meitu_texts/
+debug.log

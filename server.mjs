@@ -8,8 +8,6 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const webRoot = path.join(__dirname, 'webapp');
-const modelsRoot = path.join(__dirname, 'models');
-const ortDistRoot = path.join(__dirname, 'node_modules', 'onnxruntime-web', 'dist');
 const httpPort = Number(process.env.PORT || 3456);
 const httpsPort = Number(process.env.HTTPS_PORT || 3443);
 
@@ -18,12 +16,12 @@ const MIME = {
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8',
-  '.wasm': 'application/wasm',
-  '.onnx': 'application/octet-stream',
-  '.tflite': 'application/octet-stream',
   '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.ttf': 'font/ttf',
+  '.otf': 'font/otf',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.svg': 'image/svg+xml',
@@ -177,19 +175,8 @@ function getCachedOrNewTls(ips) {
 function handleRequest(req, res) {
   const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
 
-  let rootDir = webRoot;
-  let relPath = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
-  let cacheHeader = 'no-store';
-
-  if (urlPath.startsWith('/local-models/')) {
-    rootDir = modelsRoot;
-    relPath = urlPath.slice('/local-models/'.length).replace(/^\/+/, '');
-    cacheHeader = 'public, max-age=86400';
-  } else if (urlPath.startsWith('/local-ort/')) {
-    rootDir = ortDistRoot;
-    relPath = urlPath.slice('/local-ort/'.length).replace(/^\/+/, '');
-    cacheHeader = 'public, max-age=86400';
-  }
+  const rootDir = webRoot;
+  const relPath = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
 
   const fullPath = path.resolve(rootDir, relPath);
   const rootPrefix = rootDir.endsWith(path.sep) ? rootDir : rootDir + path.sep;
@@ -210,7 +197,7 @@ function handleRequest(req, res) {
     res.writeHead(200, {
       'Content-Type': MIME[ext] || 'application/octet-stream',
       'Content-Length': stat.size,
-      'Cache-Control': cacheHeader,
+      'Cache-Control': 'no-store',
       'Cross-Origin-Opener-Policy': 'same-origin',
       'Cross-Origin-Embedder-Policy': 'credentialless'
     });
