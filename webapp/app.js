@@ -1,7 +1,9 @@
 import {
   CORNER_LABELS,
   blobVault,
+  computeOutputDimensions,
   computeLogoPlacement,
+  getLogoSizing,
   renderPhotoItem,
   loadImage,
   buildStoreZipBlob
@@ -212,6 +214,7 @@ const el = {
   stageMaskCanvas: document.getElementById('stageMaskCanvas'),
   brushCursorRing: document.getElementById('brushCursorRing'),
   stageLogo: document.getElementById('stageLogo'),
+  stageLogoBox: document.getElementById('stageLogoBox'),
   btnCompareHold: document.getElementById('btnCompareHold'),
   modalTopTabs: document.getElementById('modalTopTabs'),
   modalErasePane: document.getElementById('modalErasePane'),
@@ -1586,7 +1589,7 @@ async function buildBitmapCanvasFromBlobOrFile(blobOrFile) {
     sCtx.imageSmoothingEnabled = true;
     sCtx.imageSmoothingQuality = 'high';
     sCtx.drawImage(fullImg, 0, 0, pw, ph);
-    return c;
+    return { canvas: c, sourceWidth: iw, sourceHeight: ih };
   } finally {
     URL.revokeObjectURL(tmpUrl);
   }
@@ -1617,8 +1620,6 @@ async function openEditorModal(itemId) {
   eraseState.cleanHistory = item.cleanHistory ? [...item.cleanHistory] : [];
 
   el.modalTitle.textContent = `${item.file.name} (${item.outW}×${item.outH})`;
-  el.modalScaleRange.value = String(Math.round(currentIndivScale * 100));
-  el.modalScaleLabel.textContent = `${Math.round(currentIndivScale * 100)}%`;
 
   const hasEdit = wf === 'edit' || wf === 'both';
   const hasLogo = wf === 'logo' || wf === 'both';
@@ -1634,15 +1635,17 @@ async function openEditorModal(itemId) {
 
   el.btnCompareHold.hidden = !(hasEdit || hasErase);
   el.btnModalApplyAllColor.hidden = !hasEdit || state.items.length <= 1;
-  el.stageLogo.hidden = !hasLogo;
+  el.stageLogoBox.hidden = !hasLogo;
   el.stageLogo.src = state.logoUrl;
 
   const cleanedBlob = await blobVault.get(`clean_${item.id}`);
   eraseState.hasCleaned = Boolean(cleanedBlob);
   setEraseOperation('erase');
-  modalOriginalBitmapCanvas = await buildBitmapCanvasFromBlobOrFile(item.file);
+  const original = await buildBitmapCanvasFromBlobOrFile(item.file);
+  state.modalDraft.output = computeOutputDimensions(original.sourceWidth, original.sourceHeight, state.settings.resolutionMode);
+  modalOriginalBitmapCanvas = original.canvas;
   modalSourceBitmapCanvas = cleanedBlob
-    ? await buildBitmapCanvasFromBlobOrFile(cleanedBlob)
+    ? (await buildBitmapCanvasFromBlobOrFile(cleanedBlob)).canvas
     : modalOriginalBitmapCanvas;
 
   // Khớp độ phân giải stageMaskCanvas với ảnh xem trước (~1280px)
@@ -1753,7 +1756,7 @@ async function renderModalLivePreviewNow() {
   if (!showMask) el.brushCursorRing.hidden = true;
 
   const showLogo = (wf === 'logo' || wf === 'both') && !isHoldingCompare && state.modalActiveTab !== 'erase';
-  el.stageLogo.hidden = !showLogo;
+  el.stageLogoBox.hidden = !showLogo;
 }
 
 function layoutModalPreview() {
@@ -1775,32 +1778,62 @@ function layoutModalPreview() {
   updateModalStageLogoPosition();
 }
 
-function updateModalStageLogoPosition() {
-  const wf = state.settings.workflowMode;
-  if (wf === 'edit' || wf === 'erase' || !state.modalDraft) return;
+function modalLogoAspect() {
+  return state.logoImg.naturalWidth / state.logoImg.naturalHeight;
+}
 
-  const dispW = el.stagePreviewCanvas.clientWidth;
-  const dispH = el.stagePreviewCanvas.clientHeight;
-  if (!dispW || !dispH) return;
-
-  const logoAspect = state.logoImg.naturalWidth / state.logoImg.naturalHeight;
-  const box = computeLogoPlacement({
-    outW: dispW,
-    outH: dispH,
-    logoAspect,
+function getModalLogoPlacement() {
+  const { width, height } = state.modalDraft.output;
+  return computeLogoPlacement({
+    outW: width,
+    outH: height,
+    logoAspect: modalLogoAspect(),
     corner: state.modalDraft.corner,
     scaleFactor: state.settings.scaleFactor * state.modalDraft.scaleFactor,
     marginFactor: state.settings.marginFactor,
     customPos: state.modalDraft.customPos
   });
+}
 
-  state.modalDraft.renderedW = box.width;
-  state.modalDraft.renderedH = box.height;
+function updateModalStageLogoPosition() {
+  const wf = state.settings.workflowMode;
+  if (wf === 'edit' || wf === 'erase' || !state.modalDraft?.output) return;
 
-  el.stageLogo.style.width = `${box.width}px`;
-  el.stageLogo.style.height = `${box.height}px`;
-  el.stageLogo.style.left = `${box.x}px`;
-  el.stageLogo.style.top = `${box.y}px`;
+  const { width, height } = state.modalDraft.output;
+  const { baseWidth, minWidth, maxWidth } = getLogoSizing(width, height, modalLogoAspect());
+  const widthPerScale = baseWidth * state.settings.scaleFactor;
+  const minScale = minWidth / widthPerScale;
+  const maxScale = maxWidth / widthPerScale;
+  state.modalDraft.scaleFactor = Math.max(minScale, Math.min(maxScale, state.modalDraft.scaleFactor));
+  el.modalScaleRange.min = String(minScale * 100);
+  el.modalScaleRange.max = String(maxScale * 100);
+  el.modalScaleRange.value = String(state.modalDraft.scaleFactor * 100);
+  el.modalScaleLabel.textContent = `${Math.round(state.modalDraft.scaleFactor * 100)}%`;
+
+  const box = getModalLogoPlacement();
+  el.stageLogoBox.style.width = `${box.width / width * 100}%`;
+  el.stageLogoBox.style.height = `${box.height / height * 100}%`;
+  el.stageLogoBox.style.left = `${box.x / width * 100}%`;
+  el.stageLogoBox.style.top = `${box.y / height * 100}%`;
+}
+
+function moveModalLogo(x, y, box) {
+  const { width, height } = state.modalDraft.output;
+  state.modalDraft.corner = 'custom';
+  state.modalDraft.customPos = {
+    x: Math.max(0, Math.min(width - box.width, x)) / width,
+    y: Math.max(0, Math.min(height - box.height, y)) / height
+  };
+  updateModalStageLogoPosition();
+}
+
+function resizeModalLogo(wantedWidth, anchor, alignX, alignY) {
+  const { width, height } = state.modalDraft.output;
+  const { baseWidth, minWidth, maxWidth } = getLogoSizing(width, height, modalLogoAspect());
+  const nextWidth = Math.max(minWidth, Math.min(maxWidth, wantedWidth));
+  state.modalDraft.scaleFactor = nextWidth / (baseWidth * state.settings.scaleFactor);
+  const box = getModalLogoPlacement();
+  moveModalLogo(anchor.x - box.width * alignX, anchor.y - box.height * alignY, box);
 }
 
 function setEditorFullscreen(active) {
@@ -1907,6 +1940,7 @@ function bindModalEditorEvents() {
   bindEditorViewportEvents();
   const cancelBrush = bindEraseRoomEvents();
   let dragStart = null;
+  const isLogoTarget = (target) => !el.stageLogoBox.hidden && el.stageLogoBox.contains(target);
   editorImageViewport = bindImageViewport({
     viewport: el.stageViewport,
     image: el.stageWrap,
@@ -1916,12 +1950,26 @@ function bindModalEditorEvents() {
     resetButton: el.btnStageZoomReset,
     panButton: el.btnStagePan,
     isOpen: () => !el.editorModal.hidden,
-    isEditTarget: (target) => target === el.stageMaskCanvas || target === el.stageLogo,
+    isEditTarget: (target) => target === el.stageMaskCanvas || isLogoTarget(target),
+    isLogoTarget,
+    isLogoResizeGrip: (target) => isLogoTarget(target) && Boolean(target.dataset?.logoGrip),
+    resizeLogo: (factor) => {
+      const draft = state.modalDraft;
+      if (el.stageLogoBox.hidden || !draft?.output || !Number.isFinite(factor) || factor <= 0) return;
+      const { width, height } = draft.output;
+      const { baseWidth } = getLogoSizing(width, height, modalLogoAspect());
+      const box = getModalLogoPlacement();
+      const anchor = draft.corner === 'custom'
+        ? { x: draft.customPos.x * width + box.width / 2, y: draft.customPos.y * height + box.height / 2 }
+        : { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      resizeModalLogo(baseWidth * state.settings.scaleFactor * draft.scaleFactor * factor, anchor, 0.5, 0.5);
+    },
     cancelEdit: () => {
       cancelBrush();
       if (dragStart && state.modalDraft) {
         state.modalDraft.corner = dragStart.corner;
         state.modalDraft.customPos = dragStart.customPos;
+        state.modalDraft.scaleFactor = dragStart.scaleFactor;
         updateModalStageLogoPosition();
       }
       dragStart = null;
@@ -2025,52 +2073,56 @@ function bindModalEditorEvents() {
 
   el.modalScaleRange.addEventListener('input', () => {
     if (!state.modalDraft) return;
-    const v = Number(el.modalScaleRange.value);
-    state.modalDraft.scaleFactor = v / 100;
-    el.modalScaleLabel.textContent = `${v}%`;
+    state.modalDraft.scaleFactor = Number(el.modalScaleRange.value) / 100;
     updateModalStageLogoPosition();
   });
 
-  el.stageLogo.addEventListener('pointerdown', (e) => {
-    if (!e.isPrimary || e.button !== 0 || !state.modalDraft) return;
+  el.stageLogoBox.addEventListener('pointerdown', (e) => {
+    if (!e.isPrimary || e.button !== 0 || !state.modalDraft?.output) return;
     e.preventDefault();
-    el.stageLogo.setPointerCapture(e.pointerId);
+    el.stageLogoBox.setPointerCapture(e.pointerId);
     dragStart = {
       pointerId: e.pointerId,
       startX: e.clientX,
       startY: e.clientY,
-      origLeft: el.stageLogo.offsetLeft,
-      origTop: el.stageLogo.offsetTop,
+      box: getModalLogoPlacement(),
+      grip: e.target.dataset?.logoGrip,
       corner: state.modalDraft.corner,
-      customPos: state.modalDraft.customPos
+      customPos: state.modalDraft.customPos,
+      scaleFactor: state.modalDraft.scaleFactor
     };
   });
 
-  el.stageLogo.addEventListener('pointermove', (e) => {
+  el.stageLogoBox.addEventListener('pointermove', (e) => {
     if (!dragStart || e.pointerId !== dragStart.pointerId || !state.modalDraft) return;
-    const dispW = el.stagePreviewCanvas.clientWidth;
-    const dispH = el.stagePreviewCanvas.clientHeight;
-    if (!dispW || !dispH) return;
+    const rect = el.stagePreviewCanvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const { width, height } = state.modalDraft.output;
+    const dx = (e.clientX - dragStart.startX) * width / rect.width;
+    const dy = (e.clientY - dragStart.startY) * height / rect.height;
+    const { box, grip } = dragStart;
+    if (!grip) {
+      moveModalLogo(box.x + dx, box.y + dy, box);
+      return;
+    }
 
-    const lw = state.modalDraft.renderedW || el.stageLogo.clientWidth;
-    const lh = state.modalDraft.renderedH || el.stageLogo.clientHeight;
-
-    const scale = editorImageViewport.scale;
-    const newLeft = Math.max(0, Math.min(dispW - lw, dragStart.origLeft + (e.clientX - dragStart.startX) / scale));
-    const newTop = Math.max(0, Math.min(dispH - lh, dragStart.origTop + (e.clientY - dragStart.startY) / scale));
-
-    state.modalDraft.corner = 'custom';
-    state.modalDraft.customPos = { x: newLeft / dispW, y: newTop / dispH };
-    el.stageLogo.style.left = `${newLeft}px`;
-    el.stageLogo.style.top = `${newTop}px`;
+    const fromLeft = grip.endsWith('w');
+    const fromTop = grip.startsWith('n');
+    const anchor = { x: box.x + (fromLeft ? box.width : 0), y: box.y + (fromTop ? box.height : 0) };
+    const sideRatio = box.height / box.width;
+    const widthChange = ((fromLeft ? -dx : dx) + sideRatio * (fromTop ? -dy : dy)) / (1 + sideRatio ** 2);
+    const availableWidth = fromLeft ? anchor.x : width - anchor.x;
+    const availableHeight = fromTop ? anchor.y : height - anchor.y;
+    const maxWidth = Math.min(availableWidth, Math.floor(availableHeight * modalLogoAspect()));
+    resizeModalLogo(Math.min(box.width + widthChange, maxWidth), anchor, Number(fromLeft), Number(fromTop));
   });
 
   const endDrag = (e) => {
     if (dragStart && e.pointerId === dragStart.pointerId) dragStart = null;
   };
-  el.stageLogo.addEventListener('pointerup', endDrag);
-  el.stageLogo.addEventListener('pointercancel', endDrag);
-  el.stageLogo.addEventListener('lostpointercapture', endDrag);
+  el.stageLogoBox.addEventListener('pointerup', endDrag);
+  el.stageLogoBox.addEventListener('pointercancel', endDrag);
+  el.stageLogoBox.addEventListener('lostpointercapture', endDrag);
 
   el.btnModalDeleteSingle.addEventListener('click', async () => {
     if (!state.editingItemId || eraseState.busy) return;
@@ -2524,7 +2576,7 @@ function releaseRetouchCanvas(canvas) {
 }
 
 async function setRetouchResult(item, nextBlob, previousBlob) {
-  const preview = nextBlob ? await buildBitmapCanvasFromBlobOrFile(nextBlob) : modalOriginalBitmapCanvas;
+  const preview = nextBlob ? (await buildBitmapCanvasFromBlobOrFile(nextBlob)).canvas : modalOriginalBitmapCanvas;
   const key = `clean_${item.id}`;
   try {
     if (nextBlob) await blobVault.put(key, nextBlob);

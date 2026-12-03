@@ -420,7 +420,13 @@
             <div id="stageWrap" class="stage-canvas-wrap">
               <canvas id="stagePreviewCanvas" class="stage-preview-canvas"></canvas>
               <canvas id="stageMaskCanvas" class="stage-mask-canvas" hidden></canvas>
-              <img id="stageLogo" class="stage-logo-drag" alt="Kéo để di chuyển logo" draggable="false" />
+              <div id="stageLogoBox" class="stage-logo-drag" hidden>
+                <img id="stageLogo" alt="Logo trên ảnh" draggable="false" />
+                <span class="logo-resize-grip" data-logo-grip="nw" aria-hidden="true"></span>
+                <span class="logo-resize-grip" data-logo-grip="ne" aria-hidden="true"></span>
+                <span class="logo-resize-grip" data-logo-grip="sw" aria-hidden="true"></span>
+                <span class="logo-resize-grip" data-logo-grip="se" aria-hidden="true"></span>
+              </div>
             </div>
             <div id="brushCursorRing" class="brush-cursor-ring" hidden></div>
           </div>
@@ -584,7 +590,7 @@
           <!-- Khối chỉnh vị trí Logo trong Modal -->
           <div id="modalLogoPane">
             <p style="margin: 0 0 10px; font-size: 0.8rem; color: var(--text-muted);">
-              Chạm chọn nhanh 4 góc hoặc dùng tay kéo trực tiếp logo trên ảnh:
+              Kéo logo để đổi vị trí. Kéo nút ở góc hoặc chụm, tách hai ngón tay trên logo để đổi cỡ.
             </p>
             <div class="corner-pills" style="margin-bottom: 12px;">
               <button type="button" class="corner-pill modal-corner-btn" data-mcorner="top-left">↖ Trên - Trái</button>
@@ -594,7 +600,7 @@
             </div>
             <div class="field">
               <label for="modalScaleRange"><span>Cỡ logo riêng ảnh này</span><span id="modalScaleLabel">100%</span></label>
-              <input id="modalScaleRange" type="range" min="60" max="170" step="5" value="100" />
+              <input id="modalScaleRange" type="range" min="1" max="800" step="any" value="100" />
             </div>
             <button type="button" class="btn btn-outline btn-block" id="btnModalAutoReset" style="margin-top: 6px;">
               ✨ Đặt lại vị trí Logo tự động

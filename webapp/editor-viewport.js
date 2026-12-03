@@ -16,7 +16,7 @@ export function nextImageView(view, zoom, from, to, bounds) {
 
 export function bindImageViewport({
   viewport, image, zoomIn, zoomOut, zoomValue, resetButton, panButton,
-  isOpen, isEditTarget, cancelEdit
+  isOpen, isEditTarget, isLogoTarget, isLogoResizeGrip, resizeLogo, cancelEdit
 }) {
   const center = { x: 0, y: 0 };
   let view = { scale: 1, ...center };
@@ -25,6 +25,7 @@ export function bindImageViewport({
   let pointerOverViewport = false;
   let dragging = null;
   let pinching = false;
+  let pinchingLogo = false;
   const touches = new Map();
 
   function render(zoom = view.scale, from = center, to = from) {
@@ -91,10 +92,13 @@ export function bindImageViewport({
     if (!isOpen() || (event.button !== 0 && event.button !== 1)) return;
     const current = point(event);
     if (event.pointerType === 'touch') {
-      touches.set(event.pointerId, current);
+      touches.set(event.pointerId, { ...current, onLogo: isLogoTarget(event.target) });
       if (touches.size >= 2) {
         consume(event);
-        cancelEdit();
+        if (!pinching) {
+          pinchingLogo = !spaceHeld && [...touches.values()].some((touch) => touch.onLogo);
+          cancelEdit();
+        }
         pinching = true;
         dragging = null;
         for (const id of touches.keys()) viewport.setPointerCapture(id);
@@ -102,7 +106,8 @@ export function bindImageViewport({
         return;
       }
     }
-    if (!panMode && !spaceHeld && event.button !== 1 && isEditTarget(event.target)) return;
+    if (!spaceHeld && event.button === 0 &&
+        (isLogoResizeGrip(event.target) || (!panMode && isEditTarget(event.target)))) return;
     consume(event);
     cancelEdit();
     dragging = { id: event.pointerId, point: current };
@@ -113,15 +118,22 @@ export function bindImageViewport({
   viewport.addEventListener('pointermove', (event) => {
     const current = point(event);
     if (touches.has(event.pointerId)) {
+      const touch = touches.get(event.pointerId);
       if (pinching && touches.size >= 2) {
         const before = pinch();
-        touches.set(event.pointerId, current);
+        Object.assign(touch, current);
         const after = pinch();
         consume(event);
-        zoomAt(view.scale * after.distance / Math.max(before.distance, 1), before, after);
+        const factor = after.distance / Math.max(before.distance, 1);
+        if (pinchingLogo) resizeLogo(factor);
+        else zoomAt(view.scale * factor, before, after);
         return;
       }
-      touches.set(event.pointerId, current);
+      Object.assign(touch, current);
+      if (pinching) {
+        consume(event);
+        return;
+      }
     }
     if (dragging?.id !== event.pointerId) return;
     consume(event);
@@ -134,13 +146,14 @@ export function bindImageViewport({
     touches.delete(event.pointerId);
     if (!handled) return;
     consume(event);
-    if (pinching && touches.size === 1) {
+    if (pinching && !pinchingLogo && touches.size === 1) {
       const [[id, remaining]] = touches;
       dragging = { id, point: remaining };
     } else if (touches.size < 2) {
       dragging = null;
     }
-    pinching = touches.size >= 2;
+    pinching = touches.size >= 2 || (pinchingLogo && touches.size === 1);
+    if (!pinching) pinchingLogo = false;
     updateCursor();
   }
   viewport.addEventListener('pointerup', finish, true);
@@ -196,6 +209,7 @@ export function bindImageViewport({
       touches.clear();
       dragging = null;
       pinching = false;
+      pinchingLogo = false;
       spaceHeld = false;
       pointerOverViewport = false;
       reset();

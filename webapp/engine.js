@@ -145,6 +145,13 @@ export function computeOutputDimensions(srcW, srcH, resolutionMode = 'original')
 }
 
 // --- Quy luật tỷ lệ chuẩn của Giáo xứ (đo từ 9 ảnh mẫu thực tế) ---
+export function getLogoSizing(outW, outH, logoAspect) {
+  const baseWidth = Math.min(0.238 * Math.max(outW, outH), outW * (outH > outW ? 0.332 : 0.40));
+  const maxWidth = Math.max(1, Math.floor(Math.min(outW * 0.88, outH * logoAspect)));
+  const minWidth = Math.min(maxWidth, Math.max(64, Math.ceil(16 * logoAspect)));
+  return { baseWidth, minWidth, maxWidth };
+}
+
 export function computeLogoPlacement({
   outW,
   outH,
@@ -154,16 +161,10 @@ export function computeLogoPlacement({
   marginFactor = 1.0,
   customPos = null
 }) {
-  const maxDim = Math.max(outW, outH);
   const minDim = Math.min(outW, outH);
-  const isPortrait = outH > outW;
-
-  // Chiều rộng chuẩn ~23.8% cạnh dài, giới hạn trần 33.2% chiều ngang cho ảnh dọc (khớp mẫu 1 & mẫu 9)
-  const baseWidth = 0.238 * maxDim;
-  const maxWidthRatio = isPortrait ? 0.332 : 0.40;
-  let logoW = Math.round(Math.min(baseWidth, outW * maxWidthRatio) * scaleFactor);
-  logoW = Math.max(64, Math.min(logoW, Math.round(outW * 0.88)));
-  const logoH = Math.max(16, Math.round(logoW / logoAspect));
+  const { baseWidth, minWidth, maxWidth } = getLogoSizing(outW, outH, logoAspect);
+  const logoW = Math.max(minWidth, Math.min(maxWidth, Math.round(baseWidth * scaleFactor)));
+  const logoH = Math.max(1, Math.min(outH, Math.round(logoW / logoAspect)));
 
   const marginX = Math.round(0.020 * minDim * marginFactor);
   const marginY = Math.round(0.021 * minDim * marginFactor);

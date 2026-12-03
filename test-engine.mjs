@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import {
   computeOutputDimensions,
   computeLogoPlacement,
+  getLogoSizing,
   buildOutputFilename,
   resolveOutputFormat,
   buildStoreZipBlob,
@@ -36,6 +37,21 @@ assert(pLandscape.width >= 475 && pLandscape.width <= 500, `Landscape 2048x1365 
 for (const corner of ['top-left', 'top-right', 'bottom-left', 'bottom-right']) {
   const b = computeLogoPlacement({ outW: 3840, outH: 2160, logoAspect: LOGO_ASPECT, corner });
   assert(b.x >= 0 && b.y >= 0 && b.x + b.width <= 3840 && b.y + b.height <= 2160);
+}
+
+// Kích thước logo kéo trực tiếp dùng cùng thang với ảnh xuất, kể cả logo dọc.
+{
+  const sizing = getLogoSizing(1200, 800, 4);
+  const box = computeLogoPlacement({
+    outW: 1200, outH: 800, logoAspect: 4, corner: 'custom',
+    scaleFactor: 600 / sizing.baseWidth, customPos: { x: 0.2, y: 0.2 }
+  });
+  assert.deepEqual([box.x, box.y, box.width, box.height], [240, 160, 600, 150]);
+  const portrait = computeLogoPlacement({
+    outW: 1000, outH: 500, logoAspect: 0.5, corner: 'bottom-right', scaleFactor: 5
+  });
+  assert.equal(portrait.width / portrait.height, 0.5);
+  assert.equal(portrait.y + portrait.height, 500);
 }
 
 // 3. Kiểm tra định dạng & đặt tên không bị lặp hậu tố ở cả chế độ Logo (_GXTT) và Edit (_Edit)
