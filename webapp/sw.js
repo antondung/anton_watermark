@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gxtt-watermark-pwa-v19';
+const CACHE_NAME = 'gxtt-watermark-pwa-v21';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -6,6 +6,8 @@ const CORE_ASSETS = [
   './app.js',
   './engine.js',
   './photo-editor.js',
+  './makeup-engine.js',
+  './makeup-editor.js',
   './design-editor.js',
   './design-renderer.js',
   './assets/meitu-text/manifest.json',

@@ -82,6 +82,16 @@
         </div>
         <span class="entry-cta">Bắt đầu thêm chữ & đồ họa →</span>
       </button>
+
+      <button type="button" class="entry-card" data-enter-mode="makeup">
+        <span class="entry-badge-top" style="background: var(--rose);">Mới • AI Mặt</span>
+        <div>
+          <div class="entry-icon">💄</div>
+          <h3>5. Makeup</h3>
+          <p>Son môi, lông mi, má hồng, tạo khối, phấn mắt, bọng mắt, tàn nhang & chỉnh cỡ đầu chuẩn Hypic / Meitu / Xingtu.</p>
+        </div>
+        <span class="entry-cta">Bắt đầu trang điểm AI →</span>
+      </button>
     </div>
   </section>
 
@@ -94,6 +104,7 @@
         <button type="button" class="wf-tab" data-wf="edit">✨ 2. Edit<span class="hide-mobile"> ảnh</span></button>
         <button type="button" class="wf-tab" data-wf="both">🎨 3. Cả hai<span class="hide-mobile"> (Logo & Edit)</span></button>
         <button type="button" class="wf-tab" data-wf="design">4. Chữ<span class="hide-mobile"> & đồ họa</span></button>
+        <button type="button" class="wf-tab" data-wf="makeup">💄 5. Makeup</button>
       </div>
     </div>
 
@@ -194,6 +205,8 @@
             </div>
           </div>
         </div>
+
+        <div id="sideMakeupSection" hidden></div>
 
         <div id="sideDesignGuide" hidden>
           <h2 class="card-title">Chữ & đồ họa</h2>
@@ -421,10 +434,13 @@
 
         <div class="modal-side-panel">
           <div id="modalTopTabs" class="panel-tabs" hidden>
+            <button type="button" class="panel-tab-btn" data-mtab="makeup" hidden>💄 Makeup</button>
             <button type="button" class="panel-tab-btn" data-mtab="design">Chữ & đồ họa</button>
             <button type="button" class="panel-tab-btn active" data-mtab="edit">✨ Màu & Da</button>
             <button type="button" class="panel-tab-btn" data-mtab="logo">📍 Logo</button>
           </div>
+
+          <div id="modalMakeupPane" hidden></div>
 
           <div id="modalDesignPane" hidden>
             <div class="design-layer-actions">

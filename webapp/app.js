@@ -22,6 +22,14 @@ import {
   gpuPhotoEditor
 } from './photo-editor.js';
 
+import {
+  DEFAULT_MAKEUP_PARAMS,
+  hasActiveMakeup,
+  detectFacesForImage,
+  applyMakeupToCanvas
+} from './makeup-engine.js';
+
+import { mountMakeupPanel } from './makeup-editor.js';
 import { bindDesignEditor } from './design-editor.js';
 import { bindImageViewport } from './editor-viewport.js';
 
@@ -93,7 +101,8 @@ const state = {
     resolutionMode: 'original',
     formatMode: 'jpeg-max',
     opacity: 1.0,
-    editParams: { ...DEFAULT_EDIT_PARAMS }
+    editParams: { ...DEFAULT_EDIT_PARAMS },
+    makeupParams: { ...DEFAULT_MAKEUP_PARAMS }
   },
   items: [],
   isProcessing: false,
@@ -118,6 +127,7 @@ const el = {
   bothModePanelTabs: document.getElementById('bothModePanelTabs'),
   sideEditSection: document.getElementById('sideEditSection'),
   sideDesignGuide: document.getElementById('sideDesignGuide'),
+  sideMakeupSection: document.getElementById('sideMakeupSection'),
   sideLogoSection: document.getElementById('sideLogoSection'),
 
   // Sidebar Edit controls
@@ -211,6 +221,7 @@ const el = {
   btnCompareHold: document.getElementById('btnCompareHold'),
   modalTopTabs: document.getElementById('modalTopTabs'),
   modalDesignPane: document.getElementById('modalDesignPane'),
+  modalMakeupPane: document.getElementById('modalMakeupPane'),
   modalEditPane: document.getElementById('modalEditPane'),
   modalLogoPane: document.getElementById('modalLogoPane'),
   mesubLut: document.getElementById('mesubLut'),
@@ -385,6 +396,7 @@ function enterWorkflow(mode) {
   });
 
   el.sideDesignGuide.hidden = mode !== 'design';
+  el.sideMakeupSection.hidden = mode !== 'makeup';
 
   if (mode === 'logo') {
     el.bothModePanelTabs.hidden = true;
@@ -412,6 +424,16 @@ function enterWorkflow(mode) {
     el.dropzoneIcon.textContent = 'Aa';
     el.dropzoneTitle.textContent = 'Tải ảnh lên để thêm chữ & đồ họa';
     el.galleryTipText.textContent = '💡 Chạm vào ảnh bất kỳ để mở công cụ chữ & đồ họa';
+  } else if (mode === 'makeup') {
+    el.bothModePanelTabs.hidden = true;
+    el.sideEditSection.hidden = true;
+    el.sideLogoSection.hidden = true;
+    el.tabMoved.hidden = true;
+    if (state.activeFilter === 'moved') setFilter('all');
+    el.dropzoneIcon.textContent = '💄';
+    el.dropzoneTitle.textContent = 'Tải lên 1 hoặc 100+ ảnh chân dung để Makeup AI';
+    el.galleryTipText.textContent = '💡 Chạm vào ảnh bất kỳ để thử Son môi, Lông mi, Má hồng, Tạo khối, Phấn mắt, Bọng mắt, Tàn nhang & Cỡ đầu';
+    sideMakeupUi?.sync();
   } else {
     // Mục 3: Logo và Edit
     el.bothModePanelTabs.hidden = false;
@@ -922,8 +944,9 @@ function handleIncomingFiles(fileList) {
       srcH: 0,
       outW: 0,
       outH: 0,
-      hasLogo: state.settings.workflowMode !== 'edit',
+      hasLogo: state.settings.workflowMode === 'logo' || state.settings.workflowMode === 'both',
       isEdited: false,
+      hasMakeup: false,
       corner: state.settings.preferredCorner,
       placement: null,
       autoMoved: false,
@@ -989,6 +1012,7 @@ async function processQueue() {
       nextItem.outH = res.outH;
       nextItem.hasLogo = res.hasLogo;
       nextItem.isEdited = res.isEdited;
+      nextItem.hasMakeup = res.hasMakeup;
       nextItem.hasDesign = res.hasDesign;
       nextItem.corner = res.corner;
       nextItem.placement = res.placement;
@@ -1049,11 +1073,13 @@ function updateProgressUI(done, total, startTime, completedInRun) {
   const wf = state.settings.workflowMode;
   const actionLabel = wf === 'edit'
     ? 'Đang chỉnh màu LUT & làm đẹp da...'
-    : wf === 'design'
-      ? 'Đang mở ảnh để thêm chữ & đồ họa...'
-      : wf === 'both'
-        ? 'Đang chỉnh màu, đều da & đóng dấu bản quyền...'
-        : 'Đang tự động căn chỉnh & đóng dấu bản quyền...';
+    : wf === 'makeup'
+      ? 'Đang nhận diện khuôn mặt & trang điểm AI...'
+      : wf === 'design'
+        ? 'Đang mở ảnh để thêm chữ & đồ họa...'
+        : wf === 'both'
+          ? 'Đang chỉnh màu, đều da & đóng dấu bản quyền...'
+          : 'Đang tự động căn chỉnh & đóng dấu bản quyền...';
   el.statusText.textContent = `${actionLabel}${etaText}`;
 }
 
@@ -1072,11 +1098,13 @@ function prepareSavePanel() {
   const movedNote = wf !== 'edit' && movedCount > 0 ? ` (có ${movedCount} ảnh tự né mặt/chủ thể)` : '';
   const doneTitleVerb = wf === 'edit'
     ? 'chỉnh ảnh'
-    : wf === 'design'
-      ? 'chuẩn bị'
-      : wf === 'both'
-        ? 'chỉnh ảnh & gắn logo'
-        : 'gắn bản quyền';
+    : wf === 'makeup'
+      ? 'trang điểm AI'
+      : wf === 'design'
+        ? 'chuẩn bị'
+        : wf === 'both'
+          ? 'chỉnh ảnh & gắn logo'
+          : 'gắn bản quyền';
   el.savePanelTitle.textContent = `✅ Đã ${doneTitleVerb} xong ${count} ảnh chất lượng cao!${movedNote}`;
 
   state.mobileBatches = buildMobileShareBatches(doneItems);
@@ -1305,7 +1333,11 @@ async function handleDownloadZip() {
     });
 
     const stamp = new Date().toISOString().slice(0, 10);
-    const prefix = state.settings.workflowMode === 'edit' ? 'Anh_Edit_GX_ThuongThuy' : 'Anh_BanQuyen_GX_ThuongThuy';
+    const prefix = state.settings.workflowMode === 'edit'
+      ? 'Anh_Edit_GX_ThuongThuy'
+      : state.settings.workflowMode === 'makeup'
+        ? 'Anh_Makeup_GX_ThuongThuy'
+        : 'Anh_BanQuyen_GX_ThuongThuy';
     triggerBlobDownload(zipBlob, `${prefix}_${doneItems.length}anh_${stamp}.zip`);
     showToast(`Đã tải gói ZIP gồm ${doneItems.length} ảnh chất lượng gốc!`);
   } catch (err) {
@@ -1463,7 +1495,13 @@ function renderOrUpdateCard(item) {
   let badgeClass = 'card-badge';
   let badgeText = '';
   if (!item.hasLogo) {
-    badgeText = item.hasDesign ? 'Chữ & đồ họa' : item.isEdited ? '✨ Đã chỉnh màu/da' : '📷 Ảnh gốc';
+    badgeText = item.hasDesign
+      ? 'Chữ & đồ họa'
+      : item.hasMakeup
+        ? '💄 Đã Makeup AI'
+        : item.isEdited
+          ? '✨ Đã chỉnh màu/da'
+          : '📷 Ảnh gốc';
   } else if (item.autoMoved) {
     badgeClass = 'card-badge moved';
     badgeText = `✨ Né → ${CORNER_LABELS[item.corner]}`;
@@ -1524,6 +1562,8 @@ let isHoldingCompare = false;
 let editorImageViewport;
 
 let designEditor;
+let sideMakeupUi;
+let modalMakeupUi;
 
 async function buildBitmapCanvasFromBlobOrFile(blobOrFile) {
   const tmpUrl = URL.createObjectURL(blobOrFile);
@@ -1558,6 +1598,9 @@ async function openEditorModal(itemId) {
   const baseEdit = item.override?.editParams
     ? { ...DEFAULT_EDIT_PARAMS, ...item.override.editParams }
     : { ...DEFAULT_EDIT_PARAMS, ...state.settings.editParams };
+  const baseMakeup = item.override?.makeupParams
+    ? { ...DEFAULT_MAKEUP_PARAMS, ...item.override.makeupParams }
+    : { ...DEFAULT_MAKEUP_PARAMS, ...state.settings.makeupParams };
 
   state.modalDraft = {
     corner: item.corner || state.settings.preferredCorner,
@@ -1566,6 +1609,8 @@ async function openEditorModal(itemId) {
       ? { x: item.placement.xRatio, y: item.placement.yRatio }
       : { x: 0.02, y: 0.02 },
     editParams: baseEdit,
+    makeupParams: baseMakeup,
+    faces: null,
     layers: (item.override?.layers || []).map((layer) => ({ ...layer }))
   };
 
@@ -1573,15 +1618,18 @@ async function openEditorModal(itemId) {
 
   const hasEdit = wf === 'edit' || wf === 'both';
   const hasLogo = wf === 'logo' || wf === 'both';
+  const hasMakeup = wf === 'makeup';
   // Hiển thị các tab hợp lý theo từng mục làm việc
+  document.querySelector('[data-mtab="makeup"]').hidden = !hasMakeup;
   document.querySelector('[data-mtab="edit"]').hidden = !hasEdit;
   document.querySelector('[data-mtab="logo"]').hidden = !hasLogo;
 
-  const visibleTabsCount = 1 + (hasEdit ? 1 : 0) + (hasLogo ? 1 : 0);
+  const visibleTabsCount = 1 + (hasEdit ? 1 : 0) + (hasLogo ? 1 : 0) + (hasMakeup ? 1 : 0);
   el.modalTopTabs.hidden = visibleTabsCount <= 1;
 
   el.btnCompareHold.hidden = false;
-  el.btnModalApplyAllColor.hidden = !hasEdit || state.items.length <= 1;
+  el.btnModalApplyAllColor.hidden = (!hasEdit && !hasMakeup) || state.items.length <= 1;
+  el.btnModalApplyAllColor.textContent = hasMakeup ? '💄 Áp Makeup này cho tất cả ảnh' : '✨ Áp màu này cho tất cả ảnh';
   el.stageLogoBox.hidden = !hasLogo;
   el.stageLogo.src = state.logoUrl;
 
@@ -1596,13 +1644,31 @@ async function openEditorModal(itemId) {
   const currentTab = state.modalActiveTab;
   const tab = wf === 'design' || currentTab === 'design'
     ? 'design'
-    : hasEdit && (currentTab !== 'logo' || !hasLogo) ? 'edit' : 'logo';
+    : hasMakeup ? 'makeup' : hasEdit && (currentTab !== 'logo' || !hasLogo) ? 'edit' : 'logo';
   setModalTopTab(tab);
 
   el.editorModal.hidden = false;
   editorImageViewport.clear();
   syncModalEditSliders();
+  modalMakeupUi?.sync();
   refreshAllLutPickers();
+
+  if (hasMakeup) {
+    modalMakeupUi?.setFaceStatus('loading');
+    detectFacesForImage(original.canvas, item.file)
+      .then((faces) => {
+        if (draft !== state.modalDraft) return;
+        draft.faces = faces;
+        modalMakeupUi?.setFaceStatus(faces.length ? 'ok' : 'warn', faces.length);
+        if (hasActiveMakeup(draft.makeupParams)) scheduleModalPreviewRender();
+      })
+      .catch(() => {
+        if (draft === state.modalDraft) modalMakeupUi?.setFaceStatus('warn', 0);
+      });
+  } else {
+    modalMakeupUi?.setFaceStatus('idle');
+  }
+
   await renderModalLivePreviewNow();
   if (draft === state.modalDraft) void designEditor.open();
 }
@@ -1612,6 +1678,7 @@ function setModalTopTab(tabName) {
   document.querySelectorAll('[data-mtab]').forEach((b) => {
     b.classList.toggle('active', b.dataset.mtab === tabName);
   });
+  el.modalMakeupPane.hidden = tabName !== 'makeup';
   el.modalDesignPane.hidden = tabName !== 'design';
   el.modalEditPane.hidden = tabName !== 'edit';
   el.modalLogoPane.hidden = tabName !== 'logo';
@@ -1674,6 +1741,19 @@ async function renderModalLivePreviewNow() {
     ctx.drawImage(glSurface, 0, 0, pw, ph);
   } else {
     ctx.drawImage(sourceToDraw, 0, 0, pw, ph);
+  }
+
+  if (wf === 'makeup' && !isHoldingCompare && hasActiveMakeup(draft.makeupParams)) {
+    const currentItem = state.items.find((it) => it.id === state.editingItemId);
+    const mkRes = await applyMakeupToCanvas(targetCanvas, draft.makeupParams, {
+      sourceKey: currentItem?.file || null,
+      precomputedFaces: Array.isArray(draft.faces) ? draft.faces : undefined
+    });
+    if (draft !== state.modalDraft) return;
+    if (!Array.isArray(draft.faces)) {
+      draft.faces = mkRes.faces;
+      modalMakeupUi?.setFaceStatus(mkRes.faceCount ? 'ok' : 'warn', mkRes.faceCount);
+    }
   }
 
   el.stageLogoBox.hidden = !((wf === 'logo' || wf === 'both') && !isHoldingCompare);
@@ -1856,6 +1936,35 @@ function bindEditorViewportEvents() {
 
 function bindModalEditorEvents() {
   bindEditorViewportEvents();
+  sideMakeupUi = mountMakeupPanel({
+    container: el.sideMakeupSection,
+    getParams: () => state.settings.makeupParams,
+    onChange: (patch) => {
+      Object.assign(state.settings.makeupParams, patch);
+      markNeedsReprocess();
+    },
+    onReset: () => {
+      state.settings.makeupParams = { ...DEFAULT_MAKEUP_PARAMS };
+      markNeedsReprocess();
+      showToast('Đã đặt thông số Makeup chung về mặc định gốc');
+    },
+    showFaceStatus: false
+  });
+  modalMakeupUi = mountMakeupPanel({
+    container: el.modalMakeupPane,
+    getParams: () => state.modalDraft?.makeupParams || state.settings.makeupParams,
+    onChange: (patch) => {
+      if (!state.modalDraft) return;
+      Object.assign(state.modalDraft.makeupParams, patch);
+      scheduleModalPreviewRender();
+    },
+    onReset: () => {
+      if (!state.modalDraft) return;
+      state.modalDraft.makeupParams = { ...DEFAULT_MAKEUP_PARAMS };
+      scheduleModalPreviewRender();
+    },
+    showFaceStatus: true
+  });
   designEditor = bindDesignEditor({
     panel: el.modalDesignPane,
     canvas: el.stageDesignCanvas,
@@ -2063,25 +2172,37 @@ function bindModalEditorEvents() {
     showToast('Đã lưu chỉnh sửa riêng cho ảnh này!');
   });
 
-  // Đồng bộ công thức Màu + LUT + Làm đẹp da này sang TOÀN BỘ các ảnh đã chọn
+  // Đồng bộ công thức Màu + LUT + Làm đẹp da hoặc Makeup sang TOÀN BỘ các ảnh đã chọn
   el.btnModalApplyAllColor.addEventListener('click', async () => {
     if (!state.modalDraft) return;
-    state.settings.editParams = { ...state.modalDraft.editParams };
-    syncSidebarEditSliders();
-    refreshAllLutPickers();
-
-    // Lưu vị trí logo riêng (nếu người dùng có kéo logo trên ảnh này) và đồng bộ màu cho tất cả ảnh
+    const wf = state.settings.workflowMode;
     const currentItem = state.items.find((it) => it.id === state.editingItemId);
     if (currentItem) applyDraftToItemOverride(currentItem);
-    for (const it of state.items) {
-      if (it.override?.editParams) {
-        delete it.override.editParams;
-        if (Object.keys(it.override).length === 0) it.override = null;
-      }
-    }
 
-    closeEditorModal();
-    showToast(`Đang áp dụng bộ màu & làm đẹp cho toàn bộ ${state.items.length} ảnh...`);
+    if (wf === 'makeup') {
+      state.settings.makeupParams = { ...state.modalDraft.makeupParams };
+      sideMakeupUi?.sync();
+      for (const it of state.items) {
+        if (it.override?.makeupParams) {
+          delete it.override.makeupParams;
+          if (Object.keys(it.override).length === 0) it.override = null;
+        }
+      }
+      closeEditorModal();
+      showToast(`Đang áp dụng bộ Makeup AI cho toàn bộ ${state.items.length} ảnh...`);
+    } else {
+      state.settings.editParams = { ...state.modalDraft.editParams };
+      syncSidebarEditSliders();
+      refreshAllLutPickers();
+      for (const it of state.items) {
+        if (it.override?.editParams) {
+          delete it.override.editParams;
+          if (Object.keys(it.override).length === 0) it.override = null;
+        }
+      }
+      closeEditorModal();
+      showToast(`Đang áp dụng bộ màu & làm đẹp cho toàn bộ ${state.items.length} ảnh...`);
+    }
     await reprocessAllItems();
   });
 
@@ -2115,6 +2236,9 @@ function applyDraftToItemOverride(item) {
   }
   if (wf === 'edit' || wf === 'both') {
     nextOverride.editParams = { ...state.modalDraft.editParams };
+  }
+  if (wf === 'makeup') {
+    nextOverride.makeupParams = { ...state.modalDraft.makeupParams };
   }
   nextOverride.layers = state.modalDraft.layers.map((layer) => ({ ...layer }));
   item.override = nextOverride;
@@ -2155,6 +2279,7 @@ async function rerenderSingleItem(item) {
   item.outH = res.outH;
   item.hasLogo = res.hasLogo;
   item.isEdited = res.isEdited;
+  item.hasMakeup = res.hasMakeup;
   item.hasDesign = res.hasDesign;
   item.corner = res.corner;
   item.placement = res.placement;

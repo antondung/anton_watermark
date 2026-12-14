@@ -2,6 +2,7 @@
 // Xử lý 100% trên thiết bị, tuần tự tiết kiệm RAM, bảo toàn độ phân giải gốc / Full HD / 4K.
 
 import { gpuPhotoEditor, hasActivePhotoEdits, DEFAULT_EDIT_PARAMS } from './photo-editor.js';
+import { DEFAULT_MAKEUP_PARAMS, hasActiveMakeup, applyMakeupToCanvas } from './makeup-engine.js';
 import { drawDesignLayer, prepareDesignLayers } from './design-renderer.js';
 
 export const CORNERS = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
@@ -472,15 +473,20 @@ export async function renderPhotoItem({
     const srcW = img.naturalWidth || img.width;
     const srcH = img.naturalHeight || img.height;
 
-    const workflowMode = settings.workflowMode || 'logo'; // 'logo' | 'edit' | 'both' | 'design'
+    const workflowMode = settings.workflowMode || 'logo'; // 'logo' | 'edit' | 'both' | 'design' | 'makeup'
     const enableEdit = workflowMode === 'edit' || workflowMode === 'both';
+    const enableMakeup = workflowMode === 'makeup';
     const enableLogo = (workflowMode === 'logo' || workflowMode === 'both') && Boolean(logoImg);
     const layers = itemOverride?.layers || [];
 
     const effectiveEdit = enableEdit
       ? { ...DEFAULT_EDIT_PARAMS, ...(settings.editParams || {}), ...(itemOverride?.editParams || {}) }
       : null;
+    const effectiveMakeup = enableMakeup
+      ? { ...DEFAULT_MAKEUP_PARAMS, ...(settings.makeupParams || {}), ...(itemOverride?.makeupParams || {}) }
+      : null;
     const isEdited = enableEdit && hasActivePhotoEdits(effectiveEdit);
+    const isMakeupActive = enableMakeup && hasActiveMakeup(effectiveMakeup);
 
     const { width: outW, height: outH } = computeOutputDimensions(srcW, srcH, settings.resolutionMode);
 
@@ -492,7 +498,7 @@ export async function renderPhotoItem({
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
 
-    // BƯỚC 1: Chạy Chỉnh màu + 3D LUT + Làm đẹp da trên GPU trước (để Logo không bị biến màu theo LUT)
+    // BƯỚC 1: Chạy Chỉnh màu + 3D LUT + Làm đẹp da hoặc Makeup AI
     if (isEdited) {
       const editedSurface = await gpuPhotoEditor.render(img, outW, outH, effectiveEdit);
       ctx.drawImage(editedSurface, 0, 0, outW, outH);
@@ -501,11 +507,18 @@ export async function renderPhotoItem({
       ctx.drawImage(img, 0, 0, outW, outH);
     }
 
+    let makeupResult = null;
+    if (isMakeupActive) {
+      makeupResult = await applyMakeupToCanvas(canvas, effectiveMakeup, { sourceKey: file });
+    }
+
     // BƯỚC 2: Tự động căn chỉnh & đóng dấu Logo (chỉ chạy ở mục 1 "Logo" và mục 3 "Logo + Edit")
     let chosenCorner = settings.preferredCorner || 'top-left';
     let placementRatio = null;
     let autoMoved = false;
-    let reason = isEdited ? 'Đã áp dụng chỉnh màu / làm đẹp' : 'Ảnh gốc giữ nguyên độ nét';
+    let reason = makeupResult
+      ? (makeupResult.applied ? 'Đã áp dụng Makeup AI' : 'Không tìm thấy khuôn mặt rõ trong ảnh')
+      : (isEdited ? 'Đã áp dụng chỉnh màu / làm đẹp' : 'Ảnh gốc giữ nguyên độ nét');
 
     if (enableLogo) {
       const logoAspect = logoImg.naturalWidth / logoImg.naturalHeight;
@@ -605,7 +618,7 @@ export async function renderPhotoItem({
     prevCanvas.width = 1;
     prevCanvas.height = 1;
 
-    const suffix = enableLogo ? '_GXTT' : workflowMode === 'design' ? '_Text' : '_Edit';
+    const suffix = enableLogo ? '_GXTT' : workflowMode === 'makeup' ? '_Makeup' : workflowMode === 'design' ? '_Text' : '_Edit';
     const outputName = buildOutputFilename(file.name, ext, suffix);
 
     return {
@@ -619,6 +632,7 @@ export async function renderPhotoItem({
       outH,
       hasLogo: enableLogo,
       isEdited,
+      hasMakeup: Boolean(makeupResult?.applied),
       hasDesign: layers.length > 0,
       corner: chosenCorner,
       placement: placementRatio,

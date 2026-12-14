@@ -238,4 +238,126 @@ for (const m of appSrc.matchAll(/getElementById\('([^']+)'\)/g)) {
   assert.equal(limitDesignSize(100), 1.5);
 }
 
+// 7. Kiểm tra Makeup AI: bảng màu, cấu hình 8 công cụ, toán học Chỉnh cỡ đầu, sợi mi & tàn nhang
+{
+  const {
+    DEFAULT_MAKEUP_PARAMS,
+    MAKEUP_PRESETS,
+    hasActiveMakeup,
+    computeHeadGeometry,
+    evalHeadWarpInverse,
+    evalHeadWarpForward,
+    transformFaceLandmarks,
+    generateLashStrands,
+    generateFrecklePoints,
+    srgbToOklab,
+    oklabToSrgb,
+    blendLipOklabPixel
+  } = await import('./webapp/makeup-engine.js');
+
+  assert.equal(hasActiveMakeup(DEFAULT_MAKEUP_PARAMS), false);
+  for (const [k, v] of [
+    ['lipIntensity', 40],
+    ['lashIntensity', 40],
+    ['blushIntensity', 40],
+    ['contourShadow', 40],
+    ['contourHighlight', 40],
+    ['shadowIntensity', 40],
+    ['shadowShimmer', 40],
+    ['aegyoIntensity', 40],
+    ['freckleIntensity', 40],
+    ['headSize', -20]
+  ]) {
+    assert.equal(hasActiveMakeup({ ...DEFAULT_MAKEUP_PARAMS, [k]: v }), true, `Expected active makeup for ${k}`);
+  }
+  for (const preset of MAKEUP_PRESETS) {
+    assert.equal(hasActiveMakeup(preset.values), preset.id !== 'none', `Preset ${preset.id}`);
+  }
+  assert.equal(hasActiveMakeup({ ...DEFAULT_MAKEUP_PARAMS, lipIntensity: 60, masterIntensity: 0, headSize: 0 }), false);
+  assert.equal(hasActiveMakeup({ ...DEFAULT_MAKEUP_PARAMS, lipIntensity: 60, masterIntensity: 0, headSize: -20 }), true);
+
+  // Kiểm tra khử hồi Oklab chính xác <= 1 mức RGB & bảo toàn vân môi khi tô son sáng
+  for (const rgb of [[230, 185, 165], [190, 82, 92], [250, 248, 246], [28, 22, 20]]) {
+    const lab = srgbToOklab(rgb[0], rgb[1], rgb[2]);
+    const back = oklabToSrgb(lab.L, lab.a, lab.b);
+    for (let c = 0; c < 3; c++) assert(Math.abs(back[c] - rgb[c]) <= 1, `Oklab round-trip ${rgb} -> ${back}`);
+  }
+  const targetPink = srgbToOklab(0xdf, 0x6c, 0x88);
+  const dullBase = srgbToOklab(130, 88, 86);
+  const paintedLip = blendLipOklabPixel(130, 88, 86, dullBase.L, targetPink, 0.72, 'matte');
+  const paintedCrease = blendLipOklabPixel(115, 75, 74, dullBase.L, targetPink, 0.72, 'matte');
+  const paintedLab = srgbToOklab(paintedLip[0], paintedLip[1], paintedLip[2]);
+  assert(paintedLip[0] > 130 && paintedLab.L > dullBase.L, `Bright pink must lift dull lip: ${paintedLip}`);
+  assert(paintedLab.a > dullBase.a + 0.04, `Pink chroma must increase`);
+  assert(paintedLip[0] > paintedCrease[0] + 6, `Lip crease detail must remain visible`);
+
+  // Tạo bộ landmark giả lập 478 điểm hợp lệ quanh tâm (500, 400)
+  const fakeLm = Array.from({ length: 478 }, () => ({ x: 0.5, y: 0.4, z: 0 }));
+  fakeLm[10] = { x: 0.5, y: 0.22, z: 0 };   // đỉnh trán
+  fakeLm[152] = { x: 0.5, y: 0.58, z: 0 };  // cằm
+  fakeLm[234] = { x: 0.36, y: 0.4, z: 0 };  // má trái
+  fakeLm[454] = { x: 0.64, y: 0.4, z: 0 };  // má phải
+  fakeLm[33] = { x: 0.41, y: 0.36, z: 0 };  // đuôi mắt trái
+  fakeLm[133] = { x: 0.47, y: 0.36, z: 0 };
+  fakeLm[263] = { x: 0.59, y: 0.36, z: 0 }; // đuôi mắt phải
+  fakeLm[362] = { x: 0.53, y: 0.36, z: 0 };
+  fakeLm[118] = { x: 0.43, y: 0.42, z: 0 };
+  fakeLm[347] = { x: 0.57, y: 0.42, z: 0 };
+  fakeLm[195] = { x: 0.5, y: 0.41, z: 0 };
+  fakeLm[4] = { x: 0.5, y: 0.45, z: 0 };
+  fakeLm[212] = { x: 0.45, y: 0.5, z: 0 };
+
+  const geom = computeHeadGeometry(fakeLm, 1000, 1000);
+  assert(geom && geom.rx > 100 && geom.ry > 100);
+
+  // Tại tâm mặt, không dịch chuyển; ở -50 tỷ lệ lõi co còn 0.875x; ngoài outerRatio (2.15) dịch chuyển = 0
+  const nearCenterDst = { x: geom.cx + 100, y: geom.cy };
+  const mappedCoreSrc = evalHeadWarpInverse(nearCenterDst.x, nearCenterDst.y, geom, -50);
+  assert(Math.abs((mappedCoreSrc.x - geom.cx) - 100 / 0.875) < 0.05);
+
+  const farPt = { x: geom.cx + geom.rx * 2.25, y: geom.cy };
+  assert.deepEqual(evalHeadWarpInverse(farPt.x, farPt.y, geom, -50), farPt);
+
+  // Round-trip forward <-> inverse chính xác (< 0.5px) và đơn điệu tăng trên toàn dải bán kính [0..2.2]
+  let prevSrcR = -1;
+  for (let step = 0; step <= 22; step++) {
+    const xDst = geom.cx + (step / 22) * geom.rx * 2.2;
+    const src = evalHeadWarpInverse(xDst, geom.cy, geom, -35);
+    const curSrcR = src.x - geom.cx;
+    assert(curSrcR > prevSrcR, `Head warp must be monotonic at step ${step}`);
+    prevSrcR = curSrcR;
+    const back = evalHeadWarpForward(src.x, src.y, geom, -35);
+    assert(Math.hypot(back.x - xDst, back.y - geom.cy) < 0.5, `Round-trip mismatch at step ${step}`);
+  }
+  const shiftedLm = transformFaceLandmarks(fakeLm, 1000, 1000, -30);
+  assert.equal(shiftedLm.length, 478);
+
+  // Kiểm tra 5 kiểu lông mi & tính tất định của tàn nhang
+  const eyeUp = [{ x: 400, y: 360 }, { x: 430, y: 348 }, { x: 470, y: 360 }];
+  const eyeLow = [{ x: 470, y: 360 }, { x: 430, y: 368 }, { x: 400, y: 360 }];
+  for (const lashStyle of ['natural', 'manga', 'cateye', 'volume', 'lower']) {
+    const strands = generateLashStrands(eyeUp, eyeLow, lashStyle, 'left', 70, 0);
+    assert(strands.length >= 15, `Expected strands for ${lashStyle}`);
+    assert(strands.every((s) => Number.isFinite(s.x0) && Number.isFinite(s.x1)));
+  }
+
+  const f1 = generateFrecklePoints(fakeLm, 1000, 1000, 'sunkissed');
+  const f2 = generateFrecklePoints(fakeLm, 1000, 1000, 'sunkissed');
+  assert(f1.length >= 20 && f1.length === f2.length);
+  assert.deepEqual(f1, f2);
+  assert.equal(buildOutputFilename('IMG_001.jpg', '.jpg', '_Makeup'), 'IMG_001_Makeup.jpg');
+
+  // Kiểm tra file model & WASM không vượt quá trần 25 MiB của Cloudflare Pages
+  assert(fs.statSync('webapp/assets/models/face_landmarker.task').size > 3_000_000);
+  assert(fs.statSync('webapp/vendor/mediapipe/vision_bundle.mjs').size > 50_000);
+  const checkMax25M = (dir) => {
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, ent.name);
+      if (ent.isDirectory()) checkMax25M(full);
+      else assert(fs.statSync(full).size < 25 * 1024 * 1024, `File > 25 MiB: ${full}`);
+    }
+  };
+  checkMax25M('webapp');
+}
+
 console.log('ALL_ENGINE_LUT_UI_AND_HTTPS_TESTS_PASSED');

@@ -1766,3 +1766,154 @@ input[type="range"] {
   max-width: 92vw;
   text-align: center;
 }
+
+
+/* --- Makeup AI Studio --- */
+.makeup-face-status {
+  margin-bottom: 10px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  font-size: 0.77rem;
+  font-weight: 700;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--text);
+}
+
+.makeup-face-status.is-ok {
+  background: #eafaf1;
+  border-color: #9fd8bc;
+  color: #135333;
+}
+
+.makeup-face-status.is-warn {
+  background: #fff8e6;
+  border-color: #e6b44c;
+  color: #7c4a03;
+}
+
+.makeup-tool-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+.makeup-tool-btn {
+  position: relative;
+  padding: 6px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--text);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.12s;
+}
+
+.makeup-tool-btn.active {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+
+.makeup-tool-btn.has-value::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--rose);
+}
+
+.makeup-tool-btn.active.has-value::after {
+  background: #ffd1dc;
+}
+
+.makeup-detail-box {
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 11px 6px;
+  margin-bottom: 8px;
+}
+
+.makeup-style-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 9px;
+}
+
+.makeup-style-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--text);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.makeup-style-btn.active {
+  background: var(--rose-soft);
+  border-color: var(--rose);
+  color: #9f1239;
+}
+
+.makeup-dual-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  flex-shrink: 0;
+}
+
+.makeup-swatch-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+
+.makeup-swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+  transition: transform 0.1s;
+}
+
+.makeup-swatch.active {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 2.5px var(--primary);
+}
+
+.makeup-color-picker {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+@media (min-width: 960px) {
+  .entry-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
