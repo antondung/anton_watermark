@@ -3,7 +3,8 @@ const fb = 'https://www.facebook.com/profile.php?id=61576388163787&locale=vi_VN'
 const tiktok = 'https://www.tiktok.com/@gioitrethuongthuy2211';
 export const photoSrc = (id) => '/api/parish/photos/' + id;
 const dateLabel = (value) => value.split('-').reverse().join('/');
-const brandLinks = `<div class="networks"><a href="${fb}" target="_blank" rel="noopener noreferrer"><b class="fb-logo">f</b>Facebook ${icon('arrow-up-right')}</a>
+const brandLinks = `<div class="networks"><a href="/portfolio/" target="_blank" rel="noopener" class="portfolio-link">${icon('images')}Album ${icon('arrow-up-right')}</a>
+<a href="${fb}" target="_blank" rel="noopener noreferrer"><b class="fb-logo">f</b>Facebook ${icon('arrow-up-right')}</a>
 <a href="${tiktok}" target="_blank" rel="noopener noreferrer"><b class="tt-logo">♪</b>TikTok ${icon('arrow-up-right')}</a></div>`;
 export function wallHeader(s) {
   const pub = s.wall === 'public';

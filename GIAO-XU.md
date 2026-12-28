@@ -44,6 +44,7 @@ Trang kiểm tra thay đổi mỗi 20 giây và khi quay lại cửa sổ. Nếu
 
 ## Bảng tin và đổi lịch
 
+- **Album** nằm bên trái Facebook trong Bảng tin công khai. Truyền thông và quản trị viên cao nhất có thể chọn **Sửa album** để thay ảnh bìa, ảnh giới thiệu hoặc nội dung từng mục. Trong thư viện, mở ảnh rồi chọn **Sửa ảnh** để đổi ảnh và chú thích. **Khôi phục bản gốc** chỉ áp dụng cho mục đang sửa. Ảnh đã lưu hiển thị công khai.
 - **Công khai** hiển thị bài viết, ảnh, sự kiện sắp tới và liên kết Facebook, TikTok của giới trẻ. Truyền thông và quản trị viên cao nhất có thể đăng, sửa và xóa bài. Thành viên đã duyệt có thể thích và bình luận. Tên và bình luận trên bài công khai hiển thị cả với khách.
 - **Nội bộ** dành cho tài khoản đã gắn hồ sơ hoặc đã duyệt. Chọn **Viết bài** để chia sẻ tin, hình ảnh hoặc lời chúc. Chọn **Nhắc tên thành viên** trong bài, yêu cầu đổi lịch hoặc phản hồi để người đó nhận thông báo. Ảnh nội bộ yêu cầu quyền truy cập kể cả khi mở đường dẫn trực tiếp.
 - **Đề xuất ẩn danh** và **Khiếu nại ẩn danh** đi thẳng vào hai thẻ riêng của Ban Điều hành. Ứng dụng chỉ xác minh phiên khi gửi. Bản ghi không chứa tên hay mã người gửi. Chỉ Điều hành đọc, ghi chú và đóng thư, kể cả người gửi thường cũng không xem lại được. Tránh tự ghi thông tin nhận dạng trong nội dung. Dữ liệu cũ được bỏ trường tên và mã người gửi khi máy chủ đọc kho dữ liệu. Các bản sao lưu cũ và nhật ký proxy có thể vẫn chứa thông tin nhận dạng.
@@ -63,6 +64,7 @@ Trang kiểm tra thay đổi mỗi 20 giây và khi quay lại cửa sổ. Nếu
 
 ## Dữ liệu và máy chủ
 
+- Triển khai cả `parish-album.mjs` và `webapp/portfolio/`. Kiểm tra `/portfolio/` và `/api/parish/album` sau khi cập nhật. Bản Album mặc định nằm trong Git. Các thay đổi từ trình chỉnh sửa nằm trong `parish.json` và thư mục `photos/` của máy chủ. Sao lưu cả hai trước khi di chuyển dữ liệu.
 - `import-parish.py` đọc hai tệp Excel gốc ở thư mục dự án bằng Python 3, kiểm tra hai lịch và ghi `parish-data/calendar-2027.json`. Mã phân loại màu áp dụng riêng cho hai tệp này. Việc nhập không sửa Excel và không tạo tên người, giờ lễ hay đầu việc. Repo đã có lịch gốc trích xuất với các ô giờ lễ và người phục vụ để trống. Khi dùng `PARISH_DATA_DIR` riêng, sao chép tệp `calendar-2027.json` vào thư mục đó trước khi khởi động.
 - Lịch được nhập một lần vào kho làm việc. Chạy lại công cụ trích xuất không ghi đè các chỉnh sửa, thêm hoặc xóa đã lưu. Bản chạy thử dùng `trial.json` và `trial-users.json`. Dữ liệu không gắn nhãn mẫu của bản thử cũ được giữ khi khởi tạo. Bản thường dùng `parish.json` và `users.json`. Trong `parish-data`, chỉ `calendar-2027.json` được đưa lên Git. Tài khoản, bài viết, phân công, khóa thông báo, dữ liệu thử và hai tệp Excel được lưu riêng.
 - Bản Git đã đóng gói Web Push trong `parish-push/vendor`. Dùng một tiến trình `node server.mjs` hoặc `npm start`, bỏ `LOCAL_PREVIEW`, đặt `PARISH_DATA_DIR` ở thư mục ghi được ngoài `webapp` và sao lưu riêng. Tạo tài khoản Điều hành đầu tiên trực tiếp qua localhost trên máy chủ. Dữ liệu thử và tài khoản thử không tự chuyển sang dịch vụ thật.

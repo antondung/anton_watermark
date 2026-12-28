@@ -57,9 +57,10 @@ export async function photoRequest(req, res, user, state) {
   if (
     !['GET', 'HEAD'].includes(req.method) ||
     !valid(id) ||
-    !(state.posts || []).some(
-      (p) => (p.type === 'public' || (p.type === 'post' && user?.verified)) && p.photos?.includes(id),
-    ) ||
+    (!Object.values(state.album || {}).some((entry) => entry.photos?.includes(id)) &&
+      !(state.posts || []).some(
+        (p) => (p.type === 'public' || (p.type === 'post' && user?.verified)) && p.photos?.includes(id),
+      )) ||
     !existsSync(filename(id))
   )
     throw error(404, 'Không tìm thấy ảnh.');

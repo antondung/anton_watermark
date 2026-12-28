@@ -142,7 +142,7 @@ function change(state, command, user) {
   else state.items[i] = { ...saved, ...next, version: version + 1 };
   markChanged(state);
 }
-async function body(req) {
+async function body(req, album = false) {
   if ((req.headers['content-type'] || '').split(';')[0] !== 'application/json')
     throw error(415, 'Cần dữ liệu JSON.');
   const chunks = [];
@@ -156,6 +156,10 @@ async function body(req) {
   try {
     data = JSON.parse(Buffer.concat(chunks).toString('utf8'));
   } catch {}
+  if (album) {
+    if (data?.op !== 'saveAlbum') throw error(400, 'Thao tác không hợp lệ.');
+    return data;
+  }
   if (
     ![
       'setup',
@@ -214,10 +218,19 @@ export async function parishApi(req, res) {
       return watchReminders(res, (await authorize(ctx, null)).user);
     }
     if (!['GET', 'POST'].includes(req.method)) throw error(405, 'Phương thức không hỗ trợ.');
-    const cmd = req.method === 'POST' ? await body(req) : null;
+    const album = req.url === '/api/parish/album';
+    const cmd = req.method === 'POST' ? await body(req, album) : null;
+    // Keep the main site available during a partial rollout of the album.
+    // Load before reading state so concurrent edits cannot race across an await.
+    const albumApi = album ? await import('./parish-album.mjs') : null;
     const auth = await authorize(ctx, cmd);
     const state = read();
     let user = auth.user;
+    if (albumApi) {
+      if (cmd) albumApi.updateAlbum(state, cmd, user);
+      respond(200, albumApi.albumView(state, user));
+      return;
+    }
     if (cmd?.op === 'subscribe' && !user?.verified) throw denied();
     if (cmd?.op === 'importDirectory') {
       importDirectory(cmd.rows, user);

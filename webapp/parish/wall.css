@@ -98,6 +98,20 @@
   border-color: #75a3a1;
   background: #f1f8f6;
 }
+.networks .portfolio-link {
+  color: var(--primary);
+}
+@media (max-width: 540px) {
+  .hub .networks a {
+    padding-inline: 5px;
+    min-width: 0;
+    gap: 5px;
+    font-size: clamp(11px, 3vw, 13px);
+  }
+  .networks a > .glyph:last-child {
+    display: none;
+  }
+}
 .networks b {
   width: 21px;
   height: 21px;
