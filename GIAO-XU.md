@@ -22,7 +22,7 @@ Mọi người có thể xem **Tổng quan** và **Lịch lễ**. Tên người 
 | Bảng tin, gửi thư ẩn danh, đăng ký đổi lịch, nhắc lịch | Không | Có | Có | Có |
 | Sử dụng công cụ ảnh, video và AI | Không | Không | Có | Không |
 
-Bấm **Đăng nhập** rồi chọn **Đăng ký** để tạo tài khoản thường. Chỉ Điều hành có thể cấp quyền theo ban. Trong **Thành viên**, bốn ban nằm trong khung Ban Điều hành, các tài khoản thường ở phía dưới.
+Bấm **Đăng ký** trên thanh đầu trang hoặc mở [trang đăng ký](https://anton.duwn.id.vn/#register). Điền họ tên, tên đăng nhập, mật khẩu và xác nhận mật khẩu. Đăng ký thành công sẽ đăng nhập vào tài khoản **Thành viên**. Chỉ Điều hành có thể cấp quyền theo ban. Khi có tên trong danh sách, báo tên đăng nhập cho Điều hành để liên kết đúng hồ sơ nhận nhắc lịch. Hệ thống không tự liên kết theo họ tên.
 
 Trang kiểm tra thay đổi mỗi 20 giây và khi quay lại cửa sổ. Nếu hai người cùng sửa một mục, lần lưu sau sẽ bị chặn để giữ nội dung đã lưu trước. Sao chép phần vừa nhập trước khi đóng và mở lại mục đó.
 

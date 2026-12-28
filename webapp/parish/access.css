@@ -16,9 +16,15 @@
   padding-block: 8px;
   min-height: 39px;
 }
-#hubTop #signIn {
+#hubTop .guest-actions {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+#hubTop .guest-actions button {
   min-height: 37px;
   padding: 8px 15px;
+  white-space: nowrap;
 }
 #sectionTitle {
   white-space: nowrap;
@@ -307,9 +313,15 @@
   .hub .shortcuts :is(.soft, .white-btn) {
     padding: 9px 12px;
   }
-  #hubTop #signIn {
-    padding-inline: 12px;
+  #hubTop .guest-actions button {
+    padding-inline: 10px;
     font-size: 13px;
+  }
+  #hubTop #signIn {
+    border-color: transparent;
+    background: none;
+    padding-inline: 4px;
+    color: var(--primary);
   }
   #mobileBar:has(#mediaMobile:not([hidden])) button {
     font-size: 10.5px;
@@ -329,6 +341,13 @@
   }
 }
 @media (max-width: 385px) {
+  #hubTop .guest-actions {
+    gap: 5px;
+  }
+  #hubTop .guest-actions button {
+    padding-inline: 8px;
+    font-size: 12px;
+  }
   #mobileBar:has(#mediaMobile:not([hidden])) button {
     font-size: 9.5px;
   }

@@ -52,7 +52,10 @@
     <div class="flex-space"></div>
     <button class="lookup" data-action="search" data-symbol="search" aria-label="Tìm kiếm"><span>Tìm kiếm</span><kbd>Ctrl K</kbd></button>
     <button data-action="news" class="bare" data-symbol="bell" aria-label="Thông báo và nhắc lịch" id="newsBtn" hidden></button>
-    <button data-page="auth" class="solid" id="signIn">Đăng nhập</button>
+    <div class="guest-actions" id="guestActions" hidden>
+      <button data-page="auth" class="white-btn" id="signIn">Đăng nhập</button>
+      <button data-page="register" class="solid" id="signUp" hidden>Đăng ký</button>
+    </div>
     <button id="myAccount" data-action="account" class="circle-id" aria-label="Tài khoản" hidden></button>
   </header>
   <nav id="mobileBar" class="hub" aria-label="Điều hướng nhanh">

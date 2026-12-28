@@ -369,7 +369,8 @@ function draw() {
   document
     .querySelector('.media-link use')
     .setAttribute('href', './parish/icons.svg#' + (media ? 'layout-grid' : 'lock-keyhole'));
-  $('signIn').hidden = !!s.user || s.page === 'auth';
+  $('guestActions').hidden = !s.ready || !!s.user || s.page === 'auth';
+  $('signUp').hidden = !!s.setup || !!s.uninitialized;
   $('signIn').textContent = s.setup ? 'Khởi tạo' : 'Đăng nhập';
   $('membersLink').hidden = s.user?.team !== 'board';
   const account = $('myAccount');
@@ -457,6 +458,10 @@ function launch(page) {
 }
 function route(page, record = true) {
   setSidebar(false);
+  const registering = page === 'register';
+  const previousAccess = s.access;
+  if (registering) page = 'auth';
+  if (page === 'auth') s.access = registering && !s.setup ? 'register' : 'login';
   if (page === 'tasks' && !s.user) page = 'home';
   if (s.ready) {
     if (Object.hasOwn(studios, page) && s.user?.team !== 'media') page = 'tools';
@@ -469,8 +474,10 @@ function route(page, record = true) {
     }
   }
   if (!Object.hasOwn(pages, page) && !Object.hasOwn(studios, page)) page = 'home';
-  if (record && page !== s.page)
-    history.pushState({}, '', page === 'home' ? location.pathname + location.search : '#' + page);
+  if (record && (page !== s.page || previousAccess !== s.access)) {
+    const path = page === 'auth' && s.access === 'register' ? 'register' : page;
+    history.pushState({}, '', path === 'home' ? location.pathname + location.search : '#' + path);
+  }
   if (dialog.open) dialog.close();
   if (s.page !== page) s.q = '';
   if (page === 'home' && s.page !== 'home') s.day = defaultDay();
@@ -556,8 +563,7 @@ function handleAction(b) {
     return;
   switch (a) {
     case 'access':
-      s.access = mode;
-      draw();
+      if (mode !== s.access) route(mode === 'register' ? 'register' : 'auth');
       break;
     case 'channel':
       s.channel = mode;
@@ -826,7 +832,13 @@ async function submit(event) {
       return;
     }
     delete values.confirm;
-    if (form.id === 'loginForm') return mutate({ op: s.setup ? 'setup' : s.access, ...values }, 'Đã đăng nhập.');
+    if (form.id === 'loginForm') {
+      const op = s.setup ? 'setup' : s.access;
+      return mutate(
+        { op, ...values },
+        op === 'register' ? 'Đã tạo tài khoản thành viên và đăng nhập.' : 'Đã đăng nhập.',
+      );
+    }
     if (form.id === 'passwordForm') return mutate({ op: 'password', ...values }, 'Đã đổi mật khẩu.');
     if (editing?.person) {
       const person = editing.person;
@@ -884,7 +896,6 @@ export function startParish({ enterWorkflow, showToast }) {
         s.scope = 'all';
         s.q = '';
       }
-      if (b.dataset.page === 'auth') s.access = 'login';
       route(b.dataset.page);
     } else if (b.dataset.enterMode) route(b.dataset.enterMode);
     else if (b.dataset.action) handleAction(b);

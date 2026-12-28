@@ -18,11 +18,12 @@ export function loginView(s) {
   return `<section class="sign-in panel">
  <div class="login-art setup-art">
  <span>${icon('church')}Giới trẻ Thượng Thụy</span>
- <h2>${heading}</h2><p>${s.setup ? 'Tài khoản đầu tiên thuộc Ban Điều hành.' : create ? 'Tạo tài khoản thành viên để cùng trao đổi và đăng ký đổi lịch phục vụ.' : 'Theo dõi lịch phục vụ, trao đổi với mọi người và nhận thông báo nhắc lịch.'}</p>
+ <h2>${heading}</h2><p>${s.setup ? 'Tài khoản đầu tiên thuộc Ban Điều hành.' : create ? 'Dùng họ tên trong danh sách giới trẻ để Ban Điều hành dễ liên kết tài khoản và gửi nhắc lịch cho bạn.' : 'Theo dõi lịch phục vụ, trao đổi với mọi người và nhận thông báo nhắc lịch.'}</p>
  <img src="./parish/account-photo.webp" width="1280" height="853" alt="Ảnh tập thể Giới trẻ Thượng Thụy trước nhà thờ"></div>
  <form id="loginForm" method="post">
  ${s.setup ? '' : `<div class="switch auth-switch">${['login', 'register'].map((id) => action('access', id === 'login' ? 'Đăng nhập' : 'Đăng ký', '', '', `data-mode="${id}" aria-pressed="${s.access === id}"`)).join('')}</div>`}
  ${create ? nameInput() : ''}${username}
+ ${create ? '<small>3–48 ký tự, dùng chữ không dấu, số, dấu chấm, gạch ngang hoặc gạch dưới.</small>' : ''}
  ${create ? fresh() : password('Mật khẩu', 'password', true)}
  <p id="loginError" role="alert" hidden></p>
  <button type="submit" class="solid">${s.setup ? 'Tạo tài khoản Điều hành' : create ? 'Đăng ký thành viên' : 'Đăng nhập'} ${icon('arrow-right')}</button>

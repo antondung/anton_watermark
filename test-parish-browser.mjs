@@ -73,6 +73,7 @@ try {
     assert.equal((await p.request.get(origin + '/' + path)).status(), 403);
   await click('#signIn');
   await f('#loginForm').waitFor();
+  assert.equal(await f('#signUp:visible, [data-mode=register]').count(), 0);
   await p.evaluate(() => document.fonts.ready);
   await capture('setup');
   await account('board', true);
@@ -316,19 +317,45 @@ try {
   await f('#query').fill('Việc mới');
   assert.equal(await f('#searchList button').count(), 0);
   await click('#hubDialog [data-action=close]');
+  await f('#signUp').waitFor();
+  for (const width of [320, 390, 768, 1360]) {
+    await p.setViewportSize({ width, height: 850 });
+    assert(await p.evaluate(() => document.body.scrollWidth <= innerWidth), 'Guest header overflow ' + width);
+    if (width === 390) await capture('signup-mobile-header');
+  }
+  await click('#signUp');
+  assert.equal(new URL(p.url()).hash, '#register');
+  await p.reload();
+  await f('#loginForm [name=confirm]').waitFor();
+  await click('[data-action=access][data-mode=login]');
+  assert.equal(new URL(p.url()).hash, '#auth');
+  await p.goBack();
+  await f('#loginForm [name=confirm]').waitFor();
+  await click('#brandHomeTrigger');
   await click('#signIn');
   await capture('login');
   await click('[data-action=access][data-mode=register]');
+  assert.equal(new URL(p.url()).hash, '#register');
+  await p.setViewportSize({ width: 390, height: 844 });
+  await capture('signup-mobile');
+  assert(await p.evaluate(() => document.body.scrollWidth <= innerWidth));
+  await p.setViewportSize({ width: 1360, height: 860 });
   await capture('register');
   await f('#loginForm [name=name]').fill('Thành viên');
   await f('#loginForm [name=username]').fill('member');
   await f('#loginForm [name=password]').fill(password);
+  await f('#loginForm [name=confirm]').fill(password + '1');
+  await click('#loginForm [type=submit]');
+  assert.match(await f('#loginError').innerText(), /không khớp/);
   await f('#loginForm [name=confirm]').fill(password);
   await click('#loginForm [type=submit]');
   await f('#myAccount').waitFor();
   assert(await p.evaluate(async () => !!(await navigator.serviceWorker.ready).active));
   // Mock the browser push service and intercept subscription writes. Never register a real device in tests.
   const memberData = await (await p.request.get(origin + '/api/parish')).json();
+  assert.equal(memberData.user.team, 'member');
+  assert(!memberData.directory && !memberData.accounts);
+  assert.equal(await f('#signUp:visible').count(), 0);
   const calls = [];
   await p.route('**/api/parish', async (route) => {
     const req = route.request();
