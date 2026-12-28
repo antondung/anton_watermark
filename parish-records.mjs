@@ -49,15 +49,22 @@ function validateDirectory(rows) {
 }
 
 export function importDirectory(rows, user) {
-  if (user?.team !== 'board') throw denied();
+  if (!user?.primary) throw denied();
   if (existsSync(directoryFile)) throw error(409, 'Máy chủ đã có danh sách thành viên.');
   store(directoryFile, validateDirectory(rows));
 }
 
 export function directory(state) {
-  if (!existsSync(directoryFile)) return [];
-  const rows = JSON.parse(readFileSync(directoryFile, 'utf8'));
-  return validateDirectory(rows).map((p) => ({
+  const base = existsSync(directoryFile)
+    ? validateDirectory(JSON.parse(readFileSync(directoryFile, 'utf8')))
+    : [];
+  const profiles = new Map(base.map((p) => [p.id, p]));
+  for (const [id, entry] of Object.entries(state.profiles || {})) {
+    if (entry) profiles.set(id, entry);
+    else profiles.delete(id);
+  }
+  return [...profiles.values()].map((p) => ({
+    version: state.profileVersions?.[p.id] || 1,
     ...p,
     name: state.memberNames?.[p.id] ?? p.name,
     accountId: state.memberAccounts?.[p.id] || '',
@@ -67,11 +74,24 @@ export function directory(state) {
   }));
 }
 
+export function editProfile(state, id, data) {
+  const [row] = validateDirectory([{ ...data, id }]);
+  if (row.kind === 'adviser' && Object.keys(row.positions).length)
+    throw error(400, 'Bỏ chọn các ban trước khi chuyển sang Sơ đồng hành.');
+  (state.profiles ??= {})[id] = row;
+  (state.memberNames ??= {})[id] = row.name;
+}
+export function accountGrant(id) {
+  linkedProfiles();
+  return directGrants[id] || 'pending';
+}
+let directGrants = {};
 // Invalidate on every update, avoiding a calendar parse for each media asset.
 let linkedIndex;
 export function linkedProfiles() {
   if (!linkedIndex) {
     const state = existsSync(parishFile) ? JSON.parse(readFileSync(parishFile, 'utf8')) : {};
+    directGrants = state.directGrants || {};
     linkedIndex = new Map(
       directory(state)
         .filter((p) => p.accountId)

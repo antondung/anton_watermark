@@ -69,13 +69,7 @@ export const formTask = (r = {}, filter = '', status = 'todo', user, accounts = 
  ${note(r.note)}
  </div>${footer(user.team === 'board' || r.teams?.length === 1 ? r.id : null, r.id ? 'Lưu thay đổi' : 'Tạo công việc')}</form>`;
 function assignment(r, key, label, accounts) {
-  const field = text(
-    label,
-    key,
-    r[key],
-    key === 'choir' ? 'Ca đoàn hoặc người hát' : 'Tên một hoặc nhiều người',
-    300,
-  );
+  const field = text(label, key, r[key], 'Nhập tay nếu chưa có hồ sơ', 300);
 
   return `<div class="role-field">${field}<select data-link="${key}" name="link_${key}" aria-label="Liên kết tài khoản ${label}"><option value="">Chọn thành viên</option>${accounts
     .filter((a) => !a.disabled)
@@ -91,7 +85,7 @@ export const formMass = (r = {}, day = today(), accounts = []) => `<form id="mas
  <div class="pair">${date(r.date || day, true)}<label>Giờ lễ<input name="time" type="time" value="${r.time || ''}"></label></div>
  ${text('Địa điểm', 'place', r.place ?? '', 'Nhà thờ hoặc nhà nguyện', 300)}
  <label>Phân loại<select name="solemn"><option value="">Theo ngày trong tuần</option><option value="yes" ${r.solemn ? 'selected' : ''}>Lễ trọng (kể cả lễ vọng)</option></select></label>
- <fieldset class="assignment"><legend>${icon('users-round')}Phân công phục vụ</legend><small class="link-hint">Chọn thành viên cho từng vai trò. Người đọc Bài đọc 1 hoặc Bài đọc 2 sẽ được báo ngay khi bạn lưu. Chỉ tài khoản đã liên kết mới nhận thông báo. Tên nhập thủ công chỉ dùng để hiển thị.</small>
+ <fieldset class="assignment"><legend>${icon('users-round')}Phân công phục vụ</legend><small class="link-hint">Chọn tên có @tài khoản cho Bài đọc 1, Bài đọc 2 và Hát đáp ca để gửi thông báo ngay khi lưu. Tên nhập tay chỉ hiển thị. Hồ sơ chưa gắn sẽ nhận lịch khi được liên kết.</small>
  ${roles.map(([key, label]) => assignment(r, key, label, accounts)).join('')}</fieldset>
  <fieldset class="song-entries"><legend>${icon('list-music')}Thánh ca</legend>
  ${parts.map((label, i) => `<label>${label}<textarea name="song" rows="3" maxlength="500" placeholder="Tên bài hát">${esc(r.songs?.[i])}</textarea></label>`).join('')}</fieldset>
@@ -122,10 +116,10 @@ export function formData(form) {
 
 export function detail(r, write, user) {
   const canSwap =
-    user &&
+    user?.verified &&
     Date.parse(r.date + 'T' + (r.time || '23:59') + ':00+07:00') > Date.now() &&
     ['readers', 'reader2', 'psalm'].some(
-      (f) => r[f] && (write || !r.assigned?.includes(f) || r.links?.[f] === user.id),
+      (f) => r[f] && r.links?.[f] && (write ? !r.links[f].startsWith('person-') : r.links[f] === user.id),
     );
   return `<div class="sheet"><p class="detail-date">${icon('calendar-days')}${longDate(r.date)}</p>${massInfo(r, true)}</div>
  ${canSwap ? `<div class="swap-detail">${action('compose', 'Đăng ký đổi lịch', 'calendar-clock', 'soft', `data-type="swap" data-mass="${r.id}"`)}</div>` : ''}

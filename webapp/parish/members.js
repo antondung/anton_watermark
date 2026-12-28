@@ -1,3 +1,4 @@
+import { profileFields } from './admin.js';
 import { action, icon, esc, badge, groups, findText } from './views.js';
 const nameInput = (value = '') =>
   `<label>Họ và tên<input name="name" value="${esc(value)}" maxlength="100" autocomplete="name" required></label>`;
@@ -36,9 +37,16 @@ const roleLabel = (p) =>
   p.kind === 'music' ? 'Thành viên đàn' : p.kind === 'adviser' ? 'Sơ đồng hành' : 'Thành viên';
 
 export function peopleForAssignment(s) {
+  if (!s.user?.primary)
+    return s.candidates.map((p) => ({
+      ...p,
+      ...s.tagPeople.find((u) => u.id === p.id),
+      team: 'member',
+      description: p.id.startsWith('person-') ? 'Chưa liên kết' : '',
+    }));
   const linked = new Map(s.directory.filter((p) => p.accountId).map((p) => [p.accountId, p]));
   return [
-    ...s.accounts.map((u) => ({ ...u, name: linked.get(u.id)?.name || u.name })),
+    ...s.accounts.filter((u) => u.verified).map((u) => ({ ...u, name: linked.get(u.id)?.name || u.name })),
     ...s.directory
       .filter((p) => !p.accountId)
       .map((p) => ({ id: p.id, name: p.name, description: notes(p) || roleLabel(p) })),
@@ -99,7 +107,7 @@ export function rosterList(s) {
 export function membersPage(s) {
   const count = s.directory.filter((p) => p.kind !== 'adviser').length;
   return `<div class="page-heading member-heading"><div><h2>Thành viên</h2><p>${count} thành viên · ${s.directory.filter((p) => p.kind !== 'adviser' && p.accountId).length} đã gắn tài khoản</p></div>
- ${s.directory.length ? `<label class="filter-input">${icon('search')}<input id="rosterQuery" type="search" placeholder="Tìm họ tên, chức vụ hoặc @tài khoản" aria-label="Tìm thành viên" value="${esc(s.rosterQuery)}"></label>` : action('import-directory', 'Nhập danh sách', 'users-round', 'solid')}</div>
+ ${s.directory.length ? `<label class="filter-input">${icon('search')}<input id="rosterQuery" type="search" placeholder="Tìm họ tên, chức vụ hoặc @tài khoản" aria-label="Tìm thành viên" value="${esc(s.rosterQuery)}"></label>` : action('import-directory', 'Nhập danh sách', 'users-round', 'white-btn')}${action('add-profile', 'Thêm thành viên', 'plus', 'solid')}</div>
  <div id="directoryGroups">${s.directory.length ? rosterList(s) : '<section class="panel"><p class="void">Nhập danh sách để gắn tài khoản theo từng người.</p></section>'}</div>`;
 }
 export function profileForm(p, s) {
@@ -119,6 +127,7 @@ export function profileForm(p, s) {
  <div class="profile-roles"><span>${roleLabel(p)}</span>${Object.keys(p.positions)
    .map((t) => `<span class="${t}">${esc(titleFor(p, t))}</span>`)
    .join('')}${p.note ? `<span class="media">${esc(p.note)}</span>` : ''}</div>
+ ${profileFields(p)}
  <div class="profile-link">
  ${available.length && !locked ? `<label for="accountQuery">Gắn tài khoản</label><input id="accountQuery" type="search" placeholder="Tìm họ tên hoặc @tên đăng nhập" autocomplete="off">` : '<b>Tài khoản liên kết</b>'}
  <div class="account-choices" role="radiogroup" aria-label="Tài khoản liên kết">
@@ -129,15 +138,16 @@ export function profileForm(p, s) {
  <fieldset class="team-select profile-access" ${locked || linked?.primary ? 'disabled' : ''}><legend>Quyền truy cập</legend>${['member', 'board'].map((id) => `<label><input type="radio" name="access" value="${id}" ${level === id ? 'checked' : ''}>${icon(groups[id][1])}${id === 'board' ? 'Ban Điều hành' : 'Thành viên'}${icon('check')}</label>`).join('')}</fieldset>
  <small id="accessHint"></small>
  ${!linked ? action('new-user', 'Tạo tài khoản cho thành viên này', 'plus', 'soft', `data-person="${p.id}"`) : linked.id === s.user.id ? action('password', 'Đổi mật khẩu của tôi', 'lock-keyhole', 'white-btn') : !linked.primary ? action('edit-user', 'Đặt lại mật khẩu hoặc khóa tài khoản', 'lock-keyhole', 'white-btn', `data-user="${linked.id}"`) : ''}
+ ${!linked ? action('remove-profile', 'Xóa hồ sơ', 'trash-2', 'danger-link') : ''}
  </div>${formFooter('Lưu hồ sơ')}</form>`;
 }
 export const directoryForm = () => `<form id="directoryForm"><div class="sheet">
  <label>Chọn tệp member-directory.json<input type="file" name="source" accept=".json,application/json" required></label>
- <small>Chỉ Ban Điều hành xem được danh sách. Sau khi nhập, hãy mở hồ sơ từng người để liên kết với tài khoản nhận thông báo.</small></div>
+ <small>Chỉ quản trị viên cao nhất xem được danh sách. Sau khi nhập, hãy mở hồ sơ từng người để liên kết với tài khoản nhận thông báo.</small></div>
  ${formFooter('Nhập danh sách')}</form>`;
 export function accountView(u) {
-  return `<div class="sheet profile"><div><b>${esc(u.name)}</b> · ${esc(u.username)}</div>${badge(u.team)}${u.media ? badge('media') : ''}
- ${u.team === 'board' ? '<button type="button" data-page="members" class="white-btn">Quản lý thành viên</button>' : ''}
+  return `<div class="sheet profile"><div><b>${esc(u.name)}</b> · ${esc(u.username)}</div>${u.primary ? '<strong class="access-chip owner">Quản trị cao nhất</strong>' : !u.verified ? '<p class="notice">Chờ quản trị viên duyệt hoặc gắn hồ sơ để vào bảng tin nội bộ.</p>' : badge(u.team) + (u.media ? badge('media') : '')}
+ ${u.primary ? '<button type="button" data-page="members" class="white-btn">Quản lý thành viên</button><button type="button" data-page="accounts" class="white-btn">Quản lý tài khoản</button>' : ''}
  ${action('password', 'Đổi mật khẩu', 'lock-keyhole', 'white-btn')}
  ${action('logout', 'Đăng xuất', '', 'danger-link')}</div>`;
 }
@@ -145,9 +155,9 @@ export const passwordView = () =>
   `<form id="passwordForm" method="post"><div class="sheet">${password('Mật khẩu hiện tại', 'previous', true)}${fresh()}</div>${formFooter('Lưu mật khẩu')}</form>`;
 export function memberForm(u, person) {
   return `<form id="memberForm" method="post"><div class="sheet">
- <p><strong>${esc(person?.name || u?.name)}</strong>${u ? ' · @' + esc(u.username) : ''}</p>
- ${u ? '' : username + '<small>Tài khoản mới sẽ được gắn vào hồ sơ này sau khi tạo.</small>'}
+ ${!person && !u ? nameInput() : `<p><strong>${esc(person?.name || u?.name)}</strong>${u ? ' · @' + esc(u.username) : ''}</p>`}
+ ${u ? '' : username + (person ? '<small>Tài khoản mới sẽ được gắn vào hồ sơ này sau khi tạo.</small>' : '<small>Sau khi tạo, chọn tài khoản để duyệt quyền hoặc gắn với hồ sơ.</small>')}
  ${fresh(!!u)}
  ${u ? `<label>Trạng thái<select name="status"><option value="active">Đang hoạt động</option><option value="disabled" ${u.disabled ? 'selected' : ''}>Khóa tài khoản</option></select></label>` : ''}
- </div>${formFooter(u ? 'Lưu thay đổi' : 'Tạo và gắn tài khoản')}</form>`;
+ </div>${formFooter(u ? 'Lưu thay đổi' : person ? 'Tạo và gắn tài khoản' : 'Tạo tài khoản')}</form>`;
 }

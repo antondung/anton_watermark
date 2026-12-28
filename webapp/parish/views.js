@@ -7,12 +7,11 @@ export const teams = {
 export const states = { todo: 'Cần làm', doing: 'Đang làm', done: 'Hoàn thành' };
 export const parts = ['Nhập lễ', 'Đáp ca', 'Alleluia', 'Dâng lễ', 'Hiệp lễ', 'Kết lễ'];
 export const roles = [
-  ['service', 'Phụng vụ', 'cross'],
+  ['service', 'Đàn', 'music-2'],
   ['readers', 'Bài đọc 1', 'book-open'],
   ['reader2', 'Bài đọc 2', 'book-open'],
   ['psalm', 'Hát đáp ca', 'mic-vocal'],
   ['prayer', 'Lời nguyện', 'clipboard-list'],
-  ['choir', 'Hát lễ', 'music-2'],
 ];
 export const esc = (v) =>
   String(v ?? '')
@@ -61,7 +60,7 @@ export const filterItem = (r, q) =>
       r.owner,
       r.place,
       r.service,
-      r.choir,
+
       r.readers,
       r.reader2,
       r.psalm,
@@ -168,12 +167,12 @@ export function overview(state) {
   const n = open.filter((t) => t.date === today()).length,
     count = state.masses.filter((m) => m.date === today() && m.time).length;
   const selected = state.masses.find((m) => m.date === state.day);
-  const side = state.user
+  const side = state.user?.verified
     ? `<section class="panel"><div class="panel-heading"><h2>${icon('square-check-big')}Công việc sắp tới</h2>${go('tasks', 'Xem tất cả')}</div>${taskList(open.slice(0, 5), true, write)}</section>`
     : selected
       ? `<section class="panel guest-songs"><div class="panel-heading"><h2>${icon('list-music')}Thánh ca ngày ${shortDate(state.day)}</h2></div><div><strong>${esc(selected.title)}</strong>${songList(selected)}</div></section>`
       : '';
-  const summary = state.user
+  const summary = state.user?.verified
     ? n || count
       ? `Hôm nay có <b>${n} công việc</b> đến hạn và <b>${count} lễ đã có giờ</b>.`
       : 'Hôm nay chưa có việc đến hạn hoặc lễ đã ấn định giờ.'
@@ -186,7 +185,7 @@ export function overview(state) {
  <p>${summary}</p>
  <div class="actions">${write ? addTask() + addMass('white-btn') : `<button data-page="masses" class="solid">${icon('calendar-days')}Xem lịch lễ</button><button class="white-btn" data-page="community">${icon('speech')}Bảng tin chung</button>`}</div>
  </section>
- <div class="overview-grid${state.user ? '' : ' guest-overview'}">
+ <div class="overview-grid${state.user?.verified ? '' : ' guest-overview'}">
  ${side}
  <section class="panel week-panel"><div class="panel-heading"><h2>${icon('calendar-days')}Lịch lễ</h2>${go('masses', 'Xem lịch')}</div>
  ${week(state)}</section></div>
@@ -286,6 +285,7 @@ function calendar(s) {
      .map(
        (m) => `<section>${massInfo(m, true, canEditMass(s.user))}<div class="actions">
  ${action('view-mass', 'Chi tiết', 'list-music', 'text-link view-mass', `data-id="${m.id}"`)}
+ ${s.user?.verified && ['readers', 'reader2', 'psalm'].some((k) => m.links?.[k] === s.user.id) && Date.parse(m.date + 'T' + (m.time || '23:59') + ':00+07:00') > Date.now() ? action('compose', 'Đổi lịch của tôi', 'calendar-clock', 'soft', `data-type="swap" data-mass="${m.id}"`) : ''}
  ${canEditMass(s.user) ? action('duplicate', 'Nhân bản', 'copy', 'text-link', `data-id="${m.id}"`) : ''}
  </div></section>`,
      )
@@ -299,7 +299,7 @@ function calendar(s) {
 }
 export function massPage(s) {
   const count = (rows) => rows.filter((r) => r.date.startsWith(s.day.slice(0, 7))).length;
-  return `<div class="page-heading"><div><h2>Lịch lễ &amp; thánh ca</h2><p>Chọn ngày để xem bài hát và phân công. Một ngày có thể có nhiều mẫu lễ.</p></div>${canEditMass(s.user) ? addMass() : ''}</div>
+  return `<div class="page-heading"><div><h2>Lịch lễ &amp; thánh ca</h2><p>Chọn ngày và mở Chi tiết để xem bài đọc, thánh ca hoặc đăng ký đổi lịch.</p></div>${canEditMass(s.user) ? addMass() : ''}</div>
  <div class="tabs scopes" aria-label="Phạm vi lịch">${[
    ['all', 'Tất cả lễ', count(s.masses)],
    ['major', 'Chúa nhật &amp; lễ trọng', count(s.masses.filter(isMajor))],

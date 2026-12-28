@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gxtt-watermark-pwa-v34';
+const CACHE_NAME = 'gxtt-watermark-pwa-v35';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -20,6 +20,9 @@ const CORE_ASSETS = [
   './parish/lora-latin-ext.woff2',
   './parish/community.js',
   './parish/access.css',
+  './parish/admin.js',
+  './parish/wall.js',
+  './parish/wall.css',
   './parish/entry.js',
   './styles.css',
   './manifest.webmanifest',
@@ -148,15 +151,16 @@ self.addEventListener('push', (event) => {
       body: m.body,
       tag: 'gxtt-' + m.id,
       icon: './assets/icon-192.png',
-      data: { massId: m.massId, taskId: m.taskId },
+      data: { massId: m.massId, taskId: m.taskId, postId: m.postId },
     }),
   );
 });
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const link = new URL('./#masses', self.location);
-  const { taskId, massId } = event.notification.data;
-  link.hash = (taskId ? 'tasks/' : 'masses/') + encodeURIComponent(taskId || massId);
+  const { taskId, massId, postId } = event.notification.data;
+  link.hash =
+    (postId ? 'community/' : taskId ? 'tasks/' : 'masses/') + encodeURIComponent(postId || taskId || massId);
   event.waitUntil(
     (async () => {
       const tabs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
@@ -164,7 +168,10 @@ self.addEventListener('notificationclick', (event) => {
         (t) => new URL(t.url).origin === link.origin && ['/', '/index.html'].includes(new URL(t.url).pathname),
       );
       if (!tab) return self.clients.openWindow(link.href);
-      tab.postMessage({ type: taskId ? 'show-task' : 'show-mass', id: taskId || massId });
+      tab.postMessage({
+        type: postId ? 'show-post' : taskId ? 'show-task' : 'show-mass',
+        id: postId || taskId || massId,
+      });
       return tab.focus();
     })(),
   );

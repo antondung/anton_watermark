@@ -1,4 +1,5 @@
-import { directory, denied, error, trim } from './parish-records.mjs';
+import { randomUUID } from 'node:crypto';
+import { directory, denied, error, trim, editProfile } from './parish-records.mjs';
 import { activeMembers, accountList } from './parish-auth.mjs';
 
 export function assignmentPeople(state) {
@@ -29,36 +30,68 @@ function renameSwapSlots(posts, mass, field, account, name) {
   }
 }
 
+export const memberOps = ['linkMember', 'addProfile', 'removeProfile', 'grantAccount'];
 export function linkMember(state, cmd, user) {
-  if (user?.team !== 'board') throw denied();
+  if (!user?.primary) throw denied();
+  if (cmd.op === 'grantAccount') {
+    const account = accountList().find((a) => a.id === cmd.id);
+    if (!account || account.primary || account.disabled) throw denied();
+    if (directory(state).some((p) => p.accountId === account.id))
+      throw error(409, 'Hãy chỉnh quyền trong hồ sơ đã gắn.');
+    if (!['pending', 'member', 'board', 'media'].includes(cmd.grant))
+      throw error(400, 'Quyền tài khoản không hợp lệ.');
+    if ((state.directGrants?.[account.id] || 'pending') !== cmd.previous || cmd.version !== account.version)
+      throw error(409, 'Tài khoản đã thay đổi. Hãy mở lại.');
+    (state.directGrants ??= {})[account.id] = cmd.grant;
+    return;
+  }
+  if (cmd.op === 'addProfile') {
+    const id = 'person-' + randomUUID();
+    editProfile(state, id, cmd.profile);
+    return;
+  }
   const people = directory(state);
   const person = people.find((p) => p.id === cmd.person);
   if (!person) throw error(404, 'Không tìm thấy thành viên.');
+  if (cmd.version !== person.version) throw error(409, 'Hồ sơ đã thay đổi. Hãy mở lại.');
+  if (cmd.op === 'removeProfile') {
+    if (person.accountId) throw error(409, 'Gỡ liên kết tài khoản trước khi xóa hồ sơ.');
+    if (
+      state.items.some((r) =>
+        r.kind === 'task'
+          ? r.status !== 'done' && r.assignees?.includes(person.id)
+          : r.date >= new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10) &&
+            Object.values(r.links || {}).includes(person.id),
+      )
+    )
+      throw error(409, 'Hãy chuyển phân công còn hiệu lực trước khi xóa hồ sơ.');
+    (state.profiles ??= {})[person.id] = null;
+    return;
+  }
   if (cmd.previous !== person.accountId) throw error(409, 'Liên kết đã thay đổi. Vui lòng mở lại.');
   const relink = person.accountId !== cmd.accountId;
   const name = cmd.name === undefined ? person.name : trim(cmd.name, 100, true).normalize('NFC');
   if (cmd.name !== undefined && cmd.previousName !== person.name)
     throw error(409, 'Tên thành viên đã thay đổi. Vui lòng mở lại hồ sơ.');
   const accounts = accountList();
-  const oldAccount = accounts.find((a) => a.id === person.accountId);
+
   const nextAccount = accounts.find((a) => a.id === cmd.accountId);
   if ((cmd.access !== undefined || person.access === 'board') && cmd.previousAccess !== person.access)
     throw error(409, 'Quyền của hồ sơ đã thay đổi. Vui lòng mở lại.');
   const access = cmd.access ?? person.access;
   if (!['member', 'board'].includes(access)) throw error(400, 'Chọn quyền Thành viên hoặc Ban Điều hành.');
-  if (relink && (oldAccount?.primary || nextAccount?.primary) && !user.primary) throw denied();
   if (nextAccount?.primary && access !== 'board')
     throw error(400, 'Tài khoản Điều hành đầu tiên luôn giữ quyền quản lý.');
-  if (
-    !user.primary &&
-    (person.accountId === user.id || cmd.accountId === user.id) &&
-    (relink || access !== person.access)
-  )
-    throw denied();
   if (relink && cmd.accountId !== '') {
     if (!nextAccount || nextAccount.disabled) throw error(400, 'Tài khoản không còn hoạt động.');
     if (people.some((p) => p.id !== person.id && p.accountId === cmd.accountId))
       throw error(409, 'Tài khoản này đã gắn với thành viên khác.');
+  }
+  if (cmd.profile) editProfile(state, person.id, { ...cmd.profile, name });
+  (state.profileVersions ??= {})[person.id] = person.version + 1;
+  if (relink && state.directGrants) {
+    delete state.directGrants[person.accountId];
+    delete state.directGrants[cmd.accountId];
   }
   if (access !== person.access) (state.memberAccess ??= {})[person.id] = access;
   if (!relink && name === person.name) return;

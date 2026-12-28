@@ -180,7 +180,7 @@ function getCachedOrNewTls(ips) {
 }
 
 export function handleRequest(req, res) {
-  if (req.url === '/api/parish' || req.url === '/api/parish/events') {
+  if (req.url === '/api/parish' || req.url === '/api/parish/events' || req.url === '/api/parish/photos' || req.url.startsWith('/api/parish/photos/')) {
     parishApi(req, res);
     return;
   }

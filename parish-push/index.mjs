@@ -5,12 +5,11 @@ import { activeMembers, folder, preview, store, error } from '../parish-auth.mjs
 
 const path = join(folder, preview ? 'trial-reminders.json' : 'reminders.json');
 export const labels = {
-  service: 'Phụng vụ',
+  service: 'Đàn',
   readers: 'Bài đọc 1',
   reader2: 'Bài đọc 2',
   psalm: 'Hát đáp ca',
   prayer: 'Lời nguyện',
-  choir: 'Hát lễ',
 };
 const dayMs = 86400000;
 const shift = 7 * 3600000;
@@ -73,7 +72,12 @@ export function deviceSettings(user, cmd) {
     if (own.length >= 12) throw error(400, 'Đã đạt giới hạn 12 thiết bị.');
     const existing = data.devices.find((d) => d.sub.endpoint === sub.endpoint && d.owner === user.id);
     data.devices = data.devices.filter((d) => d.sub.endpoint !== sub.endpoint);
-    data.devices.push({ owner: user.id, sub, delivered: existing?.delivered || {} });
+    data.devices.push({
+      owner: user.id,
+      sub,
+      delivered: existing?.delivered || {},
+      since: existing?.since ?? Date.now(),
+    });
   } else {
     if (!cmd.endpoint) return;
     data.devices = data.devices.filter((d) => d.owner !== user.id || d.sub.endpoint !== cmd.endpoint);
@@ -98,7 +102,7 @@ function noticeId(item, recipient, fields, days) {
   const key =
     days === 'assigned' && item.kind === 'mass'
       ? fields
-          .filter((f) => f === 'readers' || f === 'reader2')
+          .filter((f) => ['readers', 'reader2', 'psalm'].includes(f))
           .map((f) => f + '-' + item.readingAt?.[f])
           .join(',')
       : item.kind === 'task'
@@ -130,7 +134,9 @@ export function due(items, now) {
       const prefix = !milestone
         ? task
           ? 'Bạn được giao việc'
-          : 'Bạn được phân công đọc sách'
+          : fields.includes('psalm')
+            ? 'Bạn được phân công hát đáp ca'
+            : 'Bạn được phân công đọc sách'
         : days
           ? 'Còn ' + days + ' ngày'
           : task
@@ -195,15 +201,17 @@ export function watchReminders(res, user) {
   });
 }
 let generation = 0;
-export async function dispatchReminders(items, now = Date.now(), deliver = send) {
+export async function dispatchReminders(items, now = Date.now(), deliver = send, alerts = []) {
   const current = ++generation;
   const data = db();
   const active = new Set(activeMembers().map((u) => u.id));
-  const events = due(items, now).filter((e) => active.has(e.recipient));
+  const events = [...due(items, now), ...alerts].filter((e) => active.has(e.recipient));
+  const currentAlerts = new Set(alerts.map((e) => e.id));
   const present = new Map(items.map((item) => [item.id, item]));
   const changed = new Set();
   const recent = data.history.filter((e) => {
     if (!active.has(e.recipient) || e.at < now - 30 * dayMs) return false;
+    if (e.postId) return currentAlerts.has(e.id);
     const item = present.get(e.taskId || e.massId);
     if (!item) return false;
     const fields = recipients(item).get(e.recipient);
@@ -239,6 +247,7 @@ export async function dispatchReminders(items, now = Date.now(), deliver = send)
       if (current !== generation) return;
       if (
         e.recipient !== device.owner ||
+        (e.postId && e.at < device.since) ||
         !data.devices.includes(device) ||
         device.delivered[e.id] ||
         device.retryAt > now

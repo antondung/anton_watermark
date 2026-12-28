@@ -1,0 +1,107 @@
+import { action, icon, esc, findText, teams } from './views.js';
+export const grantOf = (u) => (u.primary ? 'owner' : !u.verified ? 'pending' : u.media ? 'media' : u.team);
+const roleLabels = {
+  owner: 'Quản trị cao nhất',
+  pending: 'Chờ duyệt',
+  member: 'Thành viên',
+  board: 'Ban Điều hành',
+  media: 'Điều hành · Truyền thông',
+};
+export function accountRows(s) {
+  const profiles = new Map(s.directory.filter((r) => r.accountId).map((r) => [r.accountId, r]));
+  const selected = s.accounts.filter(
+    (u) =>
+      findText(u.name + ' @' + u.username, s.accountQuery) &&
+      (s.accountFilter === 'all' ||
+        (s.accountFilter === 'pending' && !u.verified && !u.disabled) ||
+        (s.accountFilter === 'locked' && u.disabled)),
+  );
+  return (
+    selected
+      .sort((a, b) => Number(a.verified) - Number(b.verified) || a.name.localeCompare(b.name, 'vi'))
+      .map((u) => {
+        const profile = profiles.get(u.id);
+        return `<button type="button" class="manage-row" data-action="admin-account" data-user="${u.id}">
+  <span class="person-icon">${icon(u.primary ? 'settings-2' : 'user-round')}</span>
+  <span class="person-text"><strong>${esc(u.name)}</strong><small>@${esc(u.username)} · ${profile ? 'Đã gắn hồ sơ' : 'Chưa gắn hồ sơ'}</small></span>
+  <span class="access-chip ${u.disabled ? 'locked' : grantOf(u)}">${u.disabled ? 'Đã khóa' : roleLabels[grantOf(u)]}</span>${icon('chevron-right')}</button>`;
+      })
+      .join('') || '<p class="void">Không có tài khoản phù hợp.</p>'
+  );
+}
+export function accountsPage(s) {
+  const pending = s.accounts.filter((u) => !u.disabled && !u.verified).length;
+  return `<div class="page-heading"><div><h2>Quản lý tài khoản</h2><p>${s.accounts.length} tài khoản · ${pending} chờ duyệt</p></div>${action('create-account', 'Tạo tài khoản', 'plus', 'solid')}</div>
+ <section class="panel admin-accounts"><div class="account-tools"><div class="switch">${Object.entries({
+   all: 'Tất cả',
+   pending: 'Chờ duyệt',
+   locked: 'Đã khóa',
+ })
+   .map(([key, title]) =>
+     action('account-filter', title, '', '', `data-mode="${key}" aria-pressed="${s.accountFilter === key}"`),
+   )
+   .join('')}</div>
+ <label class="filter-input">${icon('search')}<input type="search" id="accountQueryList" value="${esc(s.accountQuery)}" placeholder="Tìm tên hoặc @tài khoản" aria-label="Tìm tài khoản"></label></div>
+ <div id="allAccounts">${accountRows(s)}</div></section>`;
+}
+const footer = (label) =>
+  `<footer>${action('close', 'Hủy', '', 'white-btn')}<button class="solid" type="submit">${label}</button></footer>`;
+export function accountSettings(s, u) {
+  const profile = s.directory.find((p) => p.accountId === u.id);
+  const current = grantOf(u);
+  const title = `<div class="admin-id"><span class="person-icon">${icon('user-round')}</span><div><b>${esc(u.name)}</b><p>@${esc(u.username)}</p></div></div>`;
+  const free = s.directory
+    .filter((p) => !p.accountId)
+    .sort(
+      (a, b) =>
+        Number(!findText(a.name, u.name)) - Number(!findText(b.name, u.name)) ||
+        a.name.localeCompare(b.name, 'vi'),
+    );
+  return `<div class="sheet">${title}
+ ${
+   u.primary
+     ? '<p class="notice">Quản trị cao nhất có toàn quyền sử dụng website. Không thể khóa hoặc hạ quyền tài khoản này.</p>' +
+       action('password', 'Đổi mật khẩu của tôi', 'lock-keyhole', 'white-btn')
+     : u.disabled
+       ? '<p class="notice">Tài khoản đang khóa. Mở khóa trước khi phân quyền.</p>'
+       : profile
+         ? `<div class="notice">Quyền hiện tại · ${roleLabels[current]}</div>${action('profile', 'Chỉnh hồ sơ và quyền truy cập', 'pencil', 'soft', `data-person="${profile.id}"`)}`
+         : `<form id="grantForm" class="access-form"><label>Duyệt và phân quyền<select name="grant">${['pending', 'member', 'board', 'media'].map((g) => `<option value="${g}" ${g === current ? 'selected' : ''}>${roleLabels[g]}</option>`).join('')}</select></label>
+ <small>Chọn Thành viên để duyệt vào bảng tin nội bộ. Điều hành quản lý công việc, lịch lễ và hộp thư. Truyền thông còn được đăng tin công khai và dùng công cụ ảnh, video.</small>
+ <button type="submit" class="solid">Lưu quyền</button></form>
+ ${free.length ? `<form id="chooseProfile" class="access-form"><label>Hoặc gắn với hồ sơ có sẵn<select name="person" required><option value="">Chọn thành viên</option>${free.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></label><small>Khi gắn tài khoản, quyền sẽ theo hồ sơ bạn xác nhận.</small><button type="submit" class="soft">Mở hồ sơ để gắn</button></form>` : ''}`
+ }
+ ${u.primary ? '' : action('edit-user', 'Đặt lại mật khẩu hoặc ' + (u.disabled ? 'mở khóa' : 'khóa tài khoản'), 'lock-keyhole', 'white-btn', `data-user="${u.id}"`)}</div>`;
+}
+export function profileFields(p) {
+  return `<label>Nhóm thành viên<select name="kind">${Object.entries({
+    member: 'Thành viên',
+    music: 'Thành viên đàn',
+    adviser: 'Sơ đồng hành',
+  })
+    .map(([id, label]) => `<option value="${id}" ${p.kind === id ? 'selected' : ''}>${label}</option>`)
+    .join('')}</select></label>
+ <fieldset class="profile-teams" ${p.kind === 'adviser' ? 'hidden' : ''}><legend>Ban và chức vụ</legend>
+ ${['board', 'media', 'liturgy', 'charity']
+   .map((id) => {
+     const checked = Object.hasOwn(p.positions, id);
+     return `<div><label><input type="checkbox" name="department" value="${id}" ${checked ? 'checked' : ''}>${teams[id][0]}</label><input name="position_${id}" aria-label="Chức vụ ${teams[id][0]}" maxlength="160" placeholder="Chức vụ (nếu có)" value="${esc(p.positions[id])}" ${checked ? '' : 'disabled'}></div>`;
+   })
+   .join('')}</fieldset>
+ <label>Ghi chú<input name="note" maxlength="160" value="${esc(p.note)}" placeholder="Thông tin hiển thị cạnh tên"></label>`;
+}
+export function profileData(form) {
+  const data = new FormData(form);
+  const kind = data.get('kind');
+  return {
+    kind,
+    name: data.get('name').trim(),
+    note: data.get('note').trim(),
+    positions: Object.fromEntries(
+      (kind === 'adviser' ? [] : data.getAll('department')).map((d) => [d, data.get('position_' + d) || '']),
+    ),
+  };
+}
+export function addProfileForm() {
+  return `<form id="addProfileForm"><div class="sheet"><label>Họ và tên<input name="name" maxlength="100" required></label>${profileFields({ positions: {}, kind: 'member' })}</div>${footer('Thêm thành viên')}</form>`;
+}

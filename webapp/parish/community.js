@@ -1,3 +1,4 @@
+import { wallHeader, publicPage, attachment, tagPicker, tagged } from './wall.js';
 import { esc, icon, action, empty, shortDate, teams, states } from './views.js';
 export const slots = { readers: 'Bài đọc 1', reader2: 'Bài đọc 2', psalm: 'Hát đáp ca' };
 export const isInbox = (type) => ['complaint', 'proposal'].includes(type);
@@ -22,8 +23,29 @@ const fmt = (ms) =>
   });
 const open = (p) => ['open', 'pending'].includes(p.status);
 const label = (r) => r.date.split('-').reverse().join('/') + (r.time ? ' · ' + r.time : '') + ' · ' + r.title;
-const slotText = (x) =>
-  `<div class="duty"><strong>${esc(label(x))}</strong>${slots[x.field]} · ${esc(x.name)}</div>`;
+const slotText = (x, next) =>
+  `<div class="duty"><strong>${esc(label(x))}</strong>${slots[x.field]} · ${esc(x.name)}${next ? ' → <b>' + esc(next) + '</b>' : ''}</div>`;
+function swapSummary(p) {
+  const change = p.helper && ['pending', 'approved'].includes(p.status);
+  return (
+    (change
+      ? '<b>' + (p.status === 'approved' ? 'Phân công đã duyệt' : 'Đề nghị thay đổi · Chưa có hiệu lực') + '</b>'
+      : '') +
+    slotText(p.slot, change && p.helper.name) +
+    (p.exchange ? 'Lịch đổi lại' + slotText(p.exchange, change && p.slot.name) : '')
+  );
+}
+export function confirmSwap(p) {
+  const line = (slot, next) => label(slot) + ' · ' + slots[slot.field] + '\n' + slot.name + ' → ' + next;
+  return [
+    p.exchange ? 'Duyệt đổi hai buổi?' : 'Duyệt nhận thay?',
+    line(p.slot, p.helper.name),
+    p.exchange && line(p.exchange, p.slot.name),
+    'Lịch và thông báo sẽ chuyển sang người mới.',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+}
 const end = (title, disabled = false) =>
   `<footer>${action('close', 'Hủy', '', 'white-btn')}<button type="submit" class="solid" ${disabled ? 'disabled' : ''}>${title}</button></footer>`;
 
@@ -35,31 +57,47 @@ export function taskDetail(r) {
 export const signInPrompt = () =>
   empty(
     'lock-keyhole',
-    'Đăng nhập để trao đổi với các thành viên và đăng ký đổi lịch.',
+    'Đăng nhập bằng tài khoản đã gắn hồ sơ hoặc được duyệt để vào bảng tin nội bộ.',
     `<button data-page="auth" class="solid">Đăng nhập hoặc đăng ký</button>`,
   );
 export function communityPage(s) {
-  const head = `<div class="page-heading"><div><h2>Bảng tin chung</h2><p>Trao đổi, đề xuất và tìm người đổi lịch phục vụ</p></div>${s.user ? action('compose', 'Viết bài', 'plus', 'solid', 'data-type="post"') : ''}</div>`;
-  if (!s.user) return head + `<section class="panel">${signInPrompt()}</section>`;
+  const head = wallHeader(s);
+  if (s.wall === 'public') return head + publicPage(s, postCard);
+  if (!s.user?.verified)
+    return (
+      head +
+      '<section class="panel">' +
+      (s.user
+        ? empty(
+            'lock-keyhole',
+            'Tài khoản đang chờ duyệt',
+            '<p>Gửi tên đăng nhập cho quản trị viên để được gắn hồ sơ hoặc duyệt vào nhóm.</p>',
+          )
+        : signInPrompt()) +
+      '</section>'
+    );
   const filters = {
     all: 'Bảng tin',
     swap: 'Đổi lịch',
     ...(s.user.team === 'board' ? { proposal: 'Đề xuất ẩn danh', complaint: 'Khiếu nại ẩn danh' } : {}),
     mine: 'Của tôi',
   };
-  const list = s.posts.filter((p) =>
-    s.channel === 'mine'
-      ? p.author === s.user.id || p.helper?.id === s.user.id
-      : s.channel === 'all'
-        ? !isInbox(p.type)
-        : p.type === s.channel,
-  );
+  const list = s.posts
+    .filter((p) => p.type !== 'public')
+    .filter((p) =>
+      s.channel === 'mine'
+        ? p.author === s.user.id || p.slot?.account === s.user.id || p.helper?.id === s.user.id
+        : s.channel === 'all'
+          ? !isInbox(p.type)
+          : p.type === s.channel,
+    );
   const own = upcoming(s).filter((r) => Object.values(r.links || {}).includes(s.user.id));
   return (
     head +
     `<div class="tabs forum-tabs">${Object.entries(filters)
       .map(([k, v]) => action('channel', v, '', '', `data-mode="${k}" aria-pressed="${s.channel === k}"`))
       .join('')}</div>
+ ${s.channel === 'swap' ? swapGuide() : ''}
  <div class="forum-layout">
  <aside><section class="panel shortcuts"><h3>${icon('send')}Gửi yêu cầu</h3>
  ${action('compose', 'Đăng ký đổi lịch', 'calendar-clock', 'soft', 'data-type="swap"')}
@@ -78,24 +116,38 @@ export function communityPage(s) {
 }
 function postCard(p, u) {
   const btn = (id, title, style = 'text-link') => action(id, title, '', style, `data-post="${p.id}"`);
-  const author = p.author === u.id,
-    board = u.team === 'board',
-    pending = p.status === 'pending';
-  return `<article class="panel post">
- <div class="post-meta"><strong>${esc(p.name || 'Ẩn danh')}</strong><span>${kinds[p.type]}</span><small>${fmt(p.created)}</small></div>
- ${p.slot ? slotText(p.slot) : ''}${p.text ? `<p>${esc(p.text)}</p>` : ''}
- ${p.helper ? `<p>Người nhận thay <strong>${esc(p.helper.name)}</strong></p>` : ''}
- ${p.exchange ? 'Lịch đổi lại' + slotText(p.exchange) : ''}
+  const pub = p.type === 'public',
+    story = pub || p.type === 'post',
+    author = p.author === u?.id && !pub,
+    board = u?.team === 'board',
+    pending = p.status === 'pending',
+    manage = pub ? u?.media : author || board;
+  const manageStory = pub ? u?.media : author || u?.primary;
+  const canReply = u?.verified || p.replies.length;
+  return `<article class="panel post ${story ? 'social-post' : ''}" id="post-${p.id}">
+ <div class="post-meta">${pub ? '<img class="wall-avatar" src="./assets/icon-192.png" alt="">' : `<span class="person-icon">${icon(isInbox(p.type) ? 'lock-keyhole' : 'user-round')}</span>`}
+ <div class="post-author"><strong>${esc(p.name || 'Ẩn danh')}</strong><small>${fmt(p.created)}${p.updated ? ' · Đã sửa' : ''}</small></div>
+ <span>${pub ? (p.event ? 'Sự kiện' : 'Công khai') : kinds[p.type]}</span></div>
+ ${p.slot ? swapSummary(p) : ''}${p.text ? `<p>${esc(p.text)}</p>` : ''}
+ ${tagged(p.tags)}${attachment(p)}
  ${p.slot || !open(p) ? `<div class="post-state">${statuses[p.status]}${p.approvedBy ? ' · ' + esc(p.approvedBy) : ''}</div>` : ''}
  ${p.replies.length ? `<div class="reply-preview"><b>${esc(p.replies.at(-1).name || 'Ghi chú nội bộ')}</b> ${esc(p.replies.at(-1).text)}</div>` : ''}
  <div class="actions">
- ${btn('thread', (isInbox(p.type) ? 'Ghi chú nội bộ (' : 'Trao đổi (') + p.replies.length + ')')}
- ${p.slot && p.status === 'open' && !author && u.id !== p.slot.account ? btn('offer', 'Nhận thay', 'solid') : ''}
- ${pending && p.helper?.id === u.id ? btn('withdraw', 'Rút đề nghị') : ''}
+ ${story ? (u?.verified ? action('reaction', String(p.likes || 0) + ' Thích', 'hand-heart', 'text-link', `data-post="${p.id}" aria-pressed="${!!p.liked}"`) : `<small>${p.likes || 0} lượt thích</small>`) : ''}
+ ${canReply ? action('thread', (isInbox(p.type) ? 'Ghi chú' : story ? 'Bình luận' : 'Trao đổi') + ' (' + p.replies.length + ')', 'speech', 'text-link', `data-post="${p.id}"`) : ''}
+ ${pub ? action('share-post', 'Chia sẻ', 'share-2', 'text-link', `data-post="${p.id}"`) : ''}
+ ${story && manageStory && open(p) ? btn('edit-post', 'Sửa') : ''}
+ ${p.slot && p.status === 'open' && !author && u.id !== p.slot.account ? btn('offer', 'Nhận thay / Đổi buổi', 'solid') : ''}
+ ${pending && p.helper?.id === u?.id ? btn('withdraw', 'Rút đề nghị') : ''}
  ${pending && board ? btn('approve', 'Duyệt đổi lịch', 'solid') + btn('reject', 'Từ chối', 'danger-link') : ''}
- ${open(p) && (author || board) ? btn('closePost', p.slot ? 'Hủy yêu cầu' : isInbox(p.type) ? 'Đánh dấu đã xử lý' : 'Đóng trao đổi') : ''}
- ${(board || author) && p.status !== 'approved' ? btn('removePost', 'Xóa', 'danger-link') : ''}
+ ${!story && open(p) && (manage || p.slot?.account === u?.id) ? btn('closePost', p.slot ? 'Hủy yêu cầu' : 'Đánh dấu đã xử lý') : ''}
+ ${manage && p.status !== 'approved' ? btn('removePost', 'Xóa', 'danger-link') : ''}
  </div></article>`;
+}
+function swapGuide() {
+  return `<section class="panel swap-steps"><div><b>1 · Chọn phần cần đổi</b><p>Chọn Bài đọc 1, Bài đọc 2 hoặc Hát đáp ca trong lịch của bạn. Có thể nhắc tên người bạn muốn nhờ.</p></div>
+ <div><b>2 · Nhận thay hoặc đổi buổi</b><p>Người khác nhận thay, hoặc đề nghị đổi với một phần đã được giao ở lễ khác.</p></div>
+ <div><b>3 · Điều hành duyệt</b><p>Trước khi duyệt, người cũ vẫn phụ trách. Khi duyệt, lịch và lời nhắc chuyển sang người mới.</p></div></section>`;
 }
 const upcoming = (s) =>
   s.masses.filter((m) => Date.parse(m.date + 'T' + (m.time || '23:59') + ':00+07:00') > Date.now());
@@ -106,14 +158,22 @@ function dutyOptions(s, onlyMine, initial, exclude) {
       Object.entries(slots)
         .filter(
           ([f]) =>
+            !s.posts.some(
+              (p) =>
+                p.slot &&
+                open(p) &&
+                [p.slot, p.exchange].some((slot) => slot?.massId === m.id && slot.field === f),
+            ) &&
             m[f] &&
             (onlyMine
               ? m.links?.[f] === s.user.id
-              : s.user.team === 'board' || !m.assigned?.includes(f) || m.links?.[f] === s.user.id),
+              : m.links?.[f] &&
+                !m.links[f].startsWith('person-') &&
+                (s.user.team === 'board' || m.links[f] === s.user.id)),
         )
         .map(
           ([field, title]) =>
-            `<option value="${m.id}/${field}" ${initial === m.id ? 'selected' : ''}>${esc(label(m))} · ${title} · ${esc(m[field])}</option>`,
+            `<option value="${m.id}/${field}" >${esc(label(m))} · ${title} · ${esc(m[field])}</option>`,
         ),
     )
     .join('');
@@ -127,8 +187,8 @@ export function compose(s, type, initial) {
    swap
      ? options
        ? `<label>Phần phục vụ cần đổi<select required name="duty"><option value="">Chọn ngày lễ và phần phục vụ</option>${options}</select></label>
- <p>Lịch chỉ thay đổi khi Ban Điều hành duyệt người nhận.</p>`
-       : '<p class="notice">Chưa có lịch đọc sách hoặc hát đáp ca phù hợp. Bạn có thể viết bài trên bảng tin hoặc liên hệ Điều hành để được phân công.</p>'
+ <p>Đăng yêu cầu → Thành viên nhận thay hoặc đề nghị đổi buổi → Điều hành duyệt. Bạn vẫn phụ trách đến khi được duyệt.</p>${tagPicker(s)}`
+       : '<p class="notice">Không có phần đọc hoặc đáp ca khả dụng. Kiểm tra liên kết tài khoản hoặc xem yêu cầu đã đăng trong mục Đổi lịch.</p>'
      : ''
  }
  ${!swap || options ? `<label>${swap ? 'Lời nhắn (nếu có)' : 'Nội dung'}<textarea rows="5" maxlength="3000" name="text" ${swap ? '' : 'required'}></textarea></label>` : ''}
@@ -142,20 +202,20 @@ export function messages(p) {
     p.replies
       .map(
         (r) =>
-          `<article><b>${esc(r.name || 'Ghi chú nội bộ')}</b> <small>${fmt(r.created)}</small><p>${esc(r.text)}</p></article>`,
+          `<article><b>${esc(r.name || 'Ghi chú nội bộ')}</b> <small>${fmt(r.created)}</small><p>${esc(r.text)}</p>${tagged(r.tags)}</article>`,
       )
       .join('') || '<p>Chưa có phản hồi.</p>'
   );
 }
-export function thread(p) {
-  return `<div class="sheet thread"><div><b>${esc(p.name || 'Ẩn danh')}</b><p>${esc(p.text)}</p>${p.slot ? slotText(p.slot) : ''}</div><div id="threadMessages">${messages(p)}</div></div>
- ${open(p) ? `<form id="replyForm"><footer><textarea rows="2" name="text" required maxlength="1500" placeholder="Viết phản hồi…" aria-label="Phản hồi"></textarea><button class="solid" type="submit">Gửi</button></footer></form>` : '<footer>Trao đổi đã đóng</footer>'}`;
+export function thread(p, s) {
+  return `<div class="sheet thread"><div><b>${esc(p.name || 'Ẩn danh')}</b><p>${esc(p.text)}</p>${p.slot ? swapSummary(p) : ''}</div><div id="threadMessages">${messages(p)}</div></div>
+ ${open(p) && s.user?.verified ? `<form id="replyForm">${['post', 'swap'].includes(p.type) ? tagPicker(s) : p.type === 'public' ? '<p class="public-reply">Bình luận và tên của bạn sẽ hiển thị công khai.</p>' : ''}<footer><textarea rows="2" name="text" required maxlength="1500" placeholder="Viết phản hồi…" aria-label="Phản hồi"></textarea><button class="solid" type="submit">Gửi</button></footer></form>` : open(p) ? '<footer>Chỉ thành viên đã duyệt mới có thể bình luận.</footer>' : '<footer>Trao đổi đã đóng</footer>'}`;
 }
 export function reminders(s) {
-  return `<div class="sheet reminders"><h3>Phân công của bạn</h3><p>Bạn nhận thông báo ngay khi được phân công đọc sách hoặc giao việc. Lời nhắc được gửi trước 6 ngày, 3 ngày và sáng ngày lễ hoặc ngày đến hạn, lúc 6 giờ theo giờ Việt Nam. Với lễ trước 7 giờ, lời nhắc trong ngày đến trước lễ một giờ.</p>
+  return `<div class="sheet reminders"><h3>Phân công của bạn</h3><p>Bạn nhận thông báo khi được nhắc tên, giao việc, phân công đọc sách hoặc hát đáp ca. Lời nhắc được gửi trước 6 ngày, 3 ngày và sáng ngày lễ hoặc ngày đến hạn, lúc 6 giờ theo giờ Việt Nam. Với lễ trước 7 giờ, lời nhắc trong ngày đến trước lễ một giờ.</p>
  ${action('push', 'Bật thông báo trên thiết bị', 'bell', 'soft', 'id="pushToggle"')}
  <small id="pushStatus" role="status"></small>
- ${s.notifications.map((n) => `<button data-action="${n.taskId ? 'view-task' : 'view-mass'}" data-id="${n.taskId || n.massId}"><small>${fmt(n.at)}</small><strong>${esc(n.title)}</strong>${esc(n.body)}</button>`).join('') || '<p>Chưa có nhắc lịch.</p>'}</div>`;
+ ${s.notifications.map((n) => `<button data-action="${n.postId ? 'jump-post' : n.taskId ? 'view-task' : 'view-mass'}" ${n.postId ? 'data-post="' + n.postId + '"' : 'data-id="' + (n.taskId || n.massId) + '"'}><small>${fmt(n.at)}</small><strong>${esc(n.title)}</strong>${esc(n.body)}</button>`).join('') || '<p>Chưa có nhắc lịch.</p>'}</div>`;
 }
 export async function device() {
   if (!('Notification' in window) || !('PushManager' in window) || !navigator.serviceWorker) return null;

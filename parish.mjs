@@ -1,8 +1,11 @@
-import { assignmentPeople, linkMember } from './parish-directory.mjs';
+import { photoRequest, cleanPhotos } from './parish-photos.mjs';
+import { assignmentPeople, linkMember, memberOps } from './parish-directory.mjs';
 import { directory, importDirectory, parishFile as file } from './parish-records.mjs';
 import { accountList } from './parish-auth.mjs';
 import {
   changeCommunity,
+  memberTags,
+  communityAlerts,
   communityView,
   communityOps,
   markChanged,
@@ -60,7 +63,7 @@ export function validateItem(data) {
       throw error(400, 'Chọn giờ lễ hợp lệ.');
     item.time = data.time;
     item.solemn = data.solemn === true;
-    for (const field of ['place', 'service', 'readers', 'reader2', 'psalm', 'prayer', 'choir'])
+    for (const field of ['place', 'service', 'readers', 'reader2', 'psalm', 'prayer'])
       item[field] = trim(data[field] ?? '', 300);
     if (!Array.isArray(data.songs) || data.songs.length !== 6) throw error(400, 'Cần đủ sáu mục thánh ca.');
     item.songs = data.songs.map((s) => trim(s, 500));
@@ -163,7 +166,7 @@ async function body(req) {
       'logout',
       'addUser',
       'saveUser',
-      'linkMember',
+      ...memberOps,
       'importDirectory',
       'password',
       'create',
@@ -181,7 +184,7 @@ function trackReadings(items) {
     const now = Date.now();
     for (const mass of items) {
       if (mass.kind !== 'mass') continue;
-      for (const field of ['readers', 'reader2']) {
+      for (const field of ['readers', 'reader2', 'psalm']) {
         const account = mass.links?.[field];
         if (previous.get(mass.id)?.[field] === account) continue;
         if (account && !account.startsWith('person-')) (mass.readingAt ??= {})[field] = now;
@@ -201,6 +204,11 @@ export async function parishApi(req, res) {
   };
   try {
     const ctx = connection(req, res);
+    if (req.url.startsWith('/api/parish/photos')) {
+      const { user } = await authorize(ctx, null);
+      await photoRequest(req, res, user, req.method === 'POST' ? null : read());
+      return;
+    }
     if (req.url === '/api/parish/events') {
       if (req.method !== 'GET') throw error(405, 'Phương thức không hỗ trợ.');
       return watchReminders(res, (await authorize(ctx, null)).user);
@@ -210,11 +218,15 @@ export async function parishApi(req, res) {
     const auth = await authorize(ctx, cmd);
     const state = read();
     let user = auth.user;
+    if (cmd?.op === 'subscribe' && !user?.verified) throw denied();
     if (cmd?.op === 'importDirectory') {
       importDirectory(cmd.rows, user);
-    } else if (['create', 'update', 'delete', 'linkMember'].includes(cmd?.op) || communityOps.includes(cmd?.op)) {
+    } else if (['create', 'update', 'delete', ...memberOps].includes(cmd?.op) || communityOps.includes(cmd?.op)) {
       const recordAssignments = trackReadings(state.items);
-      if (cmd.op === 'linkMember') {
+      const oldPhotos = ['editPost', 'removePost'].includes(cmd.op)
+        ? state.posts?.find((p) => p.id === cmd.post)?.photos || []
+        : [];
+      if (memberOps.includes(cmd.op)) {
         linkMember(state, cmd, user);
         markChanged(state);
       } else if (communityOps.includes(cmd.op)) changeCommunity(state, cmd, user);
@@ -222,11 +234,16 @@ export async function parishApi(req, res) {
       recordAssignments();
       state.revision++;
       store(file, state);
+      if (['publish', 'editPost', 'removePost'].includes(cmd.op)) {
+        const after = cmd.op === 'publish' ? state.posts[0] : state.posts.find((p) => p.id === cmd.post);
+        cleanPhotos(oldPhotos, after?.photos || []);
+      }
       schedule(state);
-      if (cmd.op === 'linkMember') {
+      if (memberOps.includes(cmd.op)) {
         user = auth.user = accountList().find((a) => a.id === user.id);
       }
     }
+    if (cmd?.op === 'saveUser') schedule(state);
     if (deviceOps.includes(cmd?.op) || cmd?.op === 'logout' || cmd?.op === 'saveUser')
       deviceSettings(auth.signedOut || user, cmd);
     delete auth.signedOut;
@@ -236,17 +253,18 @@ export async function parishApi(req, res) {
     const items = unchanged
       ? undefined
       : state.items
-          .filter((r) => user || r.kind === 'mass')
+          .filter((r) => user?.verified || r.kind === 'mass')
           .map((r) => {
             if (r.kind === 'task') {
               const { assignees = [], assignedAt, ...row } = r;
               row.assignees = user.team === 'board' ? assignees : assignees.filter((id) => id === user.id);
               return row;
             }
-            if (!r.links) return r;
-            const { links, readingAt, ...row } = r;
+            const { links: raw, readingAt, choir, ...row } = r;
+            if (!raw) return row;
+            const { choir: oldChoir, ...links } = raw;
             if (user?.team === 'board') return { ...row, links };
-            if (user) {
+            if (user?.verified) {
               row.links = Object.fromEntries(Object.entries(links).filter(([, id]) => id === user.id));
               row.assigned = Object.keys(links).filter((f) => links[f]);
             }
@@ -254,11 +272,15 @@ export async function parishApi(req, res) {
           });
     respond(200, {
       ...auth,
-      ...(user?.team === 'board' ? { directory: directory(state), accounts: accountList() } : {}),
+      ...(user?.primary ? { directory: directory(state), accounts: accountList() } : {}),
+      ...(user?.team === 'board'
+        ? { candidates: assignmentPeople(state).map(({ id, name }) => ({ id, name })) }
+        : {}),
+      ...(user?.verified ? { tagPeople: memberTags(user) } : {}),
       revision,
       items,
       posts: communityView(state, user),
-      ...(user ? reminderView(user) : {}),
+      ...(user?.verified ? reminderView(user) : {}),
     });
   } catch (err) {
     respond(err.status || 500, {
@@ -267,7 +289,9 @@ export async function parishApi(req, res) {
   }
 }
 function schedule(state) {
-  dispatchReminders(state.items).catch(() => console.error('Không thể xử lý nhắc lịch.'));
+  dispatchReminders(state.items, Date.now(), undefined, communityAlerts(state.posts)).catch(() =>
+    console.error('Không thể xử lý nhắc lịch.'),
+  );
 }
 export function startReminders() {
   const tick = () => {
