@@ -26,6 +26,7 @@ const MIME = {
   '.json': 'application/json; charset=utf-8',
   '.png': 'image/png',
   '.webp': 'image/webp',
+  '.mp3': 'audio/mpeg',
   '.ttf': 'font/ttf',
   '.woff2': 'font/woff2',
   '.otf': 'font/otf',
@@ -224,7 +225,8 @@ export function handleRequest(req, res) {
   const relative = path.relative(rootDir,fullPath).split(path.sep).join('/');
   const publicFile = /^(index\.html|styles\.css|sw\.js|manifest\.webmanifest|parish\/[a-z0-9-]+\.(?:css|js|svg|webp|woff2)|assets\/(?:icon-192|icon-512|icon-maskable-512|apple-touch-icon|logo-trimmed)\.png)$/.test(relative);
   const portfolioFile = /^portfolio\/(?:index\.html|portfolio\.(?:css|js)|catalog\.js|editor\.(?:js|css)|newsreader-(?:latin|vietnamese)-(?:normal|italic)\.woff2|album\/[a-z0-9-]+\.webp)$/.test(relative);
-  if(!publicFile && !portfolioFile && !mediaAccess(req)){
+  const albumMusic = relative === 'portfolio/vi-ngoai-chua-ra-2.mp3';
+  if(!publicFile && !portfolioFile && !albumMusic && !mediaAccess(req)){
     res.writeHead(403,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'});
     res.end('Chỉ tài khoản Ban Truyền thông được sử dụng khu vực này.');
     return;
@@ -236,18 +238,40 @@ export function handleRequest(req, res) {
       return;
     }
     const ext = path.extname(fullPath).toLowerCase();
-    res.writeHead(200, {
+    const headers = {
       'Content-Type': MIME[ext] || 'application/octet-stream',
       'Content-Length': stat.size,
-      'Cache-Control': 'no-store',
+      'Cache-Control': albumMusic ? 'public, max-age=86400' : 'no-store',
       'Cross-Origin-Opener-Policy': 'same-origin',
       'Cross-Origin-Embedder-Policy': 'credentialless'
-    });
+    };
+    let range;
+    if (albumMusic) {
+      // Media players, including mobile Safari, request individual byte ranges.
+      headers['Accept-Ranges'] = 'bytes';
+      const match = req.method === 'GET' && /^bytes=(\d*)-(\d*)$/i.exec(req.headers.range || '');
+      if (match && (match[1] || match[2])) {
+        const start = match[1] ? Number(match[1]) : Math.max(0, stat.size - Number(match[2]));
+        const end = match[1] && match[2] ? Math.min(Number(match[2]), stat.size - 1) : stat.size - 1;
+        if (start > end) {
+          res.writeHead(416, { 'Content-Range': 'bytes */' + stat.size });
+          res.end();
+          return;
+        }
+        range = { start, end };
+        headers['Content-Length'] = end - start + 1;
+        headers['Content-Range'] = 'bytes ' + start + '-' + end + '/' + stat.size;
+      }
+    }
+    res.writeHead(range ? 206 : 200, headers);
     if (req.method === 'HEAD') {
       res.end();
       return;
     }
-    fs.createReadStream(fullPath).pipe(res);
+    const file = fs.createReadStream(fullPath, range);
+    res.on('close', () => file.destroy());
+    file.on('error', () => res.destroy());
+    file.pipe(res);
   });
 }
 

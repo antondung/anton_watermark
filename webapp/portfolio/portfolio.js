@@ -1,24 +1,25 @@
-import { scenes, photos as collection, chapters as stories, imageURL, captions } from './catalog.js';
+import {
+  scenes,
+  albumGroups,
+  defaultLibrary,
+  galleryPhotos,
+  groupLabel,
+  chapters as stories,
+  imageURL,
+  captions,
+} from './catalog.js';
 const endpoint = '/api/parish/album';
 const grid = document.querySelector('#grid');
-document.querySelector('#album .tag').textContent = collection.length + ' ảnh';
+
 const slotNodes = new Map();
 const chapterNodes = [];
-for (const [i, entry] of collection.entries()) {
-  const tile = document.querySelector('#tile-template').content.firstElementChild.cloneNode(true);
-  tile.dataset.photo = i;
-  tile.dataset.group = entry.group;
-  tile.hidden = i >= 15;
-  slotNodes.set(entry.key, tile.querySelector('img'));
-  grid.append(tile);
-}
+
 for (const [i, scene] of stories.entries()) {
   const article = document.querySelector('#chapter-template').content.firstElementChild.cloneNode(true);
   article.id = 'chuong-' + (i + 1);
   article.querySelector('.tag').textContent = '0' + (i + 1) + ' / 0' + stories.length;
   const button = article.querySelector('a');
-  const first = collection.findIndex((p) => p.group === i);
-  button.dataset.photo = first;
+  button.hidden = true;
   article.classList.toggle('current', i === 0);
   article.inert = i !== 0;
   slotNodes.set(scene.key, article.querySelector('img'));
@@ -36,21 +37,16 @@ function heading(el, entry) {
 }
 const originalCaption = document.querySelector('#cover-caption').cloneNode(true);
 function applyAlbum(data) {
-  for (const spec of [...scenes, ...collection]) {
+  for (const spec of scenes) {
     const item = { ...spec, ...data[spec.key] };
     const img = slotNodes.get(item.key);
     if (img) {
       const url = imageURL(item),
         small = imageURL(item, true);
-      const tile = img.closest('a[data-photo]');
-      img.alt = tile ? item.caption : item.photos ? item.caption || item.label : captions.get(item.source);
-      if (tile) {
-        tile.href = url;
-        tile.querySelector('b').textContent = item.caption;
-      }
+      img.alt = item.photos ? item.caption || item.label : captions.get(item.source);
       if (img.dataset.url !== url) {
         img.dataset.url = url;
-        if (!tile && !item.key.startsWith('float-')) {
+        if (!item.key.startsWith('float-')) {
           const cover = item.key === 'cover';
           if (cover) {
             img.parentElement.classList.toggle('group-shot', item.source === 'img-3045' && !item.photos);
@@ -78,10 +74,6 @@ function applyAlbum(data) {
       heading(parent.querySelector('h2'), item);
       parent.querySelector('.description').textContent = item.caption;
     }
-  }
-  for (const article of chapterNodes) {
-    const a = article.querySelector('a');
-    a.href = grid.children[Number(a.dataset.photo)].href;
   }
 }
 applyAlbum({});
@@ -324,9 +316,7 @@ steps.forEach(
 const fromLink = steps.findIndex((a) => a.hash === location.hash);
 if (fromLink !== -1) gotoChapter(fromLink, true);
 const menu = $('#menu'),
-  viewer = $('#viewer'),
-  photos = all('.photos a'),
-  filters = all('.filters button');
+  viewer = $('#viewer');
 const full = $('img', viewer),
   caption = $('figcaption', viewer);
 $('.menu-open').onclick = () => menu.showModal();
@@ -350,57 +340,115 @@ for (const dialog of [menu, viewer]) {
     if (e.target === dialog) dialog.close();
   });
 }
-const expand = $('.expand');
-let group = 'all',
-  expanded = false;
+const expand = $('.expand'),
+  filters = $('.filters'),
+  empty = $('#album-message');
+let photos = [],
+  group = 'all',
+  expanded = false,
+  current = 0,
+  list = [],
+  viewerGroup = 'all';
+const inGroup = (id) => (id === 'all' ? photos : photos.filter((tile) => tile.dataset.group === id));
 function renderSelection() {
-  expand.hidden = group !== 'all';
+  const matches = inGroup(group);
+  for (const b of filters.children) b.setAttribute('aria-pressed', String(b.dataset.filter === group));
+  $('#album .tag').textContent = matches.length + ' ảnh';
+  expand.hidden = matches.length <= 15;
   expand.setAttribute('aria-expanded', String(expanded));
-  expand.textContent = expanded ? 'Thu gọn album' : 'Xem tất cả ' + photos.length + ' ảnh';
-  photos.forEach((photo, i) => {
-    photo.hidden = group === 'all' ? !expanded && i >= 15 : group !== photo.dataset.group;
-  });
+  expand.textContent = expanded ? 'Thu gọn album' : 'Xem tất cả ' + matches.length + ' ảnh';
+  const shown = new Set(expanded ? matches : matches.slice(0, 15));
+  for (const photo of photos) photo.hidden = !shown.has(photo);
+  empty.hidden = !!matches.length;
+  empty.textContent = 'Chưa có ảnh trong thư viện.';
+  filters.hidden = !photos.length;
 }
-renderSelection();
+function rebuildGallery(data) {
+  const selected = list[current]?.dataset.photo;
+  const previous = new Map(photos.map((node) => [node.dataset.photo, node]));
+  const collection = galleryPhotos(data);
+  const topics = albumGroups(data.library || defaultLibrary());
+  const active = new Set(collection.map((spec) => spec.group));
+  if (!active.has(group)) group = 'all';
+  const names = [{ id: 'all', name: 'Tất cả' }, ...topics.filter((t) => active.has(t.id))];
+  filters.replaceChildren(
+    ...names.map((t) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.filter = t.id;
+      button.textContent = groupLabel(t);
+      if (t.id.startsWith('event-')) button.className = 'event-filter';
+      return button;
+    }),
+  );
+  photos = collection.map((item) => {
+    const tile = previous.get(item.key) || $('#tile-template').content.firstElementChild.cloneNode(true);
+    tile.dataset.photo = item.key;
+    tile.dataset.group = item.group;
+    tile.href = imageURL(item);
+    const img = $('img', tile);
+    const small = imageURL(item, true);
+    if (img.getAttribute('src') !== small) img.src = small;
+    img.alt = item.caption;
+    $('b', tile).textContent = item.caption;
+    return tile;
+  });
+  renderSelection();
+  grid.replaceChildren(...photos);
+  chapterNodes.forEach((article, i) => {
+    const button = $('a', article);
+    const first = photos.find((p) => p.dataset.group === String(i));
+    button.hidden = !first;
+    if (first) {
+      button.href = first.href;
+      button.dataset.photo = first.dataset.photo;
+    } else {
+      button.removeAttribute('href');
+      delete button.dataset.photo;
+    }
+  });
+  if (viewer.open) {
+    list = inGroup(viewerGroup);
+    const idx = list.findIndex((tile) => tile.dataset.photo === selected);
+    if (!list.length) viewer.close();
+    else showPhoto(idx >= 0 ? idx : Math.min(current, list.length - 1));
+  }
+}
 expand.onclick = () => {
   expanded = !expanded;
   renderSelection();
   if (!expanded) $('#album').scrollIntoView();
 };
-let current = 0,
-  list = photos;
 function showPhoto(pos) {
+  if (!list.length) return;
   current = (pos + list.length) % list.length;
   const link = list[current];
   const alt = $('img', link).alt;
   full.alt = alt;
-  full.src = link.href;
+  if (full.src !== link.href) full.src = link.href;
   caption.textContent = alt;
   $('.count', viewer).textContent = String(current + 1).padStart(2, '0') + ' / ' + list.length;
   if (!viewer.open) viewer.showModal();
 }
-all('a[data-photo]').forEach((link) =>
-  link.addEventListener('click', (e) => {
-    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-    e.preventDefault();
-    const target = photos[Number(link.dataset.photo)];
-    list = link.closest('.chapters')
-      ? photos.filter((a) => a.dataset.group === target.dataset.group)
-      : group === 'all'
-        ? photos
-        : photos.filter((a) => !a.hidden);
-    showPhoto(list.indexOf(target));
-  }),
-);
-filters.forEach(
-  (button) =>
-    (button.onclick = () => {
-      group = button.dataset.filter;
-      expanded = false;
-      filters.forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
-      renderSelection();
-    }),
-);
+function openPhoto(e) {
+  const link = e.target.closest('a[data-photo]');
+  if (!link || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  const target = photos.find((tile) => tile.dataset.photo === link.dataset.photo);
+  if (!target) return;
+  viewerGroup = link.closest('.chapters') ? target.dataset.group : group;
+  list = inGroup(viewerGroup);
+  showPhoto(list.indexOf(target));
+}
+grid.addEventListener('click', openPhoto);
+$('.chapters').addEventListener('click', openPhoto);
+filters.onclick = (e) => {
+  const button = e.target.closest('button');
+  if (!button) return;
+  group = button.dataset.filter;
+  expanded = false;
+  renderSelection();
+};
 $('.prev').onclick = () => showPhoto(current - 1);
 $('.next').onclick = () => showPhoto(current + 1);
 viewer.addEventListener('keydown', (e) => {
@@ -436,55 +484,60 @@ requestAnimationFrame(() => {
   });
 });
 
-// Optional wind and surf. Generate noise locally, starting only after a tap.
+// Assign the source only after a gesture, even if the browser ignores preload="none".
 const soundButton = $('.sound');
-let audio;
-async function toggleSound() {
-  if (!audio) {
-    const Context = window.AudioContext || window.webkitAudioContext;
-    if (!Context) {
-      soundButton.hidden = true;
-      return;
-    }
-    audio = new Context();
-    const wind = audio.createBufferSource();
-    const buffer = audio.createBuffer(1, audio.sampleRate * 8, audio.sampleRate);
-    const samples = buffer.getChannelData(0);
-    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
-    wind.buffer = buffer;
-    wind.loop = true;
-    const filter = audio.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.value = 720;
-    filter.Q.value = -3;
-    const level = audio.createGain();
-    level.gain.value = 0.07;
-    const wave = audio.createOscillator();
-    wave.frequency.value = 0.124;
-    const depth = audio.createGain();
-    depth.gain.value = 440;
-    wave.connect(depth).connect(filter.frequency);
-    wind.connect(filter).connect(level).connect(audio.destination);
-    wave.start();
-    wind.start();
-  }
-  const play = soundButton.getAttribute('aria-pressed') !== 'true';
-  if (play) await audio.resume();
-  else await audio.suspend();
-  soundButton.setAttribute('aria-pressed', String(play));
-  soundButton.title = play ? 'Tắt tiếng sóng' : 'Bật tiếng sóng';
+const music = $('#album-music');
+const musicNote = $('#music-note');
+let noteTimer;
+let resumeOnShow = false;
+function showMusicNote(text) {
+  clearTimeout(noteTimer);
+  musicNote.textContent = text;
+  if (text) noteTimer = setTimeout(() => (musicNote.textContent = ''), 3500);
 }
-soundButton.onclick = () =>
-  toggleSound().catch(() => {
-    soundButton.title = 'Thiết bị không thể phát âm thanh';
-  });
+function syncSound() {
+  const enabled = !music.paused && !music.error;
+  soundButton.setAttribute('aria-pressed', String(enabled));
+  soundButton.title = (enabled ? 'Tạm dừng' : 'Phát nhạc') + ' · Vì Ngoài Chúa Ra 2';
+}
+function musicFailed() {
+  resumeOnShow = false;
+  music.pause();
+  syncSound();
+  showMusicNote('Chưa phát được nhạc. Bấm nút loa để thử lại.');
+}
+async function playMusic() {
+  if (!music.src) music.src = music.dataset.src;
+  else if (music.error) music.load();
+  try {
+    await music.play();
+  } catch (err) {
+    // A quick second tap or switching tabs can cancel a pending play request.
+    if (err.name !== 'AbortError') musicFailed();
+  }
+}
+music.addEventListener('play', syncSound);
+music.addEventListener('pause', syncSound);
+music.addEventListener('error', musicFailed);
+soundButton.onclick = () => {
+  if (music.paused || music.error) {
+    showMusicNote('Vì Ngoài Chúa Ra 2 · Angelo Band');
+    playMusic();
+  } else {
+    music.pause();
+    showMusicNote('');
+  }
+};
 document.addEventListener('visibilitychange', () => {
-  if (audio && soundButton.getAttribute('aria-pressed') === 'true') {
-    if (document.hidden) audio.suspend();
-    else audio.resume();
+  if (document.hidden) {
+    resumeOnShow = !music.paused;
+    music.pause();
+  } else if (resumeOnShow) {
+    resumeOnShow = false;
+    playMusic();
   }
 });
-// Public content remains usable with the built-in photographs if the server is offline.
+// Leave the introduction visible if the gallery cannot be loaded.
 const editButton = $('.edit-album'),
   editCurrent = $('.edit-current');
 let editorData,
@@ -493,7 +546,7 @@ function receive(data) {
   editorData = data;
   editButton.hidden = editCurrent.hidden = !data.actor;
   applyAlbum(data.entries);
-  if (viewer.open) showPhoto(current);
+  rebuildGallery(data);
 }
 async function refreshAlbum() {
   const id = ++syncId;
@@ -503,27 +556,35 @@ async function refreshAlbum() {
     const data = await res.json();
     if (id === syncId) receive(data);
   } catch {
-    if (id === syncId) editButton.hidden = editCurrent.hidden = true;
+    if (id === syncId) {
+      editButton.hidden = editCurrent.hidden = true;
+      if (!editorData) empty.textContent = 'Chưa tải được thư viện. Vui lòng tải lại trang.';
+    }
   }
 }
 async function openEditor(key) {
   if (!editorData?.actor) return;
   const { editAlbum } = await import('./editor.js');
-  editAlbum(key, editorData, (updated) => {
-    ++syncId;
-    receive(updated);
-  });
+  editAlbum(
+    key,
+    editorData,
+    (updated) => {
+      ++syncId;
+      receive(updated);
+    },
+    viewer.open ? viewerGroup : group,
+  );
 }
 editButton.onclick = () => {
   let key = 'cover';
   if ($('#ket-noi').getBoundingClientRect().top < innerHeight * 0.6) key = 'closing';
   else if ($('#album').getBoundingClientRect().top < innerHeight * 0.6)
-    key = collection[Number($('.photos a:not([hidden])').dataset.photo)].key;
+    key = $('.photos a:not([hidden])')?.dataset.photo || 'photos';
   else if (journey.getBoundingClientRect().top < innerHeight * 0.6 && active >= 0) key = stories[active].key;
   else if (stage.classList.contains('shown')) key = 'intro';
   openEditor(key);
 };
-editCurrent.onclick = () => openEditor(collection[Number(list[current].dataset.photo)].key);
+editCurrent.onclick = () => openEditor(list[current].dataset.photo);
 refreshAlbum();
 window.addEventListener('pageshow', (e) => {
   if (e.persisted) refreshAlbum();

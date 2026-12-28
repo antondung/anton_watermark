@@ -137,3 +137,22 @@ export function imageURL(item, small = false) {
   if (item.photos?.length) return '/api/parish/photos/' + item.photos[small ? 1 : 0];
   return '/portfolio/album/' + item.source + (small ? '-sm' : '') + '.webp';
 }
+
+// The six permanent stories keep their numeric group IDs across upgrades.
+// A missing library is an existing installation that only has per-photo edits.
+export function defaultLibrary() {
+  return { version: 0, order: photos.map((photo) => photo.key), events: [] };
+}
+export function albumGroups(library) {
+  return [...library.events, ...topics.map((name, index) => ({ id: String(index), name }))];
+}
+export function groupLabel(group) {
+  return group.date ? group.name + ' · ' + group.date.split('-').reverse().join('/') : group.name;
+}
+export function galleryPhotos({ library = defaultLibrary(), entries: overrides = {} }) {
+  return library.order.map((key) => {
+    const item = { ...(entries.get(key) || { key, limit: 160 }), ...overrides[key] };
+    return { ...item, group: String(item.group) };
+  });
+}
+export const batchLimit = 12;

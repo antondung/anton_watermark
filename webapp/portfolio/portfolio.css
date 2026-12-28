@@ -253,6 +253,23 @@ h2 {
 .motion svg {
   width: 18px;
 }
+#music-note:not(:empty) {
+  position: fixed;
+  z-index: 9;
+  pointer-events: none;
+  bottom: max(80px, calc(3.6svh + 60px));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 90vw;
+  border-radius: 18px;
+  background: #151426ed;
+  border: var(--rule);
+  padding: 10px 16px;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: center;
+}
 .audible,
 .sound[aria-pressed='true'] .muted,
 .play,
@@ -1470,4 +1487,24 @@ footer h2.long,
   .hero .lead {
     bottom: 6%;
   }
+}
+.filters button.event-filter {
+  max-width: 100%;
+  grid-column: 1 / -1;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+.filters .event-filter::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 8px;
+  vertical-align: 1px;
+  border-radius: 50%;
+  background: #eba981;
+}
+#album-message {
+  font-size: 16px;
+  color: #e0dce3;
 }

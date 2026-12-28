@@ -194,15 +194,8 @@
       <section class="album" id="album">
         <p class="kicker"><span class="spark"></span> Album ảnh <span class="tag"></span></p>
         <h2>Những <i>khoảnh khắc.</i></h2>
-        <nav class="filters" aria-label="Lọc ảnh theo chủ đề">
-          <button data-filter="all" aria-pressed="true">Tất cả</button
-          ><button data-filter="0" aria-pressed="false">Giáng Sinh</button>
-          <button data-filter="1" aria-pressed="false">Thánh giá</button>
-          <button data-filter="2" aria-pressed="false">Thánh lễ</button>
-          <button data-filter="3" aria-pressed="false">Cầu nguyện</button>
-          <button data-filter="4" aria-pressed="false">Bác ái</button>
-          <button data-filter="5" aria-pressed="false">Bên nhau</button>
-        </nav>
+        <nav class="filters" aria-label="Lọc ảnh theo chủ đề" hidden></nav>
+        <p id="album-message" role="status">Đang tải thư viện ảnh…</p>
         <template id="tile-template">
           <a
             ><img loading="lazy" decoding="async" alt="" /><span
@@ -211,7 +204,9 @@
           ></a>
         </template>
         <div class="photos" id="grid"></div>
-        <button class="expand pill outline" aria-controls="grid" aria-expanded="false">Xem tất cả ảnh</button>
+        <button class="expand pill outline" hidden aria-controls="grid" aria-expanded="false">
+          Xem tất cả ảnh
+        </button>
       </section>
     </main>
     <footer id="ket-noi">
@@ -266,7 +261,15 @@
       </svg>
       Sửa album
     </button>
-    <button class="sound round outline" aria-label="Tiếng sóng" title="Bật tiếng sóng" aria-pressed="false">
+    <audio id="album-music" preload="none" loop data-src="/portfolio/vi-ngoai-chua-ra-2.mp3"></audio>
+    <span id="music-note" role="status"></span>
+    <button
+      class="sound round outline"
+      aria-label="Nhạc nền Vì Ngoài Chúa Ra 2 của Angelo Band"
+      title="Phát nhạc · Vì Ngoài Chúa Ra 2"
+      aria-pressed="false"
+      aria-controls="album-music"
+    >
       <svg viewBox="0 0 22 22" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">
         <path d="M2 8h4l5-4v14l-5-4H2Z" />
         <path class="muted" d="m15 9 5 5m0-5-5 5" />
