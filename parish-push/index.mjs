@@ -95,13 +95,16 @@ function recipients(item) {
   return people;
 }
 function noticeId(item, recipient, fields, days) {
-  return [
-    item.id,
-    item.date,
-    days,
-    recipient,
-    item.kind === 'task' ? item.assignedAt?.[recipient] : fields.join(','),
-  ].join(':');
+  const key =
+    days === 'assigned' && item.kind === 'mass'
+      ? fields
+          .filter((f) => f === 'readers' || f === 'reader2')
+          .map((f) => f + '-' + item.readingAt?.[f])
+          .join(',')
+      : item.kind === 'task'
+        ? item.assignedAt?.[recipient]
+        : fields.join(',');
+  return [item.id, item.date, days, recipient, key].join(':');
 }
 // One personal notification per item and milestone, grouping duties held by the same person.
 export function due(items, now) {
@@ -117,12 +120,17 @@ export function due(items, now) {
     const start = days ? 360 : Math.min(360, Math.max(0, at - 60));
     const milestone = [0, 3, 6].includes(days) && minutes >= start && (days !== 0 || minutes < at);
     for (const [recipient, fields] of people) {
-      const assignedAt = task && item.assignedAt?.[recipient];
+      const assignedAt = task
+        ? item.assignedAt?.[recipient]
+        : Math.max(0, ...fields.map((f) => item.readingAt?.[f] || 0));
+      if (!task && (days < 0 || (days === 0 && minutes >= at))) continue;
       const fresh = assignedAt && assignedAt <= now && localDay(assignedAt) === date;
       if (!milestone && !fresh) continue;
       const mark = milestone ? days : 'assigned';
       const prefix = !milestone
-        ? 'Bạn được giao việc'
+        ? task
+          ? 'Bạn được giao việc'
+          : 'Bạn được phân công đọc sách'
         : days
           ? 'Còn ' + days + ' ngày'
           : task
@@ -143,7 +151,7 @@ export function due(items, now) {
         days: mark,
         title: prefix + ' · ' + item.title,
         body: details.filter(Boolean).join(' · '),
-        at: milestone ? Date.parse(date) - shift + start * 60000 : assignedAt,
+        at: milestone ? Math.max(assignedAt || 0, Date.parse(date) - shift + start * 60000) : assignedAt,
       });
     }
   }
@@ -165,6 +173,27 @@ function send(subscription, event, keys) {
   });
 }
 const inFlight = new Set();
+const streams = new Map();
+// Signals only. The browser re-fetches its own inbox with the current session.
+export function watchReminders(res, user) {
+  if (!user) throw error(401, 'Vui lòng đăng nhập lại.');
+  res.writeHead(200, {
+    'Content-Type': 'text/event-stream',
+    'Cache-Control': 'no-store, no-transform',
+    'X-Accel-Buffering': 'no',
+    'Cross-Origin-Resource-Policy': 'same-origin',
+  });
+  res.write('retry: 5000\n: connected\n\n');
+  const connections = streams.get(user.id) || new Set();
+  streams.set(user.id, connections);
+  connections.add(res);
+  const heartbeat = setInterval(() => res.write(': ping\n\n'), 20000);
+  res.once('close', () => {
+    clearInterval(heartbeat);
+    connections.delete(res);
+    if (!connections.size) streams.delete(user.id);
+  });
+}
 let generation = 0;
 export async function dispatchReminders(items, now = Date.now(), deliver = send) {
   const current = ++generation;
@@ -172,6 +201,7 @@ export async function dispatchReminders(items, now = Date.now(), deliver = send)
   const active = new Set(activeMembers().map((u) => u.id));
   const events = due(items, now).filter((e) => active.has(e.recipient));
   const present = new Map(items.map((item) => [item.id, item]));
+  const changed = new Set();
   const recent = data.history.filter((e) => {
     if (!active.has(e.recipient) || e.at < now - 30 * dayMs) return false;
     const item = present.get(e.taskId || e.massId);
@@ -179,6 +209,7 @@ export async function dispatchReminders(items, now = Date.now(), deliver = send)
     const fields = recipients(item).get(e.recipient);
     return fields && e.id === noticeId(item, e.recipient, fields, e.days);
   });
+  for (const e of data.history) if (!recent.includes(e)) changed.add(e.recipient);
   const devices = data.devices.filter((d) => active.has(d.owner));
   let dirty = recent.length !== data.history.length || devices.length !== data.devices.length;
   data.devices = devices;
@@ -187,9 +218,11 @@ export async function dispatchReminders(items, now = Date.now(), deliver = send)
     const i = recent.findIndex((old) => old.id === e.id);
     if (i < 0) {
       recent.unshift(e);
+      changed.add(e.recipient);
       dirty = true;
     } else if (recent[i].body !== e.body || recent[i].title !== e.title) {
       recent[i] = e;
+      changed.add(e.recipient);
       dirty = true;
     }
   }
@@ -199,6 +232,7 @@ export async function dispatchReminders(items, now = Date.now(), deliver = send)
     for (const d of devices)
       for (const id of Object.keys(d.delivered)) if (!retained.has(id)) delete d.delivered[id];
     store(path, data);
+    for (const id of changed) for (const res of streams.get(id) || []) res.write('data: refresh\n\n');
   }
   const notifyDevice = async (device) => {
     for (const e of events) {

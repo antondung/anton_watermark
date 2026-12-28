@@ -1,3 +1,4 @@
+import { directory, assignmentPeople, linkMember, importDirectory } from './parish-directory.mjs';
 import {
   changeCommunity,
   communityView,
@@ -5,21 +6,18 @@ import {
   markChanged,
   anonymizeInbox,
 } from './parish-community.mjs';
-import { reminderView, dispatchReminders, deviceSettings, deviceOps, labels } from './parish-push/index.mjs';
+import {
+  reminderView,
+  dispatchReminders,
+  deviceSettings,
+  deviceOps,
+  labels,
+  watchReminders,
+} from './parish-push/index.mjs';
 import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import {
-  activeMembers,
-  authorize,
-  folder,
-  preview,
-  connection,
-  denied,
-  store,
-  error,
-  trim,
-} from './parish-auth.mjs';
+import { authorize, folder, preview, connection, denied, store, error, trim } from './parish-auth.mjs';
 
 const file = join(folder, preview ? 'trial.json' : 'parish.json');
 const catalog = join(folder, 'calendar-2027.json');
@@ -114,7 +112,7 @@ function change(state, command, user) {
   if (next?.kind === 'task') {
     const ids = item.assignees ?? [];
     if (!Array.isArray(ids)) throw error(400, 'Danh sách người phụ trách không hợp lệ.');
-    const entries = new Map(activeMembers().map((u) => [u.id, u.name]));
+    const entries = new Map(assignmentPeople(state).map((u) => [u.id, u.name]));
     next.assignees = [...new Set(ids)];
     if (next.assignees.some((id) => !entries.has(id)))
       throw error(400, 'Người phụ trách không còn hoạt động. Vui lòng chọn lại.');
@@ -125,7 +123,7 @@ function change(state, command, user) {
   }
   if (next?.kind === 'mass') {
     next.links = {};
-    const entries = activeMembers();
+    const entries = assignmentPeople(state);
     for (const f of Object.keys(labels)) {
       const account = item.links?.[f];
       if (!account) continue;
@@ -164,6 +162,8 @@ async function body(req) {
       'logout',
       'addUser',
       'saveUser',
+      'linkMember',
+      'importDirectory',
       'password',
       'create',
       'update',
@@ -172,6 +172,22 @@ async function body(req) {
   )
     throw error(400, 'Thao tác không hợp lệ.');
   return data;
+}
+// Compare the final assignments, including approved swaps and newly linked profiles.
+function trackReadings(items) {
+  const previous = new Map(items.filter((r) => r.kind === 'mass').map((r) => [r.id, { ...r.links }]));
+  return () => {
+    const now = Date.now();
+    for (const mass of items) {
+      if (mass.kind !== 'mass') continue;
+      for (const field of ['readers', 'reader2']) {
+        const account = mass.links?.[field];
+        if (previous.get(mass.id)?.[field] === account) continue;
+        if (account && !account.startsWith('person-')) (mass.readingAt ??= {})[field] = now;
+        else if (mass.readingAt) delete mass.readingAt[field];
+      }
+    }
+  };
 }
 export async function parishApi(req, res) {
   const respond = (status, data) => {
@@ -184,14 +200,25 @@ export async function parishApi(req, res) {
   };
   try {
     const ctx = connection(req, res);
+    if (req.url === '/api/parish/events') {
+      if (req.method !== 'GET') throw error(405, 'Phương thức không hỗ trợ.');
+      return watchReminders(res, (await authorize(ctx, null)).user);
+    }
     if (!['GET', 'POST'].includes(req.method)) throw error(405, 'Phương thức không hỗ trợ.');
     const cmd = req.method === 'POST' ? await body(req) : null;
     const auth = await authorize(ctx, cmd);
     const state = read();
     const user = auth.user;
-    if (['create', 'update', 'delete'].includes(cmd?.op) || communityOps.includes(cmd?.op)) {
-      if (communityOps.includes(cmd.op)) changeCommunity(state, cmd, user);
+    if (cmd?.op === 'importDirectory') {
+      importDirectory(cmd.rows, user);
+    } else if (['create', 'update', 'delete', 'linkMember'].includes(cmd?.op) || communityOps.includes(cmd?.op)) {
+      const recordAssignments = trackReadings(state.items);
+      if (cmd.op === 'linkMember') {
+        linkMember(state, cmd, user);
+        markChanged(state);
+      } else if (communityOps.includes(cmd.op)) changeCommunity(state, cmd, user);
       else change(state, cmd, user);
+      recordAssignments();
       state.revision++;
       store(file, state);
       schedule(state);
@@ -212,8 +239,9 @@ export async function parishApi(req, res) {
               row.assignees = user.team === 'board' ? assignees : assignees.filter((id) => id === user.id);
               return row;
             }
-            if (!r.links || user?.team === 'board') return r;
-            const { links, ...row } = r;
+            if (!r.links) return r;
+            const { links, readingAt, ...row } = r;
+            if (user?.team === 'board') return { ...row, links };
             if (user) {
               row.links = Object.fromEntries(Object.entries(links).filter(([, id]) => id === user.id));
               row.assigned = Object.keys(links).filter((f) => links[f]);
@@ -222,6 +250,7 @@ export async function parishApi(req, res) {
           });
     respond(200, {
       ...auth,
+      ...(user?.team === 'board' ? { directory: directory(state) } : {}),
       revision,
       items,
       posts: communityView(state, user),

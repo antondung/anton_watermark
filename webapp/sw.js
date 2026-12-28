@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gxtt-watermark-pwa-v28';
+const CACHE_NAME = 'gxtt-watermark-pwa-v30';
 const CORE_ASSETS = [
   './',
   './index.html',

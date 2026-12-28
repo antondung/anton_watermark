@@ -10,7 +10,17 @@ import {
   subscribe,
   taskDetail,
 } from './community.js';
-import { loginView, membersPage, memberForm, accountView, passwordView } from './members.js';
+import {
+  loginView,
+  membersPage,
+  directoryForm,
+  rosterList,
+  profileForm,
+  peopleForAssignment,
+  memberForm,
+  accountView,
+  passwordView,
+} from './members.js';
 import {
   action,
   groups,
@@ -63,6 +73,9 @@ const s = {
   publicKey: null,
   pushKeys: [],
   accounts: [],
+  directory: [],
+  rosterKind: 'member',
+  rosterQuery: '',
   ready: false,
   filter: '',
   status: '',
@@ -79,6 +92,16 @@ let busy = false,
   notify,
   openStudio;
 const todayAtLaunch = today();
+let inboxStream;
+function watchInbox() {
+  inboxStream?.close();
+  inboxStream = null;
+  if (!s.user || !window.EventSource || document.hidden) return;
+  inboxStream = new EventSource('/api/parish/events');
+  inboxStream.onmessage = () => {
+    if (!busy) refresh();
+  };
+}
 
 function request(command) {
   const headers = { 'Content-Type': 'application/json' };
@@ -100,6 +123,11 @@ function apply(result) {
   const swapped = result.user?.id !== s.user?.id || result.user?.team !== s.user?.team;
   const reload = swapped && s.user?.team === 'media';
   const notices = JSON.stringify(s.notifications) !== JSON.stringify(result.notifications || []);
+  const newNotice =
+    !first &&
+    !swapped &&
+    notices &&
+    result.notifications?.find((n) => !s.notifications.some((old) => old.id === n.id));
   const discussion = JSON.stringify(s.posts) !== JSON.stringify(result.posts || []);
   const changed =
     first ||
@@ -109,6 +137,7 @@ function apply(result) {
     result.revision !== s.revision ||
     result.setup !== s.setup ||
     result.uninitialized !== s.uninitialized ||
+    JSON.stringify(result.directory || []) !== JSON.stringify(s.directory) ||
     JSON.stringify(result.accounts || []) !== JSON.stringify(s.accounts);
   if (swapped) {
     if (dialog.open) dialog.close();
@@ -117,11 +146,14 @@ function apply(result) {
     subscription = null;
     Object.assign(s, { filter: '', status: '', scope: 'all', q: '', day: today(), tasks: [], masses: [] });
     s.channel = 'all';
+    s.rosterKind = 'member';
+    s.rosterQuery = '';
     s.access = 'login';
   }
   s.ready = true;
   s.error = '';
   s.user = result.user;
+  if (swapped) watchInbox();
   s.posts = result.posts || [];
   s.notifications = result.notifications || [];
   s.publicKey = result.publicKey;
@@ -137,6 +169,7 @@ function apply(result) {
   s.setup = result.setup;
   s.uninitialized = result.uninitialized;
   s.accounts = result.accounts || [];
+  s.directory = result.directory || [];
   s.revision = result.revision;
   if (result.items) {
     s.tasks = result.items
@@ -152,7 +185,11 @@ function apply(result) {
   if (first) return followLocation();
   if (s.page === 'tasks' && !s.user) return route('home');
   if ((s.page === 'auth' && s.user) || (s.page === 'members' && s.user?.team !== 'board')) return route('home');
-  if (notices) updateBell();
+  if (notices) {
+    updateBell();
+    if (dialog.open && $('pushToggle')) openBell();
+    else if (newNotice && !busy) notify(newNotice.title);
+  }
   if (discussion && dialog.open && editing?.type) {
     const p = s.posts.find((p) => p.id === editing.id);
     if (!p) dialog.close();
@@ -181,7 +218,9 @@ function statusError(err) {
     s.posts = [];
     s.notifications = [];
     s.user = null;
+    watchInbox();
     s.accounts = [];
+    s.directory = [];
     s.tasks = [];
     s.masses = [];
     s.revision = -1;
@@ -474,7 +513,7 @@ function modal(title, html, r) {
 function editTask(r, status) {
   modal(
     r ? 'Chỉnh sửa công việc' : 'Tạo công việc',
-    formTask(r, s.page === 'tasks' ? s.filter : '', status, s.user, s.accounts),
+    formTask(r, s.page === 'tasks' ? s.filter : '', status, s.user, peopleForAssignment(s)),
     r,
   );
 }
@@ -483,7 +522,7 @@ function editMass(r, copy = false) {
   if (copy) initial = { ...r, date: move(r.date, 7), id: undefined, solemn: false };
   modal(
     copy ? 'Nhân bản lịch lễ' : r ? 'Chỉnh sửa lịch lễ' : 'Thêm lịch lễ',
-    formMass(initial, s.day, s.accounts),
+    formMass(initial, s.day, peopleForAssignment(s)),
     copy ? undefined : r,
   );
 }
@@ -585,9 +624,28 @@ function handleAction(b) {
     case 'password':
       modal('Đổi mật khẩu', passwordView());
       break;
-    case 'new-user':
-      modal('Thêm thành viên', memberForm(null, team));
+    case 'import-directory':
+      if (s.user?.team === 'board' && !s.directory.length) modal('Nhập danh sách thành viên', directoryForm());
       break;
+    case 'roster-tab':
+      s.rosterKind = mode;
+      s.rosterQuery = '';
+      draw();
+      break;
+    case 'profile': {
+      const person = s.directory.find((p) => p.id === b.dataset.person);
+      if (person) modal('Hồ sơ thành viên', profileForm(person, s), person);
+      break;
+    }
+    case 'new-user': {
+      const person = s.directory.find((p) => p.id === b.dataset.person);
+      modal(
+        'Thêm tài khoản',
+        memberForm(null, team || (person ? 'member' : ''), person),
+        person ? { person } : undefined,
+      );
+      break;
+    }
     case 'edit-user': {
       const u = s.accounts.find((u) => u.id === b.dataset.user);
       if (u) modal('Quản lý thành viên', memberForm(u), u);
@@ -731,6 +789,32 @@ async function submit(event) {
       isInbox(form.dataset.type) ? 'Đã gửi ẩn danh đến Ban Điều hành.' : 'Đã đăng lên bảng tin.',
     );
   }
+  if (form.id === 'directoryForm') {
+    const source = form.elements.source.files[0];
+    if (!source || source.size > 44000) return showError('Chọn tệp danh sách JSON tối đa 44 KB.');
+    const actor = s.user?.id;
+    let rows;
+    try {
+      rows = JSON.parse(await source.text());
+    } catch {
+      return showError('Không đọc được tệp. Hãy chọn member-directory.json.');
+    }
+    if (!dialog.open || !form.isConnected || actor !== s.user?.id) return;
+    s.rosterKind = 'member';
+    return mutate({ op: 'importDirectory', rows }, 'Đã nhập danh sách thành viên.');
+  }
+  if (form.id === 'profileForm') {
+    const accountId = form.elements.accountId.value;
+    if (accountId === editing.accountId) {
+      dialog.close();
+      return;
+    }
+    if (editing.accountId && !confirm('Chuyển các phân công đang có theo liên kết mới?')) return;
+    return mutate(
+      { op: 'linkMember', person: editing.id, accountId, previous: editing.accountId },
+      'Đã cập nhật liên kết tài khoản.',
+    );
+  }
   if (['memberForm', 'passwordForm', 'loginForm'].includes(form.id)) {
     const values = Object.fromEntries(new FormData(form));
     if (Object.hasOwn(values, 'confirm') && values.password !== values.confirm) {
@@ -744,6 +828,16 @@ async function submit(event) {
     delete values.confirm;
     if (form.id === 'loginForm') return mutate({ op: s.setup ? 'setup' : s.access, ...values }, 'Đã đăng nhập.');
     if (form.id === 'passwordForm') return mutate({ op: 'password', ...values }, 'Đã đổi mật khẩu.');
+    if (editing?.person) {
+      const person = editing.person;
+      if (!(await mutate({ op: 'addUser', ...values }, 'Đã tạo tài khoản.'))) return;
+      const u = s.accounts.find((a) => a.username === values.username.trim().toLowerCase());
+      if (!u) return notify('Đã tạo tài khoản. Vui lòng kiểm tra lại liên kết.');
+      return mutate(
+        { op: 'linkMember', person: person.id, accountId: u.id, previous: '' },
+        'Đã tạo và liên kết tài khoản.',
+      );
+    }
     return mutate(
       {
         op: editing ? 'saveUser' : 'addUser',
@@ -776,6 +870,10 @@ export function startParish({ enterWorkflow, showToast }) {
     const b = event.target.closest('.hub button');
     if (!b || busy) return;
     if (b.dataset.page) {
+      if (b.dataset.page === 'members') {
+        s.rosterKind = 'member';
+        s.rosterQuery = '';
+      }
       if (b.dataset.page === 'tasks') {
         s.filter = '';
         s.status = '';
@@ -814,7 +912,7 @@ export function startParish({ enterWorkflow, showToast }) {
       if (!owner.readOnly) owner.dataset.manual = owner.value;
       owner.readOnly = ids.length > 0;
       owner.value = ids.length
-        ? s.accounts
+        ? peopleForAssignment(s)
             .filter((u) => ids.includes(u.id))
             .map((u) => u.name)
             .join(', ')
@@ -823,7 +921,8 @@ export function startParish({ enterWorkflow, showToast }) {
     }
     const field = e.target.dataset.link;
     if (field && e.target.value)
-      e.target.form.elements[field].value = s.accounts.find((u) => u.id === e.target.value)?.name || '';
+      e.target.form.elements[field].value =
+        peopleForAssignment(s).find((u) => u.id === e.target.value)?.name || '';
   };
   dialog.oninput = (e) => {
     if (e.target.id === 'findAssignee') {
@@ -842,6 +941,10 @@ export function startParish({ enterWorkflow, showToast }) {
     }
   };
   main.oninput = (e) => {
+    if (e.target.id === 'rosterQuery') {
+      s.rosterQuery = e.target.value;
+      $('rosterRows').innerHTML = rosterList(s);
+    }
     if (e.target.id === 'filterQuery') {
       s.q = e.target.value;
       $('filtered').innerHTML = s.page === 'tasks' ? taskResults(s) : agenda(s);
@@ -908,5 +1011,13 @@ export function startParish({ enterWorkflow, showToast }) {
   };
   setInterval(poll, 20000);
   document.addEventListener('visibilitychange', poll);
+  document.addEventListener('visibilitychange', watchInbox);
+  window.addEventListener('pagehide', () => inboxStream?.close());
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) {
+      watchInbox();
+      poll();
+    }
+  });
   window.addEventListener('focus', poll);
 }

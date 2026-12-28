@@ -5,7 +5,7 @@
 Chạy `chay-thu-giao-xu.bat`, giữ cửa sổ mở và vào [bản thử](http://127.0.0.1:4780/). Đã có dữ liệu lịch 2027 trên máy. Lần chạy lại giữ nguyên tài khoản và nội dung đã nhập.
 
 1. Khi máy chủ chưa có tài khoản, bấm **Khởi tạo** ở góc phải. Nhập họ tên, tên đăng nhập không dấu và mật khẩu từ 10 ký tự để tạo tài khoản Điều hành đầu tiên. Chỉ máy chủ cục bộ có thể khởi tạo khi chưa có tài khoản.
-2. Vào **Thành viên → Thêm thành viên** để tạo tài khoản cho từng người. Trên điện thoại, mở menu hoặc bấm vào chữ cái tên mình ở góc phải. Người quản lý có thể sửa tên, đổi ban, đặt lại mật khẩu và khóa tài khoản khác. Thay đổi thông tin sẽ kết thúc các phiên cũ của tài khoản được sửa.
+2. Mở **Thành viên**, chọn tên trong danh sách và liên kết với tài khoản hiện có hoặc tạo tài khoản mới. Để quản lý quyền, mở **Quản lý tài khoản**. Trên điện thoại, mở menu hoặc bấm vào chữ cái tên mình ở góc phải. Điều hành có thể sửa tên, đổi ban, đặt lại mật khẩu và khóa tài khoản khác. Thay đổi thông tin sẽ kết thúc các phiên cũ của tài khoản được sửa.
 3. Bấm chữ cái tên mình để đổi mật khẩu hoặc đăng xuất. Để thử hai ban cùng lúc, mở một cửa sổ riêng tư cho tài khoản thứ hai. Các tab trong cùng hồ sơ trình duyệt dùng chung phiên.
 
 ## Quyền theo ban
@@ -25,6 +25,12 @@ Mọi người có thể xem **Tổng quan** và **Lịch lễ**. Tên người 
 Bấm **Đăng nhập** rồi chọn **Đăng ký** để tạo tài khoản thường. Chỉ Điều hành có thể cấp quyền theo ban. Trong **Thành viên**, bốn ban nằm trong khung Ban Điều hành, các tài khoản thường ở phía dưới.
 
 Trang kiểm tra thay đổi mỗi 20 giây và khi quay lại cửa sổ. Nếu hai người cùng sửa một mục, lần lưu sau sẽ bị chặn để giữ nội dung đã lưu trước. Sao chép phần vừa nhập trước khi đóng và mở lại mục đó.
+
+## Danh sách thành viên
+
+- Chỉ Điều hành xem được danh sách. Ô **Thành viên đàn** nằm ngay dưới **Ban Điều hành**. Danh sách **Thành viên** chỉ gồm những người chưa có trong hai ô trên. Một người có thể đồng thời tham gia nhiều ban. Sơ đồng hành được hiển thị riêng.
+- Hồ sơ đã có thể được chọn khi giao việc hoặc xếp lịch lễ. Muốn nhận thông báo và thấy lịch của mình, người được phân công cần có tài khoản liên kết. Trước khi lưu liên kết, đối chiếu đúng tên đăng nhập. Liên kết sẽ chuyển các việc đang mở và lịch từ hôm nay sang tài khoản được chọn. Chức vụ ghi trên hồ sơ không tự cấp quyền.
+- Danh sách được lưu riêng trong `member-directory.json` ở thư mục dữ liệu máy chủ. Liên kết tài khoản nằm trong kho dữ liệu của từng môi trường. Khi máy chủ chưa có danh sách, đăng nhập bằng tài khoản Điều hành, mở **Thành viên → Nhập danh sách** và chọn tệp `member-directory.json` từ máy đã nhập Excel. Hệ thống chỉ nhận hồ sơ và không ghi đè danh sách hiện có. File Excel gốc và danh sách này được loại khỏi Git. Trên máy nhập, có thể chạy lại `py -3 parish-data/import-members.py` để đọc lại tệp gốc đúng cấu trúc. Cần Python và openpyxl. Kiểm tra lại các liên kết nếu sửa tên trong nguồn.
 
 ## Lịch hát và phân công
 
@@ -46,6 +52,7 @@ Trang kiểm tra thay đổi mỗi 20 giây và khi quay lại cửa sổ. Nếu
 
 ## Nhắc lịch qua chuông và thông báo đẩy
 
+- Khi lưu phân công **Bài đọc 1** hoặc **Bài đọc 2**, tài khoản mới được chọn nhận thông báo ngay qua chuông và các thiết bị đã bật Web Push. Nếu đúng lúc có lời nhắc định kỳ, hai thông báo được gộp lại. Sửa ghi chú mà giữ nguyên người đọc không gửi lại. Tên nhập tay hoặc hồ sơ chưa liên kết chưa thể nhận thông báo.
 - Máy chủ kiểm tra lịch mỗi phút. Chuông và Web Push chỉ nhắc tài khoản đã liên kết, kể cả khi nhiều thành viên có cùng tên. Mỗi người nhận một lời nhắc cho các vai trò của mình trong cùng lễ ở mỗi mốc trước 6 ngày, trước 3 ngày và trong ngày lễ. Khi duyệt đổi lịch, lời nhắc chuyển sang người nhận thay. Công việc có thông báo khi giao, đồng thời được nhắc theo ba mốc trên nếu có thời hạn và chưa hoàn thành. Giờ mặc định là 06 giờ theo giờ Việt Nam. Nếu lễ sớm hơn 07 giờ thì lời nhắc trong ngày đến trước lễ một giờ, sớm nhất là đầu ngày.
 - Chuông trên web lưu lịch sử 30 ngày. Để nhận thêm trên từng thiết bị, đăng nhập, bấm **chuông → Bật thông báo trên thiết bị** rồi cho phép thông báo. Mở cùng mục để tắt. Đăng xuất sẽ hủy nhận tin trên trình duyệt đó. Mở một thông báo để xem chi tiết lễ.
 - Dùng HTTPS hoặc địa chỉ cục bộ. Trên iPhone, thêm vào Màn hình chính rồi mở ứng dụng từ đó. Cần giữ tiến trình Node hoạt động và cho phép kết nối ra dịch vụ Web Push của trình duyệt. Nếu máy chủ chạy lại trong ngày nhắc, hệ thống kiểm tra lại các mốc còn hiệu lực. Lời nhắc trong ngày dừng khi đến giờ lễ đã nhập.
@@ -55,6 +62,8 @@ Trang kiểm tra thay đổi mỗi 20 giây và khi quay lại cửa sổ. Nếu
 
 - `import-parish.py` đọc hai tệp Excel gốc ở thư mục dự án bằng Python 3, kiểm tra hai lịch và ghi `parish-data/calendar-2027.json`. Mã phân loại màu áp dụng riêng cho hai tệp này. Việc nhập không sửa Excel và không tạo tên người, giờ lễ hay đầu việc. Repo đã có lịch gốc trích xuất với các ô giờ lễ và người phục vụ để trống. Khi dùng `PARISH_DATA_DIR` riêng, sao chép tệp `calendar-2027.json` vào thư mục đó trước khi khởi động.
 - Lịch được nhập một lần vào kho làm việc. Chạy lại công cụ trích xuất không ghi đè các chỉnh sửa, thêm hoặc xóa đã lưu. Bản chạy thử dùng `trial.json` và `trial-users.json`. Dữ liệu không gắn nhãn mẫu của bản thử cũ được giữ khi khởi tạo. Bản thường dùng `parish.json` và `users.json`. Trong `parish-data`, chỉ `calendar-2027.json` được đưa lên Git. Tài khoản, bài viết, phân công, khóa thông báo, dữ liệu thử và hai tệp Excel được lưu riêng.
-- Khi triển khai sau khi duyệt, cài thư viện bằng `npm ci --ignore-scripts --prefix parish-push`, dùng một tiến trình `node server.mjs`, bỏ `LOCAL_PREVIEW`, đặt `PARISH_DATA_DIR` ở thư mục ghi được ngoài `webapp` và sao lưu riêng. Tạo tài khoản Điều hành đầu tiên trực tiếp qua localhost trên máy chủ. Dữ liệu thử và tài khoản thử không tự chuyển sang dịch vụ thật.
+- Bản Git đã đóng gói Web Push trong `parish-push/vendor`. Dùng một tiến trình `node server.mjs` hoặc `npm start`, bỏ `LOCAL_PREVIEW`, đặt `PARISH_DATA_DIR` ở thư mục ghi được ngoài `webapp` và sao lưu riêng. Tạo tài khoản Điều hành đầu tiên trực tiếp qua localhost trên máy chủ. Dữ liệu thử và tài khoản thử không tự chuyển sang dịch vụ thật.
+- Khi cập nhật thư viện Web Push, chạy `npm ci --ignore-scripts --prefix parish-push` rồi `npm run build --prefix parish-push` trên máy phát triển. Đưa bản đóng gói mới và giấy phép lên Git. Kiểm tra khởi động bằng `node test-deploy.mjs` trong bản sao sạch.
+- Chuyển tiếp `/api/parish/events` về Node và tắt bộ đệm phản hồi của proxy cho đường dẫn này để trình duyệt nhận tín hiệu cập nhật chuông ngay.
 - Cấu hình HTTPS và chuyển toàn bộ tên miền về Node, kể cả HTML, tập lệnh, tài nguyên, `/api/parish` và `/api/video-ai`. Cần giữ nguyên Host, Origin, Cookie, Set-Cookie, Content-Type và X-Parish-Revision. Proxy tin cậy đặt X-Forwarded-Proto thành https, hạn chế cổng gốc và tắt cache cho API. Phiên đăng nhập hết hạn sau 12 giờ hoặc khi máy chủ khởi động lại.
 - Khi tải hoặc mở lại công cụ ảnh và video, máy chủ kiểm tra phiên Ban Truyền thông. Tránh phục vụ trực tiếp các tệp trong `webapp` qua hosting tĩnh vì sẽ bỏ qua kiểm tra. Xem [hướng dẫn video AI](VIDEO-AI.md).

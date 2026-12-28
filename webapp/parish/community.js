@@ -152,7 +152,7 @@ export function thread(p) {
  ${open(p) ? `<form id="replyForm"><footer><textarea rows="2" name="text" required maxlength="1500" placeholder="Viết phản hồi…" aria-label="Phản hồi"></textarea><button class="solid" type="submit">Gửi</button></footer></form>` : '<footer>Trao đổi đã đóng</footer>'}`;
 }
 export function reminders(s) {
-  return `<div class="sheet reminders"><h3>Phân công của bạn</h3><p>Bạn nhận thông báo khi được giao việc và lời nhắc trước 6 ngày, 3 ngày và vào ngày đến hạn hoặc ngày lễ. Nhắc lúc 6 giờ theo giờ Việt Nam. Nếu lễ sớm hơn 7 giờ, sẽ nhắc trước lễ một giờ.</p>
+  return `<div class="sheet reminders"><h3>Phân công của bạn</h3><p>Bạn nhận thông báo ngay khi được phân công đọc sách hoặc giao việc. Lời nhắc được gửi trước 6 ngày, 3 ngày và sáng ngày lễ hoặc ngày đến hạn, lúc 6 giờ theo giờ Việt Nam. Với lễ trước 7 giờ, lời nhắc trong ngày đến trước lễ một giờ.</p>
  ${action('push', 'Bật thông báo trên thiết bị', 'bell', 'soft', 'id="pushToggle"')}
  <small id="pushStatus" role="status"></small>
  ${s.notifications.map((n) => `<button data-action="${n.taskId ? 'view-task' : 'view-mass'}" data-id="${n.taskId || n.massId}"><small>${fmt(n.at)}</small><strong>${esc(n.title)}</strong>${esc(n.body)}</button>`).join('') || '<p>Chưa có nhắc lịch.</p>'}</div>`;

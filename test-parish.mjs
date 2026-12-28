@@ -183,7 +183,18 @@ try {
   );
   await ok({ op: 'reply', post: secret.id, text: 'Reply' });
   const event = { ...mass, date: '2090-10-07', links: { readers: member.user.id }, reader2: 'Another reader' };
+  assert.equal((await fetch(origin + '/api/parish/events')).status, 401);
+  const client = await fetch(origin + '/api/parish/events', {
+    headers: { cookie: readerCookie },
+    signal: AbortSignal.timeout(7000),
+  });
+  assert.equal(client.status, 200);
+  const stream = client.body.pipeThrough(new TextDecoderStream()).getReader();
+  assert.match((await stream.read()).value, /connected/);
   const one = (await ok({ op: 'create', item: event })).items[0];
+  assert.match((await stream.read()).value, /data: refresh/);
+  await stream.cancel();
+  assert.equal((await account()).notifications.length, 0);
   const two = (
     await ok({ op: 'create', item: { ...event, date: '2090-10-08', links: { psalm: helper.user.id } } })
   ).items[0];
@@ -200,6 +211,11 @@ try {
   assert(!(await account()).posts.find((p) => p.id === secret.id));
   assert.equal((await post({ op: 'removePost', post: secret.id })).status, 404);
   assert(!publicPage.items.some((item) => item.kind === 'task'));
+  assert(publicPage.items.every((item) => !item.readingAt));
+  const immediate = (await account()).notifications.filter((n) => n.massId === one.id);
+  assert.equal(immediate.length, 1);
+  assert.match(immediate[0].title, /phân công đọc sách/);
+  assert.match(immediate[0].body, /Bài đọc 1/);
   assert.equal(
     (await post({ op: 'publish', type: 'swap', massId: two.id, field: 'psalm', text: '' })).status,
     403,
@@ -218,6 +234,11 @@ try {
   assert.equal(after.items[0].links.psalm, member.user.id);
   assert.equal(after.items[1].links.readers, helper.user.id);
   assert.equal(after.posts[0].status, 'approved');
+  as(helperCookie, helper);
+  assert.equal((await account()).notifications.filter((n) => n.massId === one.id).length, 1);
+  as(readerCookie, member);
+  assert.equal((await account()).notifications.filter((n) => n.massId === one.id).length, 0);
+  as(admin, board);
   const change = (await ok({ ...ask, field: 'reader2' })).posts[0];
   as(readerCookie, member);
   await ok({ op: 'volunteer', post: change.id, version: 1 });
@@ -243,6 +264,48 @@ try {
   as(admin, board);
   assert.equal((await account()).notifications.filter((n) => n.taskId === taskInfo.id).length, 0);
   await ok({ op: 'delete', id: taskInfo.id, version: 1 });
+  const person = 'person-' + randomUUID(),
+    other = 'person-' + randomUUID();
+  const roster = [
+    { id: person, name: 'Music', kind: 'music', positions: { liturgy: '' }, privateField: 'excluded' },
+    { id: other, name: 'Office', kind: 'member', positions: { media: 'Lead', board: 'Deputy' } },
+  ];
+  const upload = { op: 'importDirectory', rows: roster };
+  as(readerCookie, member);
+  assert.equal((await post(upload)).status, 403);
+  as(admin, board);
+  assert.equal((await post({ ...upload, rows: [roster[0], roster[0]] })).status, 400);
+  await ok(upload);
+  assert.equal((await post(upload)).status, 409);
+  assert.equal((await account()).directory.length, 2);
+  assert(!JSON.stringify((await account()).directory).includes('excluded'));
+  const job = (await ok({ op: 'create', item: { ...task, assignees: [person] } })).items[0];
+  const service = (await ok({ op: 'create', item: { ...event, links: { psalm: person, reader2: person } } }))
+    .items[0];
+  assert.equal(job.owner, 'Music');
+  assert.equal(service.psalm, 'Music');
+  const link = { op: 'linkMember', person, accountId: member.user.id, previous: '' };
+  cookie = '';
+  assert(!(await account()).directory);
+  as(readerCookie, member);
+  assert(!(await account()).directory);
+  assert.equal((await post(link)).status, 403);
+  assert(!(await account()).notifications.some((n) => n.taskId === job.id));
+  as(admin, board);
+  const linked = await ok(link);
+  assert.equal(linked.items[0].links.psalm, member.user.id);
+  assert.deepEqual(linked.items[1].assignees, [member.user.id]);
+  assert.equal((await post(link)).status, 409);
+  assert.equal((await post({ ...link, person: other })).status, 409);
+  as(readerCookie, member);
+  assert.equal((await account()).user.team, 'member');
+  assert((await account()).notifications.some((n) => n.taskId === job.id));
+  assert((await account()).notifications.some((n) => n.massId === service.id && n.body.includes('Bài đọc 2')));
+  as(admin, board);
+  const detached = await ok({ ...link, accountId: '', previous: member.user.id });
+  assert.equal(detached.items[0].links.psalm, person);
+  await ok({ op: 'delete', id: service.id, version: 3 });
+  await ok({ op: 'delete', id: job.id, version: 3 });
   const sub = {
     endpoint: 'https://fcm.googleapis.com/test-only',
     keys: { p256dh: member.publicKey, auth: Buffer.alloc(16).toString('base64url') },
@@ -275,6 +338,19 @@ try {
     choir: 'cantor',
     links: { ...one.links, prayer: member.user.id, choir: helper.user.id },
   };
+  const assignedNow = { ...one, date: '2090-10-09', readingAt: { readers: when(1, '10:00') } };
+  const deliveredNow = [];
+  const immediateMock = async (device, m) => deliveredNow.push([device.endpoint, m.days]);
+  await dispatchReminders([assignedNow], when(1, '10:00'), immediateMock);
+  await dispatchReminders([{ ...assignedNow, note: 'Only note changed' }], when(1, '12:00'), immediateMock);
+  assert.deepEqual(deliveredNow, [[sub.endpoint, 'assigned']]);
+  for (const day of [3, 6, 9]) await dispatchReminders([assignedNow], when(day), immediateMock);
+  assert.deepEqual(
+    deliveredNow.map((x) => x[1]),
+    ['assigned', 6, 3, 0],
+  );
+  assert.equal(due([{ ...assignedNow, date: '2090-10-01', time: '09:00' }], when(1, '10:00')).length, 0);
+  assert.equal(due([{ ...assignedNow, date: '2090-10-07' }], when(1, '10:00')).length, 1);
   const both = due([combined], when(1));
   assert.equal(both.length, 2);
   assert.match(both.find((e) => e.recipient === member.user.id).body, /Lời nguyện/);

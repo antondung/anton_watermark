@@ -44,7 +44,7 @@ export const formTask = (r = {}, filter = '', status = 'todo', user, accounts = 
  }</fieldset>
  <section class="assign-people">
  <b>Giao cho thành viên</b>
- <small>Chọn một hoặc nhiều tài khoản để gửi thông báo đích danh.</small>
+ <small>Có thể chọn nhiều người. Chỉ hồ sơ đã liên kết tài khoản mới nhận được thông báo.</small>
  ${
    accounts.some((u) => !u.disabled)
      ? `<input id="findAssignee" type="search" placeholder="Tìm tên, tài khoản hoặc ban" aria-label="Tìm người phụ trách">
@@ -52,7 +52,7 @@ export const formTask = (r = {}, filter = '', status = 'todo', user, accounts = 
    .filter((u) => !u.disabled)
    .map(
      (u) =>
-       `<label><input type="checkbox" name="assignees" value="${u.id}" ${r.assignees?.includes(u.id) ? 'checked' : ''}><span>${esc(u.name)} <small>@${esc(u.username)} · ${groups[u.team][0]}</small></span></label>`,
+       `<label><input type="checkbox" name="assignees" value="${u.id}" ${r.assignees?.includes(u.id) ? 'checked' : ''}><span>${esc(u.name)} <small>${u.username ? '@' + esc(u.username) + ' · ' + groups[u.team][0] : esc(u.description) + ' · Chưa liên kết'}</small></span></label>`,
    )
    .join('')}</div>`
      : ''
@@ -77,11 +77,11 @@ function assignment(r, key, label, accounts) {
     300,
   );
 
-  return `<div class="role-field">${field}<select data-link="${key}" name="link_${key}" aria-label="Liên kết tài khoản ${label}"><option value="">Chọn tài khoản để nhắc lịch</option>${accounts
+  return `<div class="role-field">${field}<select data-link="${key}" name="link_${key}" aria-label="Liên kết tài khoản ${label}"><option value="">Chọn thành viên</option>${accounts
     .filter((a) => !a.disabled)
     .map(
       (u) =>
-        `<option value="${u.id}" ${r.links?.[key] === u.id ? 'selected' : ''}>${esc(u.name)} · ${esc(u.username)}</option>`,
+        `<option value="${u.id}" ${r.links?.[key] === u.id ? 'selected' : ''}>${esc(u.name)} · ${u.username ? '@' + esc(u.username) : 'Chưa liên kết'}</option>`,
     )
     .join('')}</select></div>`;
 }
@@ -91,7 +91,7 @@ export const formMass = (r = {}, day = today(), accounts = []) => `<form id="mas
  <div class="pair">${date(r.date || day, true)}<label>Giờ lễ<input name="time" type="time" value="${r.time || ''}"></label></div>
  ${text('Địa điểm', 'place', r.place ?? '', 'Nhà thờ hoặc nhà nguyện', 300)}
  <label>Phân loại<select name="solemn"><option value="">Theo ngày trong tuần</option><option value="yes" ${r.solemn ? 'selected' : ''}>Lễ trọng (kể cả lễ vọng)</option></select></label>
- <fieldset class="assignment"><legend>${icon('users-round')}Phân công phục vụ</legend><small class="link-hint">Chọn tài khoản ở từng vai trò để nhắc đúng người. Tên nhập thủ công chỉ dùng để hiển thị.</small>
+ <fieldset class="assignment"><legend>${icon('users-round')}Phân công phục vụ</legend><small class="link-hint">Chọn thành viên cho từng vai trò. Người đọc Bài đọc 1 hoặc Bài đọc 2 sẽ được báo ngay khi bạn lưu. Chỉ tài khoản đã liên kết mới nhận thông báo. Tên nhập thủ công chỉ dùng để hiển thị.</small>
  ${roles.map(([key, label]) => assignment(r, key, label, accounts)).join('')}</fieldset>
  <fieldset class="song-entries"><legend>${icon('list-music')}Thánh ca</legend>
  ${parts.map((label, i) => `<label>${label}<textarea name="song" rows="3" maxlength="500" placeholder="Tên bài hát">${esc(r.songs?.[i])}</textarea></label>`).join('')}</fieldset>

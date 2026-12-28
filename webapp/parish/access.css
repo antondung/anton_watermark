@@ -411,3 +411,198 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.hub .directory .panel-heading {
+  padding: 15px 19px 9px;
+}
+.hub .directory .members-grid .panel {
+  padding-bottom: 6px;
+}
+.hub .directory .team {
+  font-size: 13px;
+}
+.hub .roster,
+.hub .musicians-panel,
+.hub .advisers {
+  margin-top: 20px;
+  overflow: hidden;
+}
+.hub .roster-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 21px;
+  border-bottom: 1px solid var(--border);
+}
+.roster-head h3 {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-size: 17px;
+}
+.roster-head .glyph {
+  color: var(--primary);
+}
+.roster-head .group-total {
+  background: var(--rd-teal-soft);
+  font-size: 12px;
+  font-weight: 650;
+  padding: 2px 9px;
+  border-radius: 20px;
+  color: var(--primary);
+}
+.musicians-panel .roster-head {
+  background: #f8f6fc;
+}
+.musicians-panel .roster-head .glyph,
+.musicians-panel .group-total,
+.musicians-panel .person-icon {
+  color: #71469b;
+}
+.musicians-panel .group-total,
+.musicians-panel .person-icon {
+  background: #eee8f8;
+}
+.hub .roster-head .filter-input {
+  width: min(35%, 310px);
+  flex: 0 1 310px;
+}
+.hub .roster-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 19px;
+  width: 100%;
+  min-height: 66px;
+  text-align: left;
+}
+.hub .roster-person:hover {
+  background: var(--surface-soft);
+}
+.person-icon {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--primary);
+  background: var(--rd-teal-soft);
+  font-size: 12px;
+  font-weight: 660;
+}
+.person-text {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  flex: 1;
+}
+.person-text strong {
+  font-size: 14px;
+}
+.person-text small {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.person-linked {
+  color: var(--primary);
+}
+.hub .roster-person > .glyph {
+  color: #96a29e;
+  width: 16px;
+}
+.directory .roster-person + .roster-person,
+.advisers .roster-person {
+  border-top: 1px solid #eeefec;
+}
+.directory .roster-person {
+  padding-block: 10px;
+}
+.directory [data-department='board'] .person-icon {
+  background: #faf1dd;
+  color: #925c13;
+}
+.directory [data-department='media'] .person-icon {
+  background: #eaf1ff;
+  color: #376fc3;
+}
+.directory [data-department='liturgy'] .person-icon {
+  background: #f2ecfd;
+  color: #8152b4;
+}
+.directory [data-department='charity'] .person-icon {
+  background: #feeced;
+  color: #bf505a;
+}
+:is(#rosterRows, #musicians) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+:is(#rosterRows, #musicians) .roster-person {
+  border-bottom: 1px solid #eeefec;
+}
+:is(#rosterRows, #musicians) .roster-person:nth-child(odd) {
+  border-right: 1px solid #eeefec;
+}
+:is(#rosterRows, #musicians) .void {
+  grid-column: 1/-1;
+}
+.profile-roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.profile-roles span {
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 540;
+  padding: 6px 10px;
+  color: var(--accent, var(--primary));
+  background: var(--pale, var(--rd-teal-soft));
+}
+#hubDialog #profileForm .soft {
+  white-space: normal;
+}
+@media (max-width: 960px) {
+  .hub .roster-head {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .hub .roster-head .filter-input {
+    width: 100%;
+    flex: 1 1 210px;
+  }
+}
+@media (max-width: 680px) {
+  :is(#rosterRows, #musicians) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hub .roster-head {
+    padding: 10px 14px;
+  }
+  .hub .roster-person {
+    padding-inline: 13px;
+    gap: 9px;
+  }
+  .directory .roster-person {
+    padding-block: 11px;
+  }
+  .hub .directory .panel-heading {
+    padding: 12px 13px 4px;
+  }
+  .hub .directory .members-grid {
+    gap: 10px;
+  }
+  .hub .person-icon {
+    width: 31px;
+    height: 31px;
+    font-size: 11px;
+  }
+  .hub .roster-person > .glyph {
+    width: 13px;
+  }
+  .hub .roster-head .filter-input {
+    flex-basis: 100%;
+  }
+}

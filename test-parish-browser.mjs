@@ -11,6 +11,9 @@ import { today, isMajor } from './webapp/parish/views.js';
 const { chromium } = createRequire(import.meta.url)('playwright-core');
 const dir = await mkdtemp(join(tmpdir(), 'gxtt-ui-'));
 await copyFile('parish-data/calendar-2027.json', join(dir, 'calendar-2027.json'));
+const directory = process.env.PARISH_ROSTER_TEST
+  ? JSON.parse(await readFile('parish-data/member-directory.json', 'utf8'))
+  : [];
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] });
 const testPort = http.createServer().listen(0, '127.0.0.1');
 await once(testPort, 'listening');
@@ -88,7 +91,58 @@ try {
   await f('.welcome').waitFor();
   await capture('home');
   await click('#membersLink');
+  if (directory.length) {
+    await click('[data-action=import-directory]');
+    await f('#directoryForm input').setInputFiles('parish-data/member-directory.json');
+    await save();
+    await f('.musicians-panel').waitFor();
+  }
   await capture('members');
+  if (directory.length) {
+    assert.deepEqual(
+      (await (await p.request.get(origin + '/api/parish')).json()).directory,
+      directory.map((p) => ({ ...p, accountId: '' })),
+    );
+    for (const team of ['board', 'media', 'liturgy', 'charity']) {
+      const expected = directory.filter((d) => team in d.positions);
+      const dept = f('[data-department=' + team + ']');
+      assert.deepEqual(
+        await dept.locator('strong').allTextContents(),
+        expected.map((d) => d.name),
+      );
+      assert.deepEqual(
+        await dept.locator('small').allTextContents(),
+        expected.map((d) => d.positions[team]).filter(Boolean),
+      );
+    }
+    const names = (kind) => directory.filter((d) => d.kind === kind).map((d) => d.name);
+    const regular = directory.filter((p) => p.kind === 'member' && !Object.keys(p.positions).length);
+    assert.deepEqual(
+      await f('#rosterRows strong').allTextContents(),
+      regular.map((p) => p.name),
+    );
+    assert.equal(regular.length, 23);
+    assert.equal(await f('.council + .musicians-panel + .roster').count(), 1);
+    assert.equal(await f('[data-mode=music]').count(), 0);
+    assert.deepEqual(await f('.advisers strong').allTextContents(), names('adviser'));
+    await f('#rosterQuery').fill('thanh vien ban truyen thong');
+    assert.equal(await f('#rosterRows strong').count(), 1);
+
+    await f('#rosterQuery').fill('');
+    assert.deepEqual(await f('#musicians strong').allTextContents(), names('music'));
+    assert.equal(await f('#musicians strong').count(), 4);
+    await capture('musicians');
+    for (const width of [320, 390, 768, 1000, 1360]) {
+      await p.setViewportSize({ width, height: 860 });
+      assert(await p.evaluate(() => document.body.scrollWidth <= innerWidth), 'Directory overflow ' + width);
+      if (width === 390) await capture('roster-mobile');
+    }
+    await click('#musicians .roster-person');
+    await f('#profileForm').waitFor();
+    assert.equal(await f('.profile-roles span').count(), 2);
+    await click('#hubDialog [data-action=close]');
+    await click('[data-mode=accounts]');
+  }
   assert.equal(await f('.council .members-grid>section').count(), 4);
   assert.equal((await p.request.get(origin + '/video.html')).status(), 403);
   assert.equal((await p.request.get(origin + '/api/video-ai')).status(), 403);
@@ -100,6 +154,53 @@ try {
   await save();
   await f('.member-row').first().waitFor();
   assert.equal(await f('.member-row').count(), 2);
+  // A signed-in reader with an open bell sees a new assignment without reloading.
+  const reader = await browser.newPage();
+  const login = await reader.request.post(origin + '/api/parish', {
+    headers: { origin },
+    data: { op: 'login', username: 'media', password },
+  });
+  const readerId = (await login.json()).user.id;
+  const streamReady = reader.waitForResponse(
+    (r) => r.url() === origin + '/api/parish/events' && r.status() === 200,
+  );
+  await reader.goto(origin);
+  await reader.click('#newsBtn');
+  await streamReady;
+  const item = {
+    kind: 'mass',
+    title: 'Live assignment',
+    date: '2090-08-01',
+    time: '08:00',
+    songs: Array(6).fill(''),
+    links: { reader2: readerId },
+  };
+  const adminPost = (data) =>
+    p.request.post(origin + '/api/parish', { headers: { origin }, data: { ...data, actor: initial.user.id } });
+  const live = await adminPost({ op: 'create', item });
+  const assigned = (await live.json()).items[0];
+  const message = reader.locator('.reminders [data-action=view-mass]').filter({ hasText: 'Live assignment' });
+  await message.waitFor({ timeout: 5000 });
+  assert.match(await message.innerText(), /Bài đọc 2/);
+  await adminPost({ op: 'update', item: { ...item, note: 'No reassignment' }, id: assigned.id, version: 1 });
+  const inbox = (await (await reader.request.get(origin + '/api/parish')).json()).notifications;
+  assert.equal(inbox.filter((n) => n.massId === assigned.id).length, 1);
+  await adminPost({ op: 'delete', id: assigned.id, version: 2 });
+  await message.waitFor({ state: 'hidden', timeout: 5000 });
+  await reader.close();
+  await p.bringToFront();
+  if (directory.length) {
+    await click('[data-mode=member]');
+
+    await click('#musicians .roster-person');
+    await f('#profileForm select').selectOption({ index: 2 });
+    await save();
+    await f('#musicians .person-linked').first().waitFor();
+    await click('#musicians .roster-person');
+    await f('#profileForm select').selectOption({ index: 0 });
+    await save();
+    await f('#musicians .person-linked').waitFor({ state: 'hidden' });
+  }
   await click('[data-page=home]');
   await click('[data-action=new-task]');
   await fill('title', 'Thử <ghi chú> & kiểm tra');
@@ -325,6 +426,7 @@ try {
   await click('[data-action=logout]');
   await click('#signIn');
   await account('media');
+  assert(!(await (await p.request.get(origin + '/api/parish')).json()).directory);
   await click('#newsBtn');
   await click('.reminders [data-action=view-task]');
   await f('.task-info').waitFor();
@@ -380,6 +482,18 @@ try {
   await click('[data-mode=complaint]');
   assert.equal(await f('.post-meta strong').textContent(), 'Ẩn danh');
   assert.match(await f('.posts').textContent(), /riêng tư/);
+  if (directory.length) {
+    await click('#membersLink');
+
+    await click('#musicians .roster-person');
+    await click('#profileForm [data-action=new-user]');
+    assert.equal(await f('#memberForm [name=name]').inputValue(), directory.find((p) => p.kind === 'music').name);
+    await fill('username', 'musicuser');
+    await fill('password', password);
+    await fill('confirm', password);
+    await save();
+    await f('#musicians .person-linked').first().waitFor();
+  }
   assert.deepEqual(errors, []);
   console.log(
     '497 source rows, 76 filtered rows, empty assignments, login, team access, tasks, calendar and mobile checks passed.',
