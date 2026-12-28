@@ -21,7 +21,15 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '22'
-      - name: Test a clean deployment
-        run: node test-deploy.mjs
-      - name: Test parish APIs
-        run: node test-parish.mjs
+      - name: Check startup and parish API
+        run: |
+          set -euo pipefail
+          data_dir=$(mktemp -d)
+          cp parish-data/calendar-2027.json "$data_dir/"
+          export VIDEO_AI_KEY=$(node -e 'console.log(crypto.randomUUID())')
+          LOCAL_PREVIEW=1 PORT=13456 PARISH_DATA_DIR="$data_dir" node server.mjs &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true; wait "$server_pid" 2>/dev/null || true; rm -rf -- "$data_dir"' EXIT
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 --max-time 5 -o /dev/null http://127.0.0.1:13456/
+          curl -fsS --max-time 5 http://127.0.0.1:13456/api/parish |
+            node -e 'const data = JSON.parse(require("node:fs").readFileSync(0, "utf8")); if (!Array.isArray(data.items) || data.items.length === 0) process.exit(1);'
