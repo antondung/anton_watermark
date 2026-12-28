@@ -2,7 +2,7 @@
 
 Bản web dùng JavaScript để dựng phim trên thiết bị. Node.js nhận yêu cầu tại `/api/video-ai` và chạy mô hình CPU bằng Python trên cùng máy chủ. Có thể dùng localhost hoặc [anton.duwn.id.vn](https://anton.duwn.id.vn/). Chỉ đưa thư mục `webapp` lên hosting tĩnh sẽ thiếu API.
 
-Cài phụ thuộc của máy chủ bằng `npm ci --ignore-scripts --prefix parish-push`. Chỉ tài khoản [Ban Truyền thông](GIAO-XU.md) được dùng phần này, kể cả khi API không yêu cầu thêm mã AI.
+Chỉ tài khoản [Ban Truyền thông](GIAO-XU.md) được dùng phần này, kể cả khi API không yêu cầu thêm mã AI.
 
 ## Cài trên máy chạy Node
 

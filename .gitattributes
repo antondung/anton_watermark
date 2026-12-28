@@ -1,3 +1,4 @@
 cai-ai-video.sh text eol=lf
 cai-ai-video.bat text eol=crlf
 chay-thu-giao-xu.bat text eol=crlf
+parish-push/vendor/* text eol=lf linguist-generated=true

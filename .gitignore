@@ -13,9 +13,12 @@ meitu_vip_fixed/
 /Thanh-ca-2027-Ha-Noi-co-sheet-Chua-nhat-va-le.xlsx
 /Thanh-ca-phung-vu-2027-Ha-Noi.xlsx
 /IMG_2881.JPG
+/DANH SÁCH THÀNH VIÊN GIỚI TRẺ.xlsx
+/~$*.xlsx
 /.video-ai/
 /video-ai/__pycache__/
 package-lock.json
+!/package-lock.json
 !/parish-push/package-lock.json
 /meitu_final_web/
 /meitu_official_luts_v3/

@@ -1,6 +1,6 @@
 # Edit video trong ứng dụng Thượng Thụy
 
-Mở `chay-app-tren-may-tinh.bat` hoặc chạy `node server.mjs` rồi vào [ứng dụng trên máy](http://localhost:3456/). Cài thư viện bằng `npm ci --ignore-scripts --prefix parish-push` trước khi chạy Node lần đầu. Đăng nhập tài khoản **Truyền thông** rồi chọn **Khu vực làm việc Ban Truyền thông → Dựng video**. Xem [phân quyền](GIAO-XU.md). Có thể chuyển từ thanh công cụ ảnh sang video và quay lại bằng mũi tên góc trái. Phiên ảnh được giữ trong trang.
+Mở `chay-app-tren-may-tinh.bat` hoặc chạy `node server.mjs` rồi vào [ứng dụng trên máy](http://localhost:3456/). Đăng nhập tài khoản **Truyền thông** rồi chọn **Khu vực làm việc Ban Truyền thông → Dựng video**. Xem [phân quyền](GIAO-XU.md). Có thể chuyển từ thanh công cụ ảnh sang video và quay lại bằng mũi tên góc trái. Phiên ảnh được giữ trong trang.
 
 Nên dùng Chrome hoặc Edge trên máy tính qua localhost hoặc HTTPS. Chế độ xem nhẹ giảm kích thước khung xem trước. Độ phân giải xuất đặt riêng trong hộp thoại **Xuất video**.
 
@@ -67,7 +67,6 @@ Thả WebM có kênh alpha vào rãnh **Lớp phủ** phía trên video nền. T
 Chạy `node test-engine.mjs` và `node test-video.mjs`. Bài thử trên Chrome cần Chrome cài sẵn và tự chạy máy chủ cục bộ với tài khoản tạm. Mở PowerShell trong thư mục dự án rồi chạy các lệnh sau.
 
 ```powershell
-npm ci --prefix parish-push --ignore-scripts
 npm install --prefix .tmp-video --no-audit --no-fund --ignore-scripts playwright-core@1.61.1
 $env:NODE_PATH = (Resolve-Path .tmp-video/node_modules).Path
 node test-video-browser.mjs

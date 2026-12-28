@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import webPush from 'web-push';
+import webPush from './vendor/web-push.cjs';
 import { activeMembers, folder, preview, store, error } from '../parish-auth.mjs';
 
 const path = join(folder, preview ? 'trial-reminders.json' : 'reminders.json');
