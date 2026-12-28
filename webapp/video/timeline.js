@@ -100,6 +100,7 @@ export function resolved(c, t) {
 // All edit times are seconds. offset points to the lower source bound even when reversed.
 export function slice(c, from, to) {
   const next = { ...c, start: c.start + from, duration: to - from, keys: {} };
+  if (c.words) next.words = c.words.map((w) => ({ ...w, start: w.start - from, end: w.end - from }));
   if (['video', 'audio', 'group'].includes(c.kind)) {
     next.offset = c.offset + (c.reverse ? c.duration - to : from) * c.speed;
   }

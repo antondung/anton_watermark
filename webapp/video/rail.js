@@ -45,7 +45,7 @@ export function timeline(ui) {
     if (!ui.inside && p.marks.some((t) => t != null)) {
       const [a, b] = range(p);
       ticks +=
-        '<div class="region" style="left:' +
+        '<div class="region" title="Kéo để di chuyển vùng xuất" style="left:' +
         x(a) +
         ';width:' +
         Math.max(0, (b - a) * px) +
@@ -204,6 +204,22 @@ export function timeline(ui) {
     const stop = () => {
       moving = false;
     };
+    if (e.target.classList.contains('region')) {
+      const [begin, finish] = range(ui.project);
+      ui.begin();
+      return drag(
+        e,
+        (event) => {
+          const delta = clamp(pos(event) - at, -begin, lengthOf(ui.clips) - finish);
+          ui.project.marks = [begin + delta, finish + delta];
+          draw();
+        },
+        () => {
+          stop();
+          ui.refresh();
+        },
+      );
+    }
     if (pin != null) {
       ui.begin();
       return drag(
@@ -331,5 +347,5 @@ export function timeline(ui) {
     ui.insert(id, pos(e), row ? +row.dataset.track : 1);
   };
   new ResizeObserver(draw).observe(rail);
-  return { draw, fit, tick, follow };
+  return { draw, fit, tick, follow, pos };
 }

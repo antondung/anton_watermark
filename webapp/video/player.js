@@ -9,6 +9,17 @@ export function player(ui) {
   const screen = $('preview'),
     ctx = screen.getContext('2d', { alpha: false });
   let pending, drawing, session, audio;
+  // Keep the drawing pad in layer coordinates, including portrait video and compounds.
+  renderer.onSource = (clip, source, time) => {
+    const pad = $('maskPad');
+    if (session || !pad || !ui.selection.has(clip.id) || pad.dataset.frame === String(time)) return;
+    const frame = document.createElement('canvas');
+    frame.width = pad.width;
+    frame.height = pad.height;
+    frame.getContext('2d').drawImage(source, 0, 0, frame.width, frame.height);
+    pad.style.backgroundImage = 'url(' + frame.toDataURL('image/webp', 0.8) + ')';
+    pad.dataset.frame = String(time);
+  };
   function fit() {
     const stage = $('stage');
     const ratio = Math.min(stage.clientWidth / screen.width, stage.clientHeight / screen.height);

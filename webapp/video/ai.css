@@ -1,0 +1,188 @@
+#ai,
+#autoCaptions {
+  color: var(--accent);
+  gap: 2px;
+}
+#ai svg {
+  margin-right: 4px;
+}
+#autoCaptions {
+  margin-top: 8px;
+}
+#aiBox {
+  width: min(680px, 96vw);
+  max-height: 94dvh;
+}
+#aiTabs {
+  padding: 0 12px;
+}
+#aiTabs button {
+  font-size: 13px;
+}
+#aiKey {
+  width: 56%;
+}
+#aiNotice {
+  color: #f0ca85;
+}
+#aiOutputs button + button {
+  margin-left: 6px;
+}
+@media (max-width: 700px) {
+  #aiTabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    height: auto;
+    overflow: visible;
+  }
+  #aiTabs button {
+    height: 36px;
+  }
+}
+#aiInfo {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+#aiOptions,
+#aiStems {
+  min-width: 0;
+  margin: 0 0 12px;
+}
+#aiBox label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+}
+#aiBox label.check {
+  justify-content: flex-start;
+  cursor: pointer;
+}
+#aiBox input[type='checkbox'] {
+  flex: none;
+}
+#aiBox select {
+  width: 56%;
+  max-width: 60%;
+}
+#aiBox input[type='number'] {
+  width: 86px;
+}
+#aiBox input[type='file'] {
+  width: 100%;
+}
+#aiBox audio {
+  display: block;
+  width: 100%;
+  height: 36px;
+  margin: 8px 0;
+}
+#aiBox #speechText {
+  min-height: 85px;
+  background: #111317;
+  border-color: var(--line);
+  padding: 10px;
+}
+#aiBox .ai-result,
+#aiExcerpt,
+#aiCues {
+  background: #15171b;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  margin: 8px 0;
+  padding: 8px 12px;
+}
+#aiExcerpt label {
+  display: inline-flex;
+  font-size: 12px;
+  margin: 4px 9px 8px 0;
+}
+#aiCues {
+  max-height: 37vh;
+  overflow: auto;
+}
+#aiCues label {
+  margin: 6px 0;
+  font-size: 12px;
+  color: var(--accent);
+}
+#aiCues input {
+  flex: 1;
+  font-size: 13px;
+  color: white;
+}
+#aiBox .ai-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#aiProgress {
+  width: 100%;
+  margin: 0 0 8px;
+}
+#aiStatus {
+  font-size: 12px;
+  color: var(--dim);
+}
+#aiStatus.error {
+  color: #ffb6ac;
+}
+#aiBox .ai-result b {
+  font-size: 13px;
+}
+#aiBox .ai-result button {
+  float: right;
+  font-size: 12px;
+  padding: 1px 7px;
+}
+#aiBox .ai-result:after {
+  content: '';
+  display: block;
+  clear: both;
+}
+@media (max-width: 600px) {
+  #aiTabs svg,
+  #aiApply svg,
+  #aiAgain svg {
+    display: none;
+  }
+  #aiTabs {
+    padding: 0 3px;
+  }
+  #aiTabs button {
+    padding: 4px 3px;
+    font-size: 12px;
+  }
+  #aiBox .content {
+    padding: 12px;
+  }
+  #aiBox button {
+    font-size: 12px;
+  }
+  #aiBox .ai-actions {
+    flex-wrap: wrap;
+  }
+  header #name {
+    width: 0;
+    min-width: 40px;
+  }
+}
+@media (max-width: 405px) {
+  header button {
+    padding-inline: 4px;
+  }
+  #export svg,
+  #ai svg {
+    display: none;
+  }
+  #aiVoiceRow {
+    flex-direction: column;
+    align-items: stretch !important;
+  }
+  #aiBox #aiVoice {
+    max-width: 100%;
+    width: 100%;
+  }
+}

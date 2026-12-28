@@ -3,15 +3,67 @@ import { $, drag, icon, escapeHtml as esc, notify } from './ui.js';
 import { bands, hues, wheels, curveValue, identity, processor } from './grade.js';
 import { loadLutCatalog, loadMeituCatalog, DEFAULT_EDIT_PARAMS } from '../photo-editor.js';
 import { normalizedGain } from './media.js';
+import { bindMaskEditor, updateMaskPad } from './mask.js';
+import { loadDesignCatalog } from '../design-renderer.js';
 
 export function inspector(ui) {
   const panel = $('props');
+  bindMaskEditor(panel, ui);
   let mode = 'basic',
     band = 0,
     channel = 'Y',
     wheel = 0,
     editing = false;
   let fonts = ['Arial', 'Segoe UI', 'Times New Roman', 'Georgia', 'Verdana', 'Tahoma', 'Courier New'];
+  let designFonts = {},
+    scanning = false;
+  function fillFonts() {
+    const el = panel.querySelector('select[data-k=font]');
+    if (el) el.innerHTML = fontOptions(current().font);
+  }
+  function fontOptions(font) {
+    const installed = [...new Set([...(font in designFonts ? [] : [font]), ...fonts])];
+    return (
+      '<optgroup label="Máy tính">' +
+      opt(Object.fromEntries(installed.map((f) => [f, f])), font) +
+      '</optgroup>' +
+      '<optgroup label="Kho chữ ứng dụng">' +
+      opt(designFonts, font) +
+      '</optgroup>'
+    );
+  }
+  async function rescan(prompt = false) {
+    if (
+      !window.queryLocalFonts ||
+      scanning ||
+      document.hidden ||
+      (!prompt && !panel.querySelector('[data-k=font]'))
+    )
+      return;
+    scanning = true;
+    try {
+      if (!prompt && (await navigator.permissions.query({ name: 'local-fonts' })).state !== 'granted') return;
+      const items = [...new Set((await window.queryLocalFonts()).map((f) => f.family))].sort();
+      if (items.length && items.join('\0') !== fonts.join('\0')) {
+        fonts = items;
+        fillFonts();
+      }
+      if (prompt)
+        notify(items.length ? 'Đã nhận ' + items.length + ' họ phông trên máy.' : 'Chưa có quyền đọc phông.');
+    } catch {
+      if (prompt) notify('Chưa được cấp quyền đọc phông chữ máy tính.');
+    } finally {
+      scanning = false;
+    }
+  }
+  window.addEventListener('focus', () => rescan());
+  setInterval(() => rescan(), 5000);
+  loadDesignCatalog()
+    .then(({ fonts }) => {
+      designFonts = Object.fromEntries([...fonts.values()].map((f) => [f.id, f.label]));
+      fillFonts();
+    })
+    .catch(() => {});
   let catalog = [];
   const open = new Set(['basic', 'grade', 'hsl']);
   const current = () => ui.selected()[0];
@@ -93,12 +145,7 @@ export function inspector(ui) {
         '<textarea data-k="text" aria-label="Văn bản">' +
         esc(c.text) +
         '</textarea>' +
-        select(
-          'font',
-          'Phông chữ',
-          Object.fromEntries([...new Set([c.font, ...fonts])].map((f) => [f, f])),
-          c.font,
-        ) +
+        field('Phông chữ', '<select data-k="font">' + fontOptions(c.font) + '</select>') +
         ('queryLocalFonts' in window ? button('fonts', 'Đọc phông trên máy') : '') +
         slider(c, 'fontSize', 'Cỡ chữ', 2, 40) +
         color('color', 'Màu chữ', c) +
@@ -115,6 +162,12 @@ export function inspector(ui) {
         '</div>';
     }
     if (c.children) html += button('open', 'Mở clip ghép') + ' ' + button('ungroup', 'Rã nhóm');
+    if (['group', 'video', 'image'].includes(c.kind))
+      html +=
+        '<div class="chips">' +
+        button('quickGrade', 'Chỉnh màu chuyên sâu') +
+        button('quickSkin', 'Làm mịn') +
+        '</div>';
     if (c.kind !== 'audio') {
       html += section(
         'basic',
@@ -177,6 +230,18 @@ export function inspector(ui) {
       )
       .join('');
     return (
+      '<div class="chips">' +
+      [
+        ['grade', 'LUT'],
+        ['skin', 'Làm mịn'],
+        ['hsl', 'HSL'],
+        ['curves', 'Đường cong'],
+        ['wheels', 'Vòng màu / Log'],
+        ['region', 'Mặt nạ'],
+      ]
+        .map(([name, label]) => button('jump-' + name, label))
+        .join('') +
+      '</div>' +
       button('resetColor', 'Đặt lại màu') +
       section(
         'grade',
@@ -233,16 +298,64 @@ export function inspector(ui) {
       section(
         'region',
         'Mặt nạ chỉnh màu',
-        select('zone', 'Giới hạn', { '': 'Toàn hình', oval: 'Elip', rect: 'Chữ nhật' }, c.zone) +
+        select(
+          'zone',
+          'Giới hạn',
+          {
+            '': 'Toàn hình',
+            oval: 'Elip',
+            rect: 'Chữ nhật',
+            letters: 'Văn bản',
+            brush: 'Cọ vẽ',
+            pen: 'Bút đa giác',
+          },
+          c.zone,
+        ) +
+          (c.zone === 'letters'
+            ? field(
+                'Chữ',
+                '<input type="text" maxlength="80" data-k="zoneText" value="' + esc(c.zoneText ?? 'GX') + '">',
+              )
+            : '') +
+          (['brush', 'pen'].includes(c.zone)
+            ? '<p class="note">' +
+              (c.zone === 'brush'
+                ? 'Tô vùng cần chỉnh màu bên dưới.'
+                : 'Bấm các đỉnh của vùng cần chỉnh màu. Cần ít nhất ba điểm.') +
+              '</p>' +
+              (c.zone === 'brush' ? slider(c, 'diameter', 'Cỡ cọ', 1, 60, 10, false) : '') +
+              maskPad(c) +
+              button('backMask', 'Lùi một nét') +
+              ' ' +
+              button('clearMask', 'Xóa nét')
+            : '') +
           (c.zone
-            ? slider(c, 'cx', 'Tâm X', 0, 100, 50) +
-              slider(c, 'cy', 'Tâm Y', 0, 100, 50) +
-              slider(c, 'cw', 'Rộng', 1, 200, 60) +
-              slider(c, 'ch', 'Cao', 1, 200, 60) +
+            ? (['brush', 'pen'].includes(c.zone)
+                ? ''
+                : slider(c, 'cx', 'Tâm X', 0, 100, 50) +
+                  slider(c, 'cy', 'Tâm Y', 0, 100, 50) +
+                  slider(c, 'cw', 'Rộng', 1, 200, 60) +
+                  slider(c, 'ch', 'Cao', 1, 200, 60)) +
               slider(c, 'soft', 'Viền mềm', 0, 100, 20) +
               check('invert', 'Đảo vùng', c)
             : ''),
       )
+    );
+  }
+  function maskPad(c) {
+    const item = ui.media.get(c.media);
+    const ratio = item
+      ? item.width / item.height
+      : ui.project.ratio
+          .split(':')
+          .map(Number)
+          .reduce((a, b) => a / b);
+    return (
+      '<canvas id="maskPad" width="' +
+      Math.max(1, Math.round(640 * Math.min(1, ratio))) +
+      '" height="' +
+      Math.max(1, Math.round(640 * Math.min(1, 1 / ratio))) +
+        '"></canvas>'
     );
   }
   function audio(c, m) {
@@ -260,6 +373,10 @@ export function inspector(ui) {
           '<p class="note">Kênh giữa thường làm rõ giọng. Kênh hai bên loại phần âm giống nhau, sẽ im lặng với nguồn mono.</p>' +
           '<div class="chips">' +
           button('normalize', 'Cân mức RMS −18 dB') +
+          button('aiSeparate', icon('sparkles') + ' Tách giọng') +
+          button('aiDenoise', 'Giảm nhiễu AI') +
+          button('aiCaptions', 'Phụ đề AI') +
+          button('aiClone', 'Nhân bản giọng') +
           (c.kind === 'video' ? button('detach', 'Tách âm thanh') : '') +
           (m.wave ? '' : button('waveform', 'Tạo dạng sóng')) +
           '</div>'
@@ -274,6 +391,21 @@ export function inspector(ui) {
       select('exit', 'Ra', modes, c.exit) +
       slider(c, 'fadeOut', 'Số giây', 0, c.duration, 0, false, 0.05) +
       '<p class="note">Hiệu ứng vào và ra cũng làm tăng, giảm âm lượng.</p>' +
+      (c.kind === 'audio'
+        ? ''
+        : select(
+            'combo',
+            'Kết hợp',
+            {
+              '': 'Không',
+              push: 'Phóng từ từ',
+              pull: 'Thu từ từ',
+              float: 'Trôi ngang',
+              pulse: 'Nhịp nhẹ',
+              swing: 'Đung đưa',
+            },
+            c.combo,
+          )) +
       button('dissolve', 'Hòa tan với clip trước') +
       '<hr><b>Mốc chuyển động</b><div class="chips">' +
       [
@@ -297,7 +429,16 @@ export function inspector(ui) {
     if (list.length !== 1) {
       $('modes').innerHTML = '<button class="on">Chi tiết</button>';
       panel.innerHTML = list.length
-        ? '<h3>' + list.length + ' clip đã chọn</h3>' + button('group', 'Gộp thành clip ghép')
+        ? '<h3>' +
+          list.length +
+          ' clip đã chọn</h3>' +
+          button('group', 'Gộp thành clip ghép') +
+          (list.some((item) => ui.media.get(item.media)?.audio)
+            ? '<hr><h3>Âm thanh đã chọn</h3><div class="chips">' +
+              button('reduceBatch', 'Giảm nhiễu') +
+              button('normalizeBatch', 'Cân âm lượng') +
+              '</div>'
+            : '')
         : '<div class="empty"><h3>' +
           esc(ui.project.name) +
           '</h3><dl><dt>Tỷ lệ</dt><dd>' +
@@ -311,7 +452,7 @@ export function inspector(ui) {
           '</div>';
       return;
     }
-    const modes = { basic: c.kind === 'text' ? 'Chữ' : 'Cơ bản' };
+    const modes = { basic: c.kind === 'text' ? 'Chữ' : c.kind === 'video' ? 'Video' : 'Cơ bản' };
     if (['video', 'image', 'group'].includes(c.kind)) modes.grade = 'Màu';
     if (m?.audio || c.children) modes.audio = 'Âm thanh';
     modes.motion = 'Chuyển động';
@@ -330,6 +471,9 @@ export function inspector(ui) {
       number('duration', 'Thời lượng (giây)', c.duration, 0.05) +
       number('track', 'Rãnh', c.track, c.kind === 'audio' ? -7 : 1, c.kind === 'audio' ? 0 : 8);
     panel.scrollTop = scrollTop;
+    updateMaskPad(c);
+    if ($('maskPad')) ui.preview();
+    if (c.kind === 'text') rescan();
     update();
   }
   function update() {
@@ -347,7 +491,7 @@ export function inspector(ui) {
         input.nextElementSibling.textContent = Number(value.toFixed(2));
       }
     });
-    if ($('curve')) paint(c, t);
+    if ($('curve') && ($('curve').offsetWidth || $('wheel').offsetWidth)) paint(c, t);
   }
   function paint(c, t) {
     const curve = $('curve'),
@@ -432,6 +576,7 @@ export function inspector(ui) {
       if (e.target.tagName === 'DETAILS' && e.target.isConnected) {
         if (e.target.open) open.add(e.target.dataset.id);
         else open.delete(e.target.dataset.id);
+        if (e.target.open && e.target.querySelector('#curve, #wheel')) update();
       }
     },
     true,
@@ -452,7 +597,8 @@ export function inspector(ui) {
       input.nextElementSibling.textContent = v;
       update();
     } else c[k] = input.type === 'checkbox' ? input.checked : input.value;
-    ui.light();
+    if (input.type === 'range' && k !== 'speed') ui.preview();
+    else ui.light();
   };
   panel.onchange = (e) => {
     const input = e.target,
@@ -502,16 +648,46 @@ export function inspector(ui) {
       return show();
     }
     if (action === 'open') return ui.open(c);
+    if (action === 'quickGrade' || action === 'quickSkin' || action?.startsWith('jump-')) {
+      const target = action === 'quickSkin' ? 'skin' : action === 'quickGrade' ? '' : action.slice(5);
+      mode = 'grade';
+      if (target) open.add(target);
+      show();
+      panel.scrollTop = target ? (panel.querySelector('[data-id="' + target + '"]')?.offsetTop ?? 0) : 0;
+      return;
+    }
+    if (action === 'aiSeparate') return ui.openAI('separate');
+    if (action === 'aiDenoise') return ui.openAI('denoise');
+    if (action === 'aiCaptions') return ui.openAI('captions');
+    if (action === 'aiClone') return ui.openAI('clone');
     if (action === 'waveform') {
       await ui.analyze(ui.media.get(c.media));
       return show();
     }
-    if (action === 'fonts') {
+    if (action === 'fonts') return rescan(true);
+    if (action === 'reduceBatch' || action === 'normalizeBatch') {
+      const items = ui.selected().filter((i) => ui.media.get(i.media)?.audio);
+      b.disabled = true;
       try {
-        fonts = [...new Set((await window.queryLocalFonts()).map((f) => f.family))].sort();
-        show();
-      } catch {
-        notify('Chưa được cấp quyền đọc phông chữ máy tính.');
+        const levels = [];
+        if (action === 'normalizeBatch') {
+          for (const item of items) levels.push(await normalizedGain(item, ui.media.get(item.media)));
+          if (!items.every((i) => ui.selected().includes(i))) return;
+        }
+        ui.begin();
+        items.forEach((item, i) => {
+          if (action === 'reduceBatch') item.denoise = true;
+          else {
+            item.volume = levels[i];
+            delete item.keys.volume;
+          }
+        });
+        notify('Đã chỉnh âm thanh cho ' + items.length + ' clip.');
+        ui.refresh();
+      } catch (err) {
+        notify(err.message);
+      } finally {
+        b.disabled = false;
       }
       return;
     }
@@ -544,11 +720,29 @@ export function inspector(ui) {
         if (
           k in DEFAULT_EDIT_PARAMS ||
           /^(?:[hsl]|w[xyz])\d$/.test(k) ||
-          ['curves', 'zone', 'soft', 'invert', 'cx', 'cy', 'cw', 'ch', 'log'].includes(k)
+          [
+            'curves',
+            'zone',
+            'soft',
+            'invert',
+            'cx',
+            'cy',
+            'cw',
+            'ch',
+            'log',
+            'zoneText',
+            'strokes',
+            'polygon',
+            'diameter',
+          ].includes(k)
         ) {
           delete c[k];
           delete c.keys[k];
         }
+    } else if (action === 'backMask' || action === 'clearMask') {
+      const list = c.zone === 'brush' ? 'strokes' : 'polygon';
+      if (action === 'backMask') c[list]?.pop();
+      else c[list] = [];
     } else if (action === 'clearCurve') {
       if (c.curves) delete c.curves[channel];
     } else if (action === 'center') {

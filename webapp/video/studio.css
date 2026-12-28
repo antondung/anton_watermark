@@ -167,6 +167,11 @@ nav button {
   font-weight: 550;
   margin: auto;
 }
+#drafts {
+  width: 100%;
+  max-width: 100%;
+  margin-bottom: 8px;
+}
 #name:hover,
 #name:focus {
   background: var(--panel);
@@ -435,6 +440,7 @@ nav svg {
   padding: 2px 6px;
 }
 #props {
+  position: relative;
   font-size: 12.5px;
 }
 #props h3 {
@@ -531,6 +537,17 @@ fieldset label,
 #wheel {
   width: 160px;
 }
+#maskPad {
+  display: block;
+  max-width: 100%;
+  max-height: 320px;
+  margin: 10px auto;
+  background: #101114 center/100% 100%;
+  touch-action: none;
+  cursor: crosshair;
+  border: 1px solid #585f65;
+  opacity: 0.9;
+}
 #props .empty {
   padding: 4px;
 }
@@ -618,10 +635,11 @@ a {
 }
 #ruler .region {
   position: absolute;
+  top: 0;
   background: #52e1c328;
   border-top: 3px solid var(--accent);
-  height: 29px;
-  pointer-events: none;
+  height: 9px;
+  cursor: grab;
 }
 #ruler .pin {
   position: absolute;

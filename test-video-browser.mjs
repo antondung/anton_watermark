@@ -19,6 +19,7 @@ try {
   const find = (selector) => frame.locator(selector);
   const click = (selector) => find(selector).click();
   await find('#choose').waitFor();
+  await find('#saveState').getByText('Lưu trên máy').waitFor();
 
   // Build a short test card and a steady audio signal entirely in the test browser.
   await find('#files').evaluate(async (input) => {
@@ -65,7 +66,7 @@ try {
   await click('#logo');
   await click('[data-page=titles]');
   await click('#addText');
-  await find('textarea').fill('Thượng Thụy');
+  await find('textarea[data-k=text]').fill('Thượng Thụy');
   await click('#viewer > .row:first-child b');
   await click('#markO');
   await click('#export');

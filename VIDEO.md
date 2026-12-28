@@ -4,14 +4,16 @@ Mở `chay-app-tren-may-tinh.bat` hoặc chạy `node server.mjs` rồi vào [�
 
 Nên dùng Chrome hoặc Edge trên máy tính qua localhost hoặc HTTPS. Chế độ xem nhẹ giảm kích thước khung xem trước. Độ phân giải xuất đặt riêng trong hộp thoại **Xuất video**.
 
+Để bật AI, xem [Hướng dẫn cài AI cho localhost và anton.duwn.id.vn](VIDEO-AI.md). Các chức năng dựng, chỉnh màu, nhập SRT và xuất video vẫn dùng được khi chưa cài mô hình.
+
 ## Dựng nhanh
 
 1. Bấm **Nhập tệp** hoặc thả video, ảnh, âm thanh, phụ đề SRT vào cửa sổ. Clip hình được nối ở rãnh chính. Âm thanh được đặt từ vạch phát. SRT giữ thời gian trong tệp. Kéo lại từ thư viện để đặt một bản sao vào rãnh khác.
 2. Chọn clip rồi kéo hai mép để cắt. Kéo giữa clip để di chuyển. Giữ Shift để chọn thêm và Ctrl khi kéo để nhân đôi. Dùng **Dòng 1 → Thêm dòng** để tạo phiên bản khác cùng thư viện.
 3. Chọn **Cơ bản** để chỉnh vị trí, tỉ lệ, tốc độ, lật, đảo chiều, hòa trộn và mặt nạ cắt. Kéo trực tiếp trong khung xem trước để đặt vị trí lớp đã chọn. Chọn hình thoi bên cạnh thông số để ghi mốc, chuyển tới thời gian khác rồi sửa tiếp. Mở **Chuyển động** để đi đến từng mốc hoặc tạo hiệu ứng vào, ra và hòa tan.
-4. Mở **Màu** để dùng 148 LUT và 370 màu Meitu của ứng dụng, làm mịn da, chỉnh HSL, đường cong và vòng màu. Mặt nạ chỉnh màu giới hạn hiệu ứng vào vùng chữ nhật hoặc elip và có thể làm mềm biên. Nút chấm màu chọn dải HSL gần nhất trên hình tổng hợp.
-5. Thêm chữ, phụ đề, đồ họa hoặc **Logo GX** nếu cần. Logo là lớp riêng có thể di chuyển, cắt ngắn hoặc xóa. Trên trình duyệt hỗ trợ, nút đọc phông trên máy sẽ yêu cầu quyền truy cập.
-6. Ở **Âm thanh**, chỉnh âm lượng, tách âm thanh khỏi video, giảm nhiễu lúc ngắt lời hoặc cân mức RMS. Nguồn stereo có thể nghe riêng kênh giữa và phần chênh lệch giữa hai kênh. Với nguồn mono, phần chênh lệch bằng 0. Đổi tốc độ cũng đổi cao độ.
+4. Chọn **Video → Làm mịn** để chỉnh da trong lúc xem trước. Trong **Màu** có 148 LUT, 370 màu Meitu, HSL, đường cong Y/R/G/B và vòng màu. Nút chấm màu phóng to vùng dưới con trỏ và chọn dải HSL gần nhất trên hình tổng hợp. Dùng hình thoi ở các trục vòng màu để ghi mốc. **Mặt nạ chỉnh màu** có chữ nhật, elip, chữ, cọ và bút đa giác. Vẽ trên khung nhỏ của lớp đã chọn, điều chỉnh viền mềm hoặc đảo vùng. Mặt nạ cắt hình hoạt động độc lập.
+5. Thêm chữ, đồ họa hoặc **Logo GX**. Khi chỉnh chữ, chọn **Đọc phông trên máy** và cấp quyền nếu trình duyệt hỗ trợ [Local Font Access](https://developer.mozilla.org/en-US/docs/Web/API/Window/queryLocalFonts). Khi quyền còn hiệu lực, trình dựng quét lại khi trở về cửa sổ và mỗi 5 giây lúc bảng chữ đang hiện. Danh sách **Máy tính** tách riêng với **Kho chữ ứng dụng**. Thời điểm nhận phông vừa cài còn tùy bộ nhớ đệm của trình duyệt và hệ điều hành.
+6. Ở **Âm thanh**, chỉnh âm lượng, tách âm thanh khỏi video, giảm nhiễu lúc ngắt lời hoặc cân mức RMS. Giữ Shift chọn nhiều clip có âm thanh để giảm nhiễu hay cân âm lượng cùng lúc. Nút **Giảm nhiễu AI** tạo rãnh lời nói mono riêng. Hai tùy chọn kênh giữa và kênh bên dùng phép cộng trừ stereo. Với nguồn mono, phần chênh lệch bằng 0. Đổi tốc độ cũng đổi cao độ.
 7. Đặt I và O nếu chỉ muốn xuất một đoạn. Bỏ vùng bằng nút × bên cạnh. Chọn **Xuất video** khi ở dòng chính. MP4 dùng H.264 và AAC, MOV dùng H.264 và PCM, WebM dùng VP9 và Opus. Nếu máy thiếu bộ mã hóa, thử WebM, giảm độ phân giải hoặc tốc độ khung hình. Khi trình duyệt hỗ trợ, chọn **Ghi thẳng vào ổ đĩa** cho video dài để giảm lượng RAM giữ tệp kết quả. Nút máy ảnh lưu PNG theo kích thước xuất.
 
 | Phím | Thao tác |
@@ -24,12 +26,22 @@ Nên dùng Chrome hoặc Edge trên máy tính qua localhost hoặc HTTPS. Chế
 | I, O | Đặt đầu và cuối đoạn cần xuất |
 | Ctrl+Z, Ctrl+Y | Hoàn tác, làm lại |
 
-Bấm đúp clip ghép để sửa bên trong. **Thoát nhóm** trở về dòng chính. Rã nhóm giữ các clip con trong phạm vi đã cắt và bỏ hiệu ứng đặt trên cả nhóm. Chỉ hỗ trợ một cấp nhóm.
+Bấm đúp clip ghép để sửa bên trong. **Thoát nhóm** trở về dòng chính. Lớp hình, chữ, đồ họa và các hiệu ứng, màu, chuyển cảnh gắn với clip con đi cùng nhóm. Chọn nhóm để chỉnh **Màu** hoặc **Chuyển động → Vào / Ra / Kết hợp** cho cả nhóm. Rã nhóm giữ các clip con trong phạm vi đã cắt và bỏ hiệu ứng đặt trên cả nhóm. Hỗ trợ một cấp nhóm.
+
+Thả WebM có kênh alpha vào rãnh **Lớp phủ** phía trên video nền. Trình dựng ghép độ trong suốt của nguồn vào hình khi xem và xuất. Video xuất có nền của dự án. Trên thanh thời gian, bật tắt hút về cuối rãnh chính, bám mốc và xem theo con trỏ. Có thể kéo hai mép I/O hoặc kéo dải xanh giữa hai mốc để dời cả vùng.
+
+### AI âm thanh và phụ đề
+
+- Chọn clip có tiếng, mở **AI âm thanh → Tách giọng**. Nghe trước giọng và nhạc, tải WAV hoặc chọn rãnh phát. **Giữ phần còn lại ở rãnh tắt tiếng** cho phép bật lại sau. Chỉ khi thêm kết quả vào dòng thời gian thì clip gốc mới tắt tiếng. Ctrl+Z hoàn tác thay đổi.
+- **Phụ đề tự động** nhận giọng từ clip, cả dòng hoặc vùng I/O. Chọn ngôn ngữ, độ dài mỗi câu và chế độ tô sáng từ. Có thể sửa câu, tải SRT/TXT và đưa vào rãnh chữ trống. Câu đã sửa hiển thị nguyên câu để tránh tô nhầm từ.
+- **Giọng Việt** tạo thuyết minh từ văn bản. **Nhân bản giọng** lấy mẫu 3–8 giây từ clip, tệp hoặc micrô. Hãy dùng giọng của chính mình hoặc có sự đồng ý của người nói. Chọn đoạn rõ, một người, ít nhạc. Nghe thử trước khi thêm tại vạch phát. Tối đa 800 ký tự mỗi lượt.
+- **Giảm nhiễu** trong cửa sổ AI lọc giọng nói cả khi đang nói. Tác vụ này có thể làm mất nhạc và không gian stereo. Giữ bản gốc để đối chiếu. Kiểm tra lời, tên riêng, âm sắc và thời gian sau khi dùng AI.
 
 ### Dữ liệu và khả năng tương thích
 
-- Ứng dụng đọc tệp và kết xuất ngay trong trình duyệt. Dữ liệu dự án và bản sao tệp nguồn được lưu trong một bản nháp IndexedDB theo trình duyệt, hồ sơ và địa chỉ truy cập. Đợi **Đã lưu trên máy** trước khi đóng. Tạo dự án mới thay bản nháp. Xóa dữ liệu trang web, dùng chế độ riêng tư hoặc hết hạn mức lưu trữ có thể làm mất bản nháp. Hãy giữ các tệp gốc.
-- Mở ứng dụng trực tuyến lần đầu để PWA lưu mã trình dựng. Màu LUT và đồ họa được lưu khi tải thành công lần đầu. Muốn dùng ngoại tuyến, mở trước những tài nguyên cần dùng.
+- Dựng và kết xuất chạy trong trình duyệt. **AI âm thanh** trên web gửi phần âm thanh đã chọn và nội dung cần đọc đến máy chủ cùng tên miền qua HTTPS. Chế độ localhost chạy AI trên máy này.
+- **Menu** cho phép mở lại và xóa dự án khác. Kéo thanh phân cách trên máy tính để lưu bố cục riêng theo dự án. Dùng **Menu → Bố cục** để đặt lại. Dữ liệu và bản sao tệp nguồn nằm trong IndexedDB, riêng từng trình duyệt, hồ sơ và địa chỉ truy cập. Đợi **Đã lưu trên máy** trước khi đóng. Xóa dữ liệu trang web, dùng chế độ riêng tư hoặc hết hạn mức lưu trữ có thể làm mất dự án. Hãy giữ tệp gốc.
+- Mở trực tuyến lần đầu để PWA lưu mã trình dựng. **Menu → Bộ nhớ đệm** cho phép xóa thủ công hoặc giữ tài nguyên bổ sung 1, 7, 30, 90 ngày hoặc vô thời hạn. Dọn khi kích hoạt, thay cài đặt hoặc mở lại trang sau một giờ. Tệp dự án và mô hình AI nằm ngoài bộ đệm này. Để dùng ngoại tuyến, mở trước LUT, phông và đồ họa cần dùng. AI trên web cần máy chủ trực tuyến.
 - Cần WebCodecs cho video và WebGL 2 để chỉnh màu. Trình duyệt và thiết bị quyết định codec, alpha WebM, mức phân giải, fps và dung lượng thực tế. 4K và 60 fps là tùy chọn cấu hình. Đã kiểm tra xuất video ngắn trên Chrome Windows, chưa kiểm chứng 4K/60 fps hoặc phần cứng di động.
 - Không có watermark bắt buộc. Hãy dùng tư liệu, phông và âm thanh mà bạn có quyền sử dụng.
 
@@ -41,9 +53,9 @@ Bấm đúp clip ghép để sửa bên trong. **Thoát nhóm** trở về dòng
 | --- | --- |
 | Timeline nhiều rãnh, nhiều dòng, clip ghép, keyframe, I/O | Mô hình thời gian theo giây trong `timeline.js`. Khi tách, nội suy giá trị ở điểm cắt và tính lại vị trí nguồn theo chiều phát. Bố cục kéo chỉnh trên máy tính được lưu cùng dự án. |
 | Xem trước và xuất | `media.js` giải mã khung theo thời gian nguồn. `render.js` dùng chung phép ghép Canvas 2D cho xem và xuất. `export.js` mã hóa từng khung theo fps và phối âm stereo 48 kHz từng đoạn. |
-| Màu và da | Bộ xử lý WebGL 2 của ứng dụng ảnh, thêm shader HSL 8 dải, vòng màu theo vùng sáng, chế độ Log thu hẹp vùng tác động và đường cong Hermite cho độ sáng, R, G, B. Chưa có mặt nạ bút vẽ, cọ và chữ. |
-| Xử lý tiếng | Tách rãnh, lọc mức thấp khi nghỉ, cân RMS, xử lý stereo giữa và bên. Chưa có mô hình AI tách giọng khỏi nhạc. |
-| Thư viện, phụ đề và AI | Dùng tài nguyên sẵn có của ứng dụng, nhập và xuất SRT. Chưa có kho hiệu ứng, giọng đọc và mô hình độc quyền, nhân bản giọng, nhận diện phụ đề tự động, Footage Finder hoặc tương thích tệp dự án CatCut. |
+| Màu và da | Bộ xử lý WebGL 2 của ứng dụng ảnh, HSL 8 dải, vòng màu theo vùng sáng, Log thu hẹp vùng tác động, đường cong Hermite, mặt nạ hình và mặt nạ vẽ bằng Canvas. |
+| Xử lý tiếng | Tách rãnh, giảm nhiễu khi nghỉ, cân RMS, HTDemucs tách giọng và phần nền, bộ lọc giọng ONNX. |
+| Thư viện, phụ đề và AI | Tài nguyên ứng dụng, nhập và xuất SRT, faster-whisper, đọc tiếng Việt và nhân bản bằng VieNeu. Chưa có kho hiệu ứng, bốn giọng gốc, Footage Finder hay khả năng mở tệp dự án riêng của CatCut. |
 
 ### Thành phần bên thứ ba
 
@@ -58,6 +70,13 @@ Chạy `node test-engine.mjs` và `node test-video.mjs`. Bài thử trên Chrome
 npm install --prefix .tmp-video --no-audit --no-fund --ignore-scripts playwright-core@1.61.1
 $env:NODE_PATH = (Resolve-Path .tmp-video/node_modules).Path
 node test-video-browser.mjs
+node test-video-tools.mjs
+node test-video-ai.mjs
+# Các bài thử sau cần cài mô hình AI trước
+node test-video-ai-browser.mjs
+node test-video-ai-web.mjs
 ```
 
 Bài thử tạo video và tín hiệu âm thanh trong trình duyệt tạm, cắt và hoàn tác, chỉnh màu, thêm chữ và logo, xuất đoạn WebM, đọc lại kích thước, thời lượng, màu và biên độ âm thanh rồi tải lại dự án khi ngoại tuyến.
+
+Các bài thử bổ sung kiểm tra điểm ảnh WebM VP9 có alpha, mặt nạ cọ và bút, phông ứng dụng, clip ghép, dọn đệm, chuyển dự án, phụ đề tiếng Việt, lọc nhiễu, tách giọng, tạo giọng mẫu và đọc lại MP4. Bài thử web mô phỏng proxy HTTPS trên máy và truyền nhiều phần qua API. Toàn bộ dùng dữ liệu tổng hợp.

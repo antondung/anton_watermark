@@ -47,7 +47,7 @@ export async function readMedia(file, id = uid()) {
       item.video = video;
       item.width = await video.getDisplayWidth();
       item.height = await video.getDisplayHeight();
-      const first = await new CanvasSink(video, { width: 256 }).getCanvas(
+      const first = await new CanvasSink(video, { width: 256, alpha: true }).getCanvas(
         item.origin + Math.min(0.1, item.duration * 0.25),
       );
       if (!first) throw new Error('Không thể đọc khung hình đầu tiên.');

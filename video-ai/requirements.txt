@@ -1,0 +1,8 @@
+faster-whisper==1.2.1
+ctranslate2==4.9.5
+vieneu==3.9.2
+sea-g2p==0.13.1
+numpy==2.4.6
+onnxruntime==1.32.0
+soundfile==0.14.0
+soxr==1.2.0

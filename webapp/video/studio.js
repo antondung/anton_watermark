@@ -22,16 +22,18 @@ import {
 import { readMedia, waveform } from './media.js';
 import { Renderer } from './render.js';
 import { encode, formats } from './export.js';
-import { loadDraft, saveDraft } from './draft.js';
+import { loadDraft, saveDraft, listDrafts, deleteDraft } from './draft.js';
 import { player } from './player.js';
 import { inspector } from './inspector.js';
 import { timeline } from './rail.js';
+import { setupAudioAI } from './ai.js';
 
 for (const el of document.querySelectorAll('[data-icon]')) {
   el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon));
   if (el.title) el.setAttribute('aria-label', el.title);
 }
 let groupId,
+  draftId = 'project',
   saving,
   importing = false,
   generation = 0,
@@ -80,6 +82,7 @@ const playback = player(ui);
 for (const fn of ['pause', 'seek', 'preview', 'pick']) ui[fn] = playback[fn];
 const details = inspector(ui);
 const rail = timeline(ui);
+ui.openAI = setupAudioAI(ui, library, rail, () => importing);
 const snapshot = () => structuredClone({ project: ui.project, groupId, time: ui.time, selection: ui.selection });
 
 function begin() {
@@ -106,7 +109,7 @@ function persist() {
   $('saveState').textContent = 'Đang lưu…';
   saving = setTimeout(async () => {
     try {
-      await saveDraft(ui.project, ui.media);
+      await saveDraft(ui.project, ui.media, draftId);
       if (generation === id) $('saveState').textContent = 'Đã lưu trên máy';
     } catch {
       $('saveState').textContent = 'Chưa lưu được';
@@ -368,7 +371,7 @@ function textClip(style = 'heading') {
   });
 }
 
-async function importFiles(files) {
+async function importFiles(files, drop) {
   if (importing || !files.length) return;
   importing = true;
   const items = [],
@@ -392,7 +395,8 @@ async function importFiles(files) {
       begin();
       const first = !ui.clips.length,
         added = [];
-      let audioAt = ui.time;
+      let audioAt = drop?.at ?? ui.time,
+        videoAt = drop?.at;
       for (const m of items) {
         let c = m;
         if (m.file) {
@@ -404,8 +408,9 @@ async function importFiles(files) {
             });
             ui.project.ratio = match?.value ?? (m.width > m.height ? '16:9' : '9:16');
           }
-          c = mediaClip(m, m.kind === 'audio' ? audioAt : undefined);
+          c = mediaClip(m, m.kind === 'audio' ? audioAt : videoAt, drop?.track);
           if (m.kind === 'audio') audioAt = end(c);
+          else if (drop) videoAt = end(c);
         }
         added.push(c);
         ui.clips.push(c);
@@ -447,7 +452,9 @@ document.ondragleave = (e) => {
 document.ondrop = (e) => {
   e.preventDefault();
   document.body.classList.remove('dragging');
-  if (!document.querySelector('dialog[open]')) importFiles([...e.dataTransfer.files]);
+  const lane = e.target.closest('.lane');
+  if (!document.querySelector('dialog[open]'))
+    importFiles([...e.dataTransfer.files], lane ? { at: rail.pos(e), track: +lane.dataset.track } : null);
 };
 
 $('tabs').onclick = async (e) => {
@@ -580,6 +587,68 @@ $('resetLayout').onclick = () => {
   persist();
   $('guide').close();
 };
+$('layoutDefault').onclick = () => {
+  $('resetLayout').click();
+  $('preferences').close();
+};
+$('selectLeft').onclick = () => select(ui.clips.filter((c) => c.start < ui.time));
+$('selectRight').onclick = () => select(ui.clips.filter((c) => end(c) > ui.time));
+async function refreshProjects() {
+  const list = await listDrafts();
+  const choices = list.filter((entry) => entry.id !== draftId);
+  $('drafts').replaceChildren(
+    new Option('Đang mở · ' + ui.project.name, draftId),
+    ...choices.map(
+      (entry) => new Option(entry.name + ' · ' + new Date(entry.time).toLocaleString('vi-VN'), entry.id),
+    ),
+  );
+  $('drafts').onchange();
+}
+$('drafts').onchange = () => {
+  $('loadProject').disabled = $('removeProject').disabled = !$('drafts').value || $('drafts').value === draftId;
+};
+$('loadProject').onclick = () => switchProject($('drafts').value);
+$('removeProject').onclick = async () => {
+  const draft = $('drafts').selectedOptions[0];
+  if (
+    !draft ||
+    draft.value === draftId ||
+    !confirm('Xóa dự án “' + draft.text + '” cùng bản sao tư liệu trên trình duyệt này?')
+  )
+    return;
+  try {
+    await deleteDraft(draft.value);
+    await refreshProjects();
+  } catch {
+    alert('Không thể xóa dự án. Hãy kiểm tra lại bộ nhớ trình duyệt.');
+  }
+};
+$('settings').onclick = () => {
+  ui.pause();
+  $('preferences').showModal();
+  refreshProjects().catch(() => {
+    $('drafts').replaceChildren();
+    $('drafts').onchange();
+  });
+  $('retention').value = localStorage.getItem('gxtt-cache-days') ?? '30';
+};
+$('retention').onchange = () => {
+  localStorage.setItem('gxtt-cache-days', $('retention').value);
+  navigator.serviceWorker?.controller?.postMessage({ type: 'cache-days', days: +$('retention').value });
+};
+$('cleanNow').onclick = () => {
+  const worker = navigator.serviceWorker?.controller;
+  if (!worker) {
+    $('cacheReport').textContent = 'Tải lại ứng dụng để kích hoạt bộ nhớ ngoại tuyến.';
+    return;
+  }
+  const channel = new MessageChannel();
+  channel.port1.onmessage = (e) => {
+    $('cacheReport').textContent = 'Đã xóa ' + e.data + ' tệp đệm. Bản nháp vẫn được giữ.';
+    channel.port1.close();
+  };
+  worker.postMessage({ type: 'clean-cache' }, [channel.port2]);
+};
 $('help').onclick = () => {
   ui.pause();
   $('guide').showModal();
@@ -599,27 +668,65 @@ $('name').onchange = () => {
   ui.project.name = $('name').value.trim() || 'Dự án mới';
   refresh();
 };
-$('new').onclick = async () => {
-  if (
-    importing ||
-    !confirm('Tạo dự án mới sẽ xóa bản nháp và tư liệu trong ứng dụng. Tệp gốc trên máy vẫn được giữ. Tiếp tục?')
-  )
-    return;
-  await playback.release();
-  for (const m of ui.media.values()) {
+function disposeMedia(media) {
+  for (const m of media.values()) {
     m.input?.dispose();
     m.image?.close();
   }
-  ui.media.clear();
-  ui.project = newProject();
-  ui.time = 0;
-  groupId = null;
-  allowSave = true;
-  history.length = future.length = 0;
-  library();
-  select([]);
-  refresh();
-};
+  media.clear();
+}
+
+async function switchProject(id) {
+  if (importing || id === draftId) return;
+  importing = true;
+  ui.pause();
+  $('preferences').close();
+  document.body.inert = true;
+  const nextMedia = new Map();
+  try {
+    clearTimeout(saving);
+    generation++;
+    if (
+      allowSave &&
+      (history.length ||
+        ui.media.size ||
+        ui.clips.length ||
+        ui.project.name !== 'Dự án mới' ||
+        Object.keys(ui.project.layout).length ||
+        id)
+    )
+      await saveDraft(ui.project, ui.media, draftId);
+    const draft = id ? await loadDraft(id) : null;
+    if (id && !draft) throw new Error('Dự án đã bị xóa.');
+    for (const [key, file] of draft?.files || []) nextMedia.set(key, await readMedia(file, key));
+    await playback.release();
+    const nextProject = { ...newProject(), ...draft?.project };
+    const nextId = id || 'draft-' + uid();
+    await saveDraft(nextProject, nextMedia, nextId);
+    disposeMedia(ui.media);
+    for (const [key, m] of nextMedia) ui.media.set(key, m);
+    nextMedia.clear();
+    draftId = nextId;
+    ui.project = nextProject;
+    ui.time = 0;
+    groupId = null;
+    allowSave = true;
+    history.length = future.length = 0;
+    ui.selection.clear();
+    library();
+    refresh(false);
+    rail.fit();
+    $('saveState').textContent = 'Đã lưu trên máy';
+  } catch (err) {
+    disposeMedia(nextMedia);
+    notify('Không chuyển được dự án. ' + err.message);
+    persist();
+  } finally {
+    document.body.inert = false;
+    importing = false;
+  }
+}
+$('new').onclick = () => switchProject();
 $('back').onclick = () => {
   ui.pause();
   if (window.frameElement) window.frameElement.closest('dialog').close();
@@ -725,10 +832,12 @@ document.addEventListener('keydown', (e) => {
 });
 
 document.body.inert = true;
+if (window.top === window) navigator.serviceWorker?.register('./sw.js').catch(() => {});
 $('saveState').textContent = 'Đang mở…';
 try {
   const draft = await loadDraft();
   if (draft) {
+    draftId = draft.id;
     for (const [id, file] of draft.files) ui.media.set(id, await readMedia(file, id));
     ui.project = { ...newProject(), ...draft.project };
     $('saveState').textContent = 'Đã mở bản nháp';

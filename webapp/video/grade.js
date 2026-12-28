@@ -1,5 +1,6 @@
 import { WebGLPhotoProcessor, hasActivePhotoEdits } from '../photo-editor.js';
 import { clamp } from './timeline.js';
+import { drawn, paintMask } from './mask.js';
 
 export const bands = ['Đỏ', 'Cam', 'Vàng', 'Lục', 'Ngọc', 'Lam', 'Tím', 'Hồng'];
 export const hues = [0, 30, 60, 120, 180, 240, 280, 325];
@@ -45,6 +46,7 @@ uniform vec3 u_hsl[8];
 uniform vec3 u_wheel[4];
 uniform int u_log;
 uniform sampler2D u_curves;
+uniform sampler2D u_zoneTexture;
 uniform vec4 u_region;
 uniform vec3 u_shape;
 vec3 gradeVideo(vec3 orig, vec3 rgb, vec2 uv) {
@@ -75,6 +77,7 @@ vec3 gradeVideo(vec3 orig, vec3 rgb, vec2 uv) {
     vec2 p = abs((uv-u_region.xy)/u_region.zw);
     float dist = u_shape.x==1. ? length(p) : max(p.x,p.y);
     float inside = 1.-smoothstep(1.-max(.001,u_shape.y),1.,dist);
+    if(u_shape.x==3.) inside=texture(u_zoneTexture,uv).a;
     rgb = mix(orig,rgb,u_shape.z > .5 ? 1.-inside : inside);
   }
   return rgb;
@@ -86,6 +89,17 @@ export const processor = new WebGLPhotoProcessor({
     for (const k of ['hsl', 'wheel', 'curves', 'region', 'shape', 'log'])
       this[k] = gl.getUniformLocation(prog, 'u_' + k);
     this.map = gl.createTexture();
+    this.zone = gl.createTexture();
+    this.bitmap = document.createElement('canvas');
+    this.buffer = document.createElement('canvas');
+    gl.uniform1i(gl.getUniformLocation(prog, 'u_zoneTexture'), 3);
+    gl.activeTexture(gl.TEXTURE3);
+    gl.bindTexture(gl.TEXTURE_2D, this.zone);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+    this.maskId = null;
     gl.uniform1i(this.curves, 2);
     this.last = null;
   },
@@ -104,7 +118,30 @@ export const processor = new WebGLPhotoProcessor({
       }),
     );
     gl.uniform1i(this.log, +!!p.log);
-    gl.uniform3f(this.shape, p.zone === 'oval' ? 1 : p.zone === 'rect' ? 2 : 0, (p.soft ?? 20) / 100, +!!p.invert);
+    gl.uniform3f(
+      this.shape,
+      p.zone === 'oval' ? 1 : p.zone === 'rect' ? 2 : drawn(p.zone) ? 3 : 0,
+      (p.soft ?? 20) / 100,
+      +!!p.invert,
+    );
+    if (drawn(p.zone)) {
+      const w = gl.drawingBufferWidth,
+        h = gl.drawingBufferHeight;
+      const id = JSON.stringify([w, h, p.zone, p.zoneText, p.strokes, p.polygon, p.soft, p.cx, p.cy, p.cw, p.ch]);
+      if (this.maskId !== id) {
+        const scale = Math.min(1, 2048 / Math.max(w, h));
+        this.bitmap.width = this.buffer.width = Math.max(1, Math.round(w * scale));
+        this.bitmap.height = this.buffer.height = Math.max(1, Math.round(h * scale));
+        paintMask(this.bitmap.getContext('2d'), p);
+        const ctx = this.buffer.getContext('2d');
+        ctx.filter = 'blur(' + ((p.soft ?? 20) * Math.min(w, h) * scale) / 1800 + 'px)';
+        ctx.drawImage(this.bitmap, 0, 0);
+        gl.activeTexture(gl.TEXTURE3);
+        gl.bindTexture(gl.TEXTURE_2D, this.zone);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.buffer);
+        this.maskId = id;
+      }
+    }
     gl.uniform4f(this.region, (p.cx ?? 50) / 100, (p.cy ?? 50) / 100, (p.cw ?? 60) / 200, (p.ch ?? 60) / 200);
     gl.activeTexture(gl.TEXTURE2);
     gl.bindTexture(gl.TEXTURE_2D, this.map);

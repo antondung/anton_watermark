@@ -8,6 +8,8 @@ cube_out/
 meitu_clean/
 meitu_vip_fixed/
 /models/
+/.video-ai/
+/video-ai/__pycache__/
 package-lock.json
 /meitu_final_web/
 /meitu_official_luts_v3/

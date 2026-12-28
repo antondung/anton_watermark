@@ -7,6 +7,7 @@
   <title>Edit video · Giới Trẻ Thượng Thụy</title>
   <link rel="icon" href="./assets/icon-192.png">
   <link rel="stylesheet" href="./video/studio.css">
+  <link rel="stylesheet" href="./video/ai.css">
 </head>
 <body>
   <header>
@@ -16,8 +17,10 @@
     <i class="divider"></i>
     <button id="new" data-icon="file-plus-2" title="Tạo dự án mới"><span class="wide">Dự án mới</span></button>
     <button id="help" data-icon="keyboard" title="Hướng dẫn và phím tắt"></button>
+    <button id="settings" data-icon="settings-2" title="Menu · Bố cục và bộ nhớ đệm"><span class="wide">Menu</span></button>
     <input id="name" aria-label="Tên dự án" maxlength="90" value="Dự án mới">
     <span id="saveState" role="status"></span>
+    <button id="ai" data-icon="sparkles" title="AI âm thanh và phụ đề">AI<span class="wide"> âm thanh</span></button>
     <button id="export" class="primary" data-icon="download">Xuất<span class="wide"> video</span></button>
   </header>
 
@@ -50,6 +53,7 @@
           </div>
           <button id="srtIn" data-icon="captions">Nhập SRT</button>
           <button id="srtOut" data-icon="download">Xuất SRT</button>
+          <button id="autoCaptions" data-icon="sparkles">Phụ đề tự động</button>
         </div>
         <div id="art" hidden><div id="graphics"></div></div>
       </div>
@@ -105,6 +109,8 @@
       <i class="divider"></i>
       <button id="pointer" data-icon="mouse-pointer-2" title="Chọn (A)" class="on"></button>
       <button id="blade" data-icon="scissors" title="Dao cắt (B) · Bấm lên clip để tách"></button>
+      <button id="selectLeft" title="Chọn clip về bên trái ([)">[</button>
+      <button id="selectRight" title="Chọn clip về bên phải (])">]</button>
       <button id="cut" data-icon="square-split-horizontal" title="Tách tại vạch phát (S)"></button>
       <button id="duplicate" data-icon="copy" title="Nhân đôi (Ctrl D)"></button>
       <button id="remove" data-icon="trash-2" title="Xóa (Delete)"></button>
@@ -136,6 +142,74 @@
   </section>
   <div id="toast" hidden role="status"></div>
 
+  <dialog id="aiBox" aria-labelledby="aiTitle">
+    <div class="row">
+      <strong id="aiTitle">AI âm thanh</strong>
+      <span class="grow"></span><span id="aiLocal" class="note">Trên máy này</span>
+      <button id="aiClose" data-icon="x" title="Đóng"></button>
+    </div>
+    <nav id="aiTabs" aria-label="Công cụ AI">
+      <button data-task="separate" data-icon="audio-lines">Tách giọng</button>
+      <button data-task="speak" data-icon="type">Giọng Việt</button>
+      <button data-task="clone" data-icon="volume-2">Nhân bản giọng</button>
+      <button data-task="captions" data-icon="captions">Phụ đề tự động</button>
+      <button data-task="denoise" data-icon="audio-lines">Giảm nhiễu</button>
+    </nav>
+    <div class="content">
+      <p id="aiInfo" class="note"></p>
+      <fieldset id="aiOptions">
+        <label id="aiSourceRow"><span id="sourceLabel">Nguồn âm thanh</span><select id="aiSource"></select></label>
+        <label id="aiVoiceRow" hidden>Giọng VieNeu<select id="aiVoice"></select></label>
+        <div id="voiceFileRow" hidden>
+          <input type="file" id="voiceFile" accept="audio/*,video/*,.m4a,.wav,.mp3,.mp4">
+        </div>
+        <div id="micRow" hidden><button id="mic" data-icon="audio-lines">Bắt đầu thu âm</button> <span id="micTime"></span></div>
+        <div id="aiExcerpt" hidden>
+          <label>Bắt đầu từ giây <input type="number" id="sampleStart" min="0" step="0.1" value="0"></label>
+          <label>Độ dài mẫu (giây) <input type="number" id="sampleLength" min="3" max="8" step="0.1" value="6"></label>
+          <button id="sampleListen" data-icon="play">Nghe mẫu</button>
+          <audio id="sampleAudio" controls hidden></audio>
+        </div>
+        <div id="aiClone" hidden>
+          <label for="speechText">Nội dung cần đọc</label>
+          <textarea id="speechText" maxlength="800" rows="4" placeholder="Nhập lời thuyết minh bằng tiếng Việt…"></textarea>
+          <label>Tốc độ đọc<select id="speechSpeed"><option value="0.85">Chậm · 0,85×</option><option value="1" selected>Bình thường</option><option value="1.15">Nhanh · 1,15×</option></select></label>
+          <div id="aiVoiceConsent">
+            <label class="check"><input id="aiClean" type="checkbox" checked>Lọc nhiễu giọng mẫu</label>
+            <label class="check"><input id="aiConsent" type="checkbox">Tôi dùng giọng của mình hoặc đã được người nói cho phép nhân bản giọng.</label>
+          </div>
+        </div>
+        <div id="aiCaptions" hidden>
+          <label>Ngôn ngữ nói<select id="aiLang">
+            <option value="vi">Tiếng Việt</option><option value="auto">Tự nhận diện</option><option value="en">Tiếng Anh</option>
+            <option value="zh">Tiếng Trung</option><option value="ja">Tiếng Nhật</option><option value="ko">Tiếng Hàn</option>
+            <option value="fr">Tiếng Pháp</option><option value="es">Tiếng Tây Ban Nha</option>
+          </select></label>
+          <label>Độ dài mỗi câu<select id="aiChars"><option value="22">Ngắn · 22 ký tự</option><option value="38" selected>Vừa · 38 ký tự</option><option value="56">Dài · 56 ký tự</option></select></label>
+          <label class="check"><input id="aiHighlight" type="checkbox" checked>Tô sáng từ đang đọc</label>
+        </div>
+        <label id="aiKeyRow" hidden>Mã AI của máy chủ<input id="aiKey" type="password" autocomplete="off" maxlength="256" placeholder="Mã do quản trị viên cấp"></label>
+        <p id="aiNotice" class="note" hidden>Chỉ khi bấm bắt đầu, phần âm thanh hoặc văn bản cần xử lý mới được gửi qua HTTPS đến máy chủ anton.duwn.id.vn. Tệp tạm được xóa sau khi nhận kết quả.</p>
+      </fieldset>
+      <div id="aiResults" hidden>
+        <div id="aiOutputs"></div>
+        <div id="aiStems" hidden>
+          <label>Rãnh sẽ phát<select id="aiKeep"><option value="vocals">Giọng nói / hát</option><option value="backing">Nhạc nền</option><option value="both">Cả hai</option></select></label>
+          <label class="check" id="keepExtra"><input id="aiExtra" type="checkbox" checked>Giữ phần còn lại ở rãnh tắt tiếng</label>
+        </div>
+        <div id="aiCues" hidden></div>
+      </div>
+      <p id="aiStatus" role="status"></p>
+      <progress id="aiProgress" hidden max="100"></progress>
+      <div class="ai-actions">
+        <button id="aiCancel" hidden>Hủy xử lý</button>
+        <button id="aiAgain" hidden data-icon="arrow-left">Chỉnh lại</button>
+        <span class="grow"></span>
+        <button id="aiRun" class="primary" data-icon="sparkles">Bắt đầu</button>
+        <button id="aiApply" hidden class="primary" data-icon="plus">Thêm vào dòng thời gian</button>
+      </div>
+    </div>
+  </dialog>
   <dialog id="exportBox">
     <div class="row"><strong>Xuất video</strong><span class="grow"></span><button data-close data-icon="x" title="Đóng"></button></div>
     <div class="content">
@@ -154,6 +228,26 @@
       <button id="cancel" hidden>Hủy xuất</button>
     </div>
   </dialog>
+  <dialog id="preferences">
+    <div class="row"><strong>Menu</strong><span class="grow"></span><button data-close data-icon="x" title="Đóng"></button></div>
+    <div class="content">
+      <h3>Dự án trên thiết bị này</h3>
+      <select id="drafts" aria-label="Dự án đã lưu"></select>
+      <div class="chips">
+        <button id="loadProject">Mở dự án</button>
+        <button id="removeProject">Xóa dự án</button>
+      </div>
+      <h3>Bố cục</h3>
+      <button id="layoutDefault" data-icon="rotate-ccw">Đặt lại bố cục tùy chỉnh</button>
+      <p class="note">Trên máy tính, kéo thanh phân cách giữa các bảng. Bố cục được lưu cùng dự án.</p>
+      <h3>Bộ nhớ đệm</h3>
+      <fieldset><label>Thời gian giữ tài nguyên<select id="retention">
+        <option value="1">1 ngày</option><option value="7">7 ngày</option><option value="30" selected>30 ngày</option><option value="90">90 ngày</option><option value="0">Giữ đến khi xóa</option>
+      </select></label></fieldset>
+      <button id="cleanNow" data-icon="trash-2">Dọn bộ nhớ đệm ngay</button>
+      <p id="cacheReport" class="note">Chỉ dọn LUT, phông chữ và đồ họa đã tải thêm. Giữ bản nháp và tệp nguồn.</p>
+    </div>
+  </dialog>
   <dialog id="guide">
     <div class="row"><strong>Thao tác nhanh</strong><span class="grow"></span><button data-close data-icon="x" title="Đóng"></button></div>
     <div class="content">
@@ -169,9 +263,9 @@
         <dt>Ctrl Z / Y</dt><dd>Hoàn tác / làm lại</dd>
         <dt>Ctrl D / Ctrl G / L</dt><dd>Nhân đôi / gộp / liên kết</dd>
       </dl>
-      <p class="note">Một bản nháp cùng tệp nguồn được lưu trong trình duyệt này. Tạo dự án mới sẽ thay bản nháp. Dùng Chrome hoặc Edge qua HTTPS hay localhost để có đầy đủ bộ mã hóa.</p>
+      <p class="note">Mở Menu để chuyển giữa các dự án đã lưu trong trình duyệt này. Dùng Chrome hoặc Edge qua HTTPS hay localhost để có đầy đủ bộ mã hóa.</p>
       <button id="resetLayout" data-icon="rotate-ccw">Đặt lại bố cục</button>
-      <p class="note">Cần bộ công cụ AI của bản Windows? <a href="https://github.com/datnvpnp/CatCut/releases/tag/v1.0.4" target="_blank" rel="noopener noreferrer">Mở trang phát hành CatCut v1.0.4</a></p>
+      <p class="note">Mở AI âm thanh để tách giọng, đọc văn bản, nhân bản giọng có sự đồng ý hoặc tạo phụ đề. Khi dùng trang web, tác vụ AI được xử lý trên máy chủ của trang.</p>
     </div>
   </dialog>
   <script type="module" src="./video/studio.js"></script>

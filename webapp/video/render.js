@@ -1,6 +1,7 @@
 import { active, byLayer, clamp, outputSize, resolved } from './timeline.js';
 import { processor, needsGrade } from './grade.js';
 import { Frames } from './media.js';
+import { prepareDesignLayers } from '../design-renderer.js';
 
 export function canvasOf(width, height) {
   const canvas = document.createElement('canvas');
@@ -9,7 +10,7 @@ export function canvasOf(width, height) {
   return canvas;
 }
 
-function title(ctx, c, w, h) {
+function title(ctx, c, w, h, time) {
   const size = (c.fontSize * Math.min(w, h)) / 100;
   ctx.font = (c.italic ? 'italic ' : '') + (c.bold ? '700 ' : '') + size + 'px "' + c.font + '", sans-serif';
   ctx.textAlign = 'center';
@@ -35,10 +36,43 @@ function title(ctx, c, w, h) {
     const y = (i - (lines.length - 1) / 2) * lh;
     if (c.outline) ctx.strokeText(line, 0, y, max);
     ctx.fillText(line, 0, y, max);
+    if (c.words && c.timedText === c.text && lines.length === 1) {
+      const i = c.words.findIndex((word) => word.start <= time && time < word.end);
+      if (i >= 0) {
+        const prefix = c.words
+          .slice(0, i)
+          .map((word) => word.text)
+          .join('')
+          .trimStart();
+        const scale = max / Math.max(max, ctx.measureText(line).width);
+        ctx.save();
+        ctx.scale(scale, 1);
+        ctx.textAlign = 'left';
+        ctx.shadowColor = 'transparent';
+        ctx.fillStyle = '#ffe363';
+        const part = i ? c.words[i].text : c.words[i].text.trimStart();
+        ctx.fillText(part, ctx.measureText(prefix).width - width / (2 * scale), y);
+        ctx.restore();
+      }
+    }
   });
 }
 
 function animate(ctx, c, t, w) {
+  const phase = clamp(t / c.duration, 0, 1);
+  if (c.combo) {
+    const zoom =
+      c.combo === 'push'
+        ? 1 + 0.18 * phase
+        : c.combo === 'pull'
+          ? 1.18 - 0.18 * phase
+          : c.combo === 'pulse'
+            ? 1.04 - 0.04 * Math.cos(phase * 4 * Math.PI)
+            : 1;
+    ctx.scale(zoom, zoom);
+    if (c.combo === 'float') ctx.translate((phase - 0.5) * 0.12 * w, 0);
+    if (c.combo === 'swing') ctx.rotate(Math.sin(phase * 4 * Math.PI) * 0.06);
+  }
   const a = c.fadeIn ? clamp(t / c.fadeIn, 0, 1) : 1;
   const b = c.fadeOut ? clamp((c.duration - t) / c.fadeOut, 0, 1) : 1;
   ctx.globalAlpha = clamp(c.opacity / 100, 0, 1);
@@ -84,11 +118,13 @@ export class Renderer {
       for (const clip of items.filter((c) => c.kind !== 'audio' && active(c, at)).sort(byLayer)) {
         const t = at - clip.start;
         const c = resolved(clip, t);
+        if (c.kind === 'text' && c.font?.startsWith('font_')) await prepareDesignLayers([c]);
         let source;
         if (c.children) source = await layer(c.children, c.offset + t, depth + 1);
         else if (c.kind !== 'text') source = await this.frames.get(c, this.media.get(c.media), t, edge);
         let width, height;
         if (source) {
+          this.onSource?.(clip, source, t);
           const factor = (c.fill ? Math.max : Math.min)(w / source.width, h / source.height);
           width = source.width * factor;
           height = source.height * factor;
@@ -114,7 +150,7 @@ export class Renderer {
             ctx.clip();
           }
           ctx.drawImage(source, -width / 2, -height / 2, width, height);
-        } else title(ctx, c, w, h);
+        } else title(ctx, c, w, h, t);
         ctx.restore();
       }
       return target;

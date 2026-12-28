@@ -5,6 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { handleVideoAI } from './video-ai/api.mjs';
+import { sweepAbandoned, webAIInfo } from './video-ai/jobs.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const webRoot = path.join(__dirname, 'webapp');
@@ -175,7 +177,22 @@ function getCachedOrNewTls(ips) {
 }
 
 function handleRequest(req, res) {
-  const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (req.url === '/api/video-ai') {
+    handleVideoAI(req, res).catch(() => {
+      if (!res.headersSent) res.writeHead(500);
+      res.end();
+    });
+    return;
+  }
+  let urlPath;
+  try {
+    urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+    if (urlPath.includes('\0')) throw new Error();
+  } catch {
+    res.writeHead(400);
+    res.end('Invalid URL');
+    return;
+  }
 
   const rootDir = webRoot;
   const relPath = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
@@ -212,6 +229,9 @@ function handleRequest(req, res) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  webAIInfo();
+  sweepAbandoned().catch(() => {});
+  setInterval(() => sweepAbandoned().catch(() => {}), 86400_000).unref();
   const ips = getLocalIPv4s();
   const tlsCreds = getCachedOrNewTls(ips);
 
