@@ -484,12 +484,13 @@ requestAnimationFrame(() => {
   });
 });
 
-// Assign the source only after a gesture, even if the browser ignores preload="none".
+// Start on entry, but never start a newly opened background tab audibly.
 const soundButton = $('.sound');
 const music = $('#album-music');
 const musicNote = $('#music-note');
 let noteTimer;
-let resumeOnShow = false;
+let resumeOnShow = document.hidden;
+let waitingForGesture = false;
 function showMusicNote(text) {
   clearTimeout(noteTimer);
   musicNote.textContent = text;
@@ -502,16 +503,25 @@ function syncSound() {
 }
 function musicFailed() {
   resumeOnShow = false;
+  waitingForGesture = false;
   music.pause();
   syncSound();
   showMusicNote('Chưa phát được nhạc. Bấm nút loa để thử lại.');
 }
 async function playMusic() {
+  waitingForGesture = false;
   if (!music.src) music.src = music.dataset.src;
   else if (music.error) music.load();
   try {
     await music.play();
   } catch (err) {
+    if (err.name === 'NotAllowedError') {
+      // Direct visits can lack the activation provided by clicking Album on the wall.
+      waitingForGesture = true;
+      syncSound();
+      showMusicNote('Chạm vào trang để nghe nhạc nền.');
+      return;
+    }
     // A quick second tap or switching tabs can cancel a pending play request.
     if (err.name !== 'AbortError') musicFailed();
   }
@@ -519,6 +529,14 @@ async function playMusic() {
 music.addEventListener('play', syncSound);
 music.addEventListener('pause', syncSound);
 music.addEventListener('error', musicFailed);
+function startAfterGesture(event) {
+  if (!waitingForGesture || !event.isTrusted || document.hidden || soundButton.contains(event.target)) return;
+  showMusicNote('');
+  playMusic();
+}
+document.addEventListener('click', startAfterGesture, true);
+document.addEventListener('touchend', startAfterGesture, { capture: true, passive: true });
+document.addEventListener('keydown', startAfterGesture, true);
 soundButton.onclick = () => {
   if (music.paused || music.error) {
     showMusicNote('Vì Ngoài Chúa Ra 2 · Angelo Band');
@@ -537,6 +555,8 @@ document.addEventListener('visibilitychange', () => {
     playMusic();
   }
 });
+if (!document.hidden) playMusic();
+
 // Leave the introduction visible if the gallery cannot be loaded.
 const editButton = $('.edit-album'),
   editCurrent = $('.edit-current');

@@ -44,7 +44,7 @@ Trang kiểm tra thay đổi mỗi 20 giây và khi quay lại cửa sổ. Nếu
 
 ## Bảng tin và đổi lịch
 
-- Nút loa ở góc dưới bên phải Album phát **Vì Ngoài Chúa Ra 2** (sáng tác Phùng Minh Mẫn, trình bày Angelo Band). Nhạc chỉ tải sau khi bấm, phát lặp và tạm dừng khi chuyển sang thẻ khác. Bấm nút loa lần nữa để tạm dừng hoặc nghe tiếp.
+- Khi bấm **Album** trên Bảng tin, bài **Vì Ngoài Chúa Ra 2** (sáng tác Phùng Minh Mẫn, trình bày Angelo Band) tự phát khi thẻ Album hiện ra. Nếu trình duyệt chặn phát tự động, trang sẽ thử lại khi bạn chạm, nhấp hoặc nhấn phím trên trang. Nhạc phát lặp và tạm dừng khi chuyển thẻ. Dùng nút loa ở góc dưới bên phải để tạm dừng hoặc nghe tiếp.
 - **Album** nằm bên trái Facebook trong Bảng tin công khai. Truyền thông và quản trị viên cao nhất có thể chọn **Sửa album** để thay ảnh bìa, ảnh giới thiệu hoặc nội dung từng mục. Trong thư viện, mở ảnh rồi chọn **Sửa ảnh** để đổi ảnh và chú thích. **Khôi phục bản gốc** chỉ áp dụng cho mục đang sửa. Ảnh đã lưu hiển thị công khai.
 - Trong **Sửa album → Thư viện ảnh**, chọn **Tạo chủ đề** rồi nhập tên sự kiện và ngày tổ chức nếu có. Dùng **Thêm ảnh** để chọn tối đa 12 ảnh mỗi lần. Có thể xem trước, bỏ ảnh hoặc điền từng chú thích trước khi đăng. Ảnh mới vào đầu danh sách. Để chuyển một ảnh có sẵn, đổi **Chủ đề** của ảnh rồi lưu. Chủ đề có ảnh mới hiện công khai. Chọn **Sửa chủ đề** để đổi tên, ngày hoặc xóa chủ đề sự kiện trống.
 - Kéo thả ảnh trong danh sách hoặc nhập **Vị trí → Chuyển** để lưu ngay thứ tự mới. Khi lọc một chủ đề, các ảnh của chủ đề khác giữ nguyên vị trí. **Xóa ảnh** gỡ ảnh khỏi thư viện sau khi xác nhận. Nếu còn dùng trong phần giới thiệu, ảnh vẫn hiển thị ở đó. Các tệp ảnh mặc định của bản phát hành vẫn nằm trong Git và có thể truy cập qua đường dẫn gốc.
