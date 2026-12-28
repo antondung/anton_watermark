@@ -1,7 +1,22 @@
-const CACHE_NAME = 'gxtt-watermark-pwa-v21';
+const CACHE_NAME = 'gxtt-watermark-pwa-v22';
 const CORE_ASSETS = [
   './',
   './index.html',
+  './video.html',
+  './video/studio.css',
+  './video/icons.svg',
+  './video/studio.js',
+  './video/ui.js',
+  './video/draft.js',
+  './video/timeline.js',
+  './video/rail.js',
+  './video/inspector.js',
+  './video/grade.js',
+  './video/media.js',
+  './video/player.js',
+  './video/render.js',
+  './video/export.js',
+  './vendor/mediabunny/mediabunny.min.mjs',
   './styles.css',
   './app.js',
   './engine.js',

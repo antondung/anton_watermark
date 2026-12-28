@@ -179,7 +179,21 @@ body {
   gap: 10px;
 }
 
-/* --- MÀN HÌNH CHÀO ĐÓN CHỌN 3 CHẾ ĐỘ KHI MỚI VÀO --- */
+/* Trình dựng giữ nguyên phiên ảnh khi chuyển qua lại. */
+#videoStudio, #videoStudio iframe {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #111317;
+}
+#videoStudio iframe { display: block; }
+html:has(#videoStudio[open]) { overflow: hidden; }
+
+/* --- MÀN HÌNH CHÀO ĐÓN --- */
 .entry-screen {
   max-width: 1040px;
   margin: 28px auto 56px;
@@ -361,8 +375,10 @@ body {
   .workflow-switcher {
     padding: 4px;
     gap: 4px;
+    overflow-x: auto;
   }
   .wf-tab {
+    flex: 1 0 auto;
     font-size: 0.76rem;
     padding: 7px 4px;
   }

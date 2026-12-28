@@ -1,7 +1,7 @@
 {
-  "name": "Đóng Dấu Bản Quyền - Giới Trẻ Giáo Xứ Thượng Thụy",
+  "name": "Chỉnh ảnh & Dựng video - Giới Trẻ Giáo Xứ Thượng Thụy",
   "short_name": "GX Thượng Thụy",
-  "description": "Công cụ tự động gắn logo bản quyền Truyền Thông Giới Trẻ Giáo Xứ Thượng Thụy hàng loạt chất lượng gốc / 4K.",
+  "description": "Gắn logo bản quyền, chỉnh ảnh hàng loạt và dựng video nhiều lớp trên thiết bị.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

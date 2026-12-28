@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="GX Thượng Thụy" />
-  <title>Bản Quyền & Edit Ảnh - Giới Trẻ Giáo Xứ Thượng Thụy</title>
+  <title>Bản quyền, chỉnh ảnh & dựng video - Giới Trẻ Giáo Xứ Thượng Thụy</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" href="./assets/icon-192.png" />
   <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png" />
@@ -20,7 +20,7 @@
         <img src="./assets/icon-192.png" alt="Logo Giáo Xứ Thượng Thụy" class="brand-emblem" />
         <div class="brand-text">
           <h1>Truyền Thông Giới Trẻ Thượng Thụy</h1>
-          <p>Đóng dấu bản quyền & Chỉnh ảnh LUTs • Chuẩn gốc / 4K</p>
+          <p>Đóng dấu bản quyền • Chỉnh ảnh LUTs • Dựng video</p>
         </div>
       </div>
       <button id="btnInstallPwa" class="btn-install" type="button">📲 Cài App<span class="hide-mobile"> lên màn hình</span></button>
@@ -38,11 +38,11 @@
     </div>
   </div>
 
-  <!-- MÀN HÌNH MỚI VÀO: 3 LỰA CHỌN RÕ RÀNG -->
+  <!-- Chọn công cụ -->
   <section id="entryScreen" class="entry-screen">
     <div class="entry-hero">
       <h2>Chọn công cụ bạn muốn sử dụng</h2>
-      <p>Hỗ trợ xử lý từ 1 đến 100+ ảnh cùng lúc ngay trên điện thoại & máy tính, giữ nguyên chất lượng gốc / Full HD / 4K.</p>
+      <p>Chỉnh ảnh hàng loạt hoặc dựng video nhiều lớp ngay trên thiết bị của bạn.</p>
     </div>
 
     <div class="entry-grid">
@@ -92,8 +92,20 @@
         </div>
         <span class="entry-cta">Bắt đầu trang điểm AI →</span>
       </button>
+
+      <button type="button" class="entry-card" data-enter-mode="video">
+        <span class="entry-badge-top" style="background: var(--green)">Mới</span>
+        <div>
+          <div class="entry-icon" aria-hidden="true">🎬</div>
+          <h3>6. Edit video</h3>
+          <p>Cắt ghép nhiều lớp, chỉnh màu, làm mịn da và thêm chữ, logo, âm thanh. Xem trước và xuất video ngay trên máy.</p>
+        </div>
+        <span class="entry-cta">Bắt đầu dựng video →</span>
+      </button>
     </div>
   </section>
+
+  <dialog id="videoStudio" aria-label="Edit video"></dialog>
 
   <!-- KHÔNG GIAN LÀM VIỆC CHÍNH -->
   <div id="workspaceView" hidden>
@@ -105,6 +117,7 @@
         <button type="button" class="wf-tab" data-wf="both">🎨 3. Cả hai<span class="hide-mobile"> (Logo & Edit)</span></button>
         <button type="button" class="wf-tab" data-wf="design">4. Chữ<span class="hide-mobile"> & đồ họa</span></button>
         <button type="button" class="wf-tab" data-wf="makeup">💄 5. Makeup</button>
+        <button type="button" class="wf-tab" data-wf="video">🎬 6. Video</button>
       </div>
     </div>
 

@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#141619">
+  <title>Edit video · Giới Trẻ Thượng Thụy</title>
+  <link rel="icon" href="./assets/icon-192.png">
+  <link rel="stylesheet" href="./video/studio.css">
+</head>
+<body>
+  <header>
+    <button id="back" title="Quay lại ứng dụng" data-icon="arrow-left"></button>
+    <img class="brand" src="./assets/icon-192.png" alt="GX Thượng Thụy">
+    <strong class="wide">Edit video</strong>
+    <i class="divider"></i>
+    <button id="new" data-icon="file-plus-2" title="Tạo dự án mới"><span class="wide">Dự án mới</span></button>
+    <button id="help" data-icon="keyboard" title="Hướng dẫn và phím tắt"></button>
+    <input id="name" aria-label="Tên dự án" maxlength="90" value="Dự án mới">
+    <span id="saveState" role="status"></span>
+    <button id="export" class="primary" data-icon="download">Xuất<span class="wide"> video</span></button>
+  </header>
+
+  <main id="editor">
+    <section id="library">
+      <nav id="tabs">
+        <button data-page="media" data-icon="folder-open" class="on">Tư liệu</button>
+        <button data-page="titles" data-icon="type">Văn bản</button>
+        <button data-page="art" data-icon="images">Đồ họa</button>
+      </nav>
+      <div class="scroll">
+        <div id="media">
+          <input id="files" type="file" multiple accept="video/*,audio/*,image/*,.mkv,.mov,.srt" hidden>
+          <button id="import" class="primary" data-icon="plus">Nhập tệp</button>
+          <button id="logo" data-icon="image">Logo GX</button>
+          <div id="bin"></div>
+          <button id="drop" data-icon="folder-plus">
+            <b>Thả tệp vào đây</b>
+            <span>Video, ảnh, âm thanh hoặc phụ đề SRT</span>
+          </button>
+          <p class="note" id="fileInfo">Tệp được xử lý ngay trên thiết bị.</p>
+        </div>
+        <div id="titles" hidden>
+          <button id="addText" class="primary" data-icon="plus">Thêm văn bản</button>
+          <div class="presets">
+            <button data-preset="heading">Tiêu đề</button>
+            <button data-preset="caption">Phụ đề</button>
+            <button data-preset="gold">Kỷ niệm</button>
+            <button data-preset="label">Ghi chú</button>
+          </div>
+          <button id="srtIn" data-icon="captions">Nhập SRT</button>
+          <button id="srtOut" data-icon="download">Xuất SRT</button>
+        </div>
+        <div id="art" hidden><div id="graphics"></div></div>
+      </div>
+    </section>
+    <div class="handle" id="left" title="Đổi độ rộng thư viện"></div>
+    <section id="viewer">
+      <div class="row">
+        <b>Xem trước</b>
+        <span class="grow"></span>
+        <select id="proxy" aria-label="Độ nét xem trước" title="Độ nét xem trước, không ảnh hưởng file xuất">
+          <option value="540">Nhẹ</option><option value="960" selected>Chuẩn</option><option value="1440">Nét</option>
+        </select>
+        <input type="color" id="bg" title="Màu nền" aria-label="Màu nền">
+        <select id="ratio" title="Tỷ lệ khung hình" aria-label="Tỷ lệ khung hình">
+          <option>16:9</option><option>9:16</option><option>1:1</option><option>4:5</option>
+          <option>3:4</option><option>4:3</option><option>21:9</option>
+        </select>
+        <button id="full" data-icon="maximize" title="Toàn màn hình"></button>
+      </div>
+      <div id="stage">
+        <canvas id="preview" width="960" height="540" aria-label="Khung hình hiện tại"></canvas>
+        <div id="blank">
+          <i data-icon="clapperboard"></i>
+          <b>Bắt đầu dựng video</b>
+          <span>Nhập video hoặc ảnh để tạo cảnh đầu tiên.</span>
+          <button id="choose" data-icon="plus">Chọn tệp từ máy</button>
+        </div>
+        <canvas id="loupe" width="66" height="66" hidden></canvas>
+      </div>
+      <div class="row transport">
+        <span class="clock"><b id="now">00:00.00</b> / <span id="total">00:00.00</span></span>
+        <div>
+          <button id="prev" data-icon="step-back" title="Lùi một khung"></button>
+          <button id="play" data-icon="play" title="Phát / Tạm dừng (Space)"></button>
+          <button id="next" data-icon="step-forward" title="Tiến một khung"></button>
+        </div>
+        <button id="still" data-icon="camera" title="Lưu khung hình PNG"></button>
+      </div>
+    </section>
+    <div class="handle" id="right" title="Đổi độ rộng bảng chỉnh"></div>
+    <section id="inspector">
+      <nav id="modes"></nav>
+      <div id="props" class="scroll"></div>
+    </section>
+  </main>
+  <div class="handle" id="bottom" title="Đổi chiều cao dòng thời gian"></div>
+  <section id="timeline">
+    <div class="tools">
+      <button id="root" hidden data-icon="arrow-left" title="Trở về dòng thời gian chính">Thoát nhóm</button>
+      <select id="sequence" aria-label="Dòng thời gian" title="Chuyển hoặc thêm dòng thời gian"></select>
+      <button id="undo" data-icon="undo-2" title="Hoàn tác (Ctrl Z)"></button>
+      <button id="redo" data-icon="redo-2" title="Làm lại (Ctrl Y)"></button>
+      <i class="divider"></i>
+      <button id="pointer" data-icon="mouse-pointer-2" title="Chọn (A)" class="on"></button>
+      <button id="blade" data-icon="scissors" title="Dao cắt (B) · Bấm lên clip để tách"></button>
+      <button id="cut" data-icon="square-split-horizontal" title="Tách tại vạch phát (S)"></button>
+      <button id="duplicate" data-icon="copy" title="Nhân đôi (Ctrl D)"></button>
+      <button id="remove" data-icon="trash-2" title="Xóa (Delete)"></button>
+      <button id="group" data-icon="group" title="Gộp clip đã chọn (Ctrl G)"></button>
+      <button id="link" data-icon="link-2" title="Liên kết hoặc bỏ liên kết các clip (L)"></button>
+      <button id="freeze" data-icon="snowflake" title="Đóng băng khung hình thành lớp ảnh"></button>
+      <i class="divider"></i>
+      <button id="markI" title="Đặt đầu vùng xuất (I)">I</button>
+      <button id="markO" title="Đặt cuối vùng xuất (O)">O</button>
+      <button id="clear" data-icon="x" title="Xóa vùng xuất"></button>
+      <span class="grow"></span>
+      <button id="magnet" data-icon="magnet" title="Hút về cuối rãnh chính"></button>
+      <button id="snap" data-icon="axis-3d" title="Bám mốc khi kéo"></button>
+      <button id="hover" data-icon="scan-line" title="Xem trước theo con trỏ"></button>
+      <i class="divider"></i>
+      <button id="fit" data-icon="frame" title="Vừa dòng thời gian"></button>
+      <button id="out" data-icon="zoom-out" title="Thu nhỏ"></button>
+      <input type="range" id="zoom" min="0" max="100" value="52" aria-label="Thu phóng dòng thời gian">
+      <button id="in" data-icon="zoom-in" title="Phóng to"></button>
+    </div>
+    <div id="rail">
+      <div id="board">
+        <div id="ruler"></div>
+        <div id="lanes"></div>
+        <div id="axis" hidden></div>
+        <div id="needle"></div>
+      </div>
+    </div>
+  </section>
+  <div id="toast" hidden role="status"></div>
+
+  <dialog id="exportBox">
+    <div class="row"><strong>Xuất video</strong><span class="grow"></span><button data-close data-icon="x" title="Đóng"></button></div>
+    <div class="content">
+      <div id="summary"></div>
+      <fieldset id="config">
+        <label>Định dạng<select id="format"><option value="mp4">MP4 · H.264</option><option value="webm">WebM · VP9</option><option value="mov">MOV · H.264</option></select></label>
+        <label>Độ phân giải<select id="size"><option value="854">480p</option><option value="1280">720p</option><option value="1920" selected>1080p</option><option value="2560">2K</option><option value="3840">4K</option></select></label>
+        <label>Tốc độ khung hình<select id="fps"><option>24</option><option>25</option><option selected>30</option><option>50</option><option>60</option></select></label>
+        <label>Chất lượng<select id="quality"><option value="0.07">Tiết kiệm</option><option value="0.14" selected>Cao</option><option value="0.25">Rất cao</option></select></label>
+        <label>Giữ âm thanh<input type="checkbox" id="sound" checked></label>
+        <label id="diskRow">Ghi thẳng vào ổ đĩa<input type="checkbox" id="disk"></label>
+      </fieldset>
+      <p class="note" id="exportInfo">Giữ trang này mở trong lúc xuất video.</p>
+      <progress id="progress" value="0" max="1" hidden></progress>
+      <button id="start" data-icon="download" class="primary">Bắt đầu xuất</button>
+      <button id="cancel" hidden>Hủy xuất</button>
+    </div>
+  </dialog>
+  <dialog id="guide">
+    <div class="row"><strong>Thao tác nhanh</strong><span class="grow"></span><button data-close data-icon="x" title="Đóng"></button></div>
+    <div class="content">
+      <p>Nhập tệp để đưa vào dòng thời gian. Kéo từ thư viện vào rãnh bất kỳ hoặc bấm vào hình thu nhỏ để dùng lại.</p>
+      <p>Kéo giữa clip để di chuyển, kéo hai mép để cắt. Giữ Ctrl khi kéo để nhân bản. Giữ Shift và chọn nhiều clip để gộp. Bấm đúp clip ghép để chỉnh bên trong.</p>
+      <p>Để dựng nhiều phiên bản, mở danh sách “Dòng 1” ở thanh công cụ. Các dòng dùng chung tư liệu. Nút Xuất chỉ kết xuất dòng đang mở.</p>
+      <p>Kéo trực tiếp trên khung hình để di chuyển lớp đang chọn. Bấm hình thoi bên thanh chỉnh để đặt mốc chuyển động, rồi tua đến vị trí khác và đổi giá trị.</p>
+      <dl>
+        <dt>Space / ← →</dt><dd>Phát, dừng / từng khung</dd>
+        <dt>A / B / S</dt><dd>Chọn / dao cắt / tách</dd>
+        <dt>[ / ]</dt><dd>Chọn bên trái / phải</dd>
+        <dt>I / O</dt><dd>Giới hạn vùng xuất</dd>
+        <dt>Ctrl Z / Y</dt><dd>Hoàn tác / làm lại</dd>
+        <dt>Ctrl D / Ctrl G / L</dt><dd>Nhân đôi / gộp / liên kết</dd>
+      </dl>
+      <p class="note">Một bản nháp cùng tệp nguồn được lưu trong trình duyệt này. Tạo dự án mới sẽ thay bản nháp. Dùng Chrome hoặc Edge qua HTTPS hay localhost để có đầy đủ bộ mã hóa.</p>
+      <button id="resetLayout" data-icon="rotate-ccw">Đặt lại bố cục</button>
+      <p class="note">Cần bộ công cụ AI của bản Windows? <a href="https://github.com/datnvpnp/CatCut/releases/tag/v1.0.4" target="_blank" rel="noopener noreferrer">Mở trang phát hành CatCut v1.0.4</a></p>
+    </div>
+  </dialog>
+  <script type="module" src="./video/studio.js"></script>
+</body>
+</html>

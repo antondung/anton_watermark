@@ -236,7 +236,7 @@ void main() {
 }
 `;
 
-const FRAG_SRC = `#version 300 es
+const fragmentSource = (video) => `#version 300 es
 precision highp float;
 precision highp sampler3D;
 
@@ -264,6 +264,7 @@ uniform float u_warmth;        // -1..+1
 uniform int u_hasLut;
 uniform float u_lutSize;
 uniform float u_lutIntensity;  // 0..1
+${video?.declarations ?? ''}
 
 // Chuyển đổi RGB <-> YCbCr (không gian chuẩn tách sắc độ da người khỏi độ sáng)
 vec3 rgb2ycbcr(vec3 c) {
@@ -471,12 +472,14 @@ void main() {
     c = mix(c, lutCol, u_lutIntensity);
   }
 
-  outColor = vec4(clamp(c, 0.0, 1.0), 1.0);
+  ${video ? 'c = gradeVideo(orig, c, v_uv);' : ''}
+  outColor = vec4(clamp(c, 0.0, 1.0), ${video ? 'texture(u_tex, v_uv).a' : '1.0'});
 }
 `;
 
-class WebGLPhotoProcessor {
-  constructor() {
+export class WebGLPhotoProcessor {
+  constructor(video = null) {
+    this.video = video;
     this.canvas = null;
     this.gl = null;
     this.program = null;
@@ -496,7 +499,7 @@ class WebGLPhotoProcessor {
     try {
       const canvas = document.createElement('canvas');
       const gl = canvas.getContext('webgl2', {
-        alpha: false,
+        alpha: Boolean(this.video),
         antialias: false,
         depth: false,
         stencil: false,
@@ -515,7 +518,7 @@ class WebGLPhotoProcessor {
       });
 
       const vs = compileShader(gl, gl.VERTEX_SHADER, VERT_SRC);
-      const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAG_SRC);
+      const fs = compileShader(gl, gl.FRAGMENT_SHADER, fragmentSource(this.video));
       const prog = gl.createProgram();
       gl.attachShader(prog, vs);
       gl.attachShader(prog, fs);
@@ -583,6 +586,7 @@ class WebGLPhotoProcessor {
       // Khóa cố định sampler2D -> unit 0, sampler3D -> unit 1 ngay từ đầu
       gl.uniform1i(uniforms.u_tex, 0);
       gl.uniform1i(uniforms.u_lut, 1);
+      this.video?.init(gl, prog);
 
       this.canvas = canvas;
       this.gl = gl;
@@ -686,6 +690,7 @@ class WebGLPhotoProcessor {
     gl.uniform1i(u.u_hasLut, hasLut);
     gl.uniform1f(u.u_lutSize, lutSize);
     gl.uniform1f(u.u_lutIntensity, clamp01((p.lutIntensity ?? 80) / 100));
+    this.video?.bind(gl, p);
 
     gl.drawArrays(gl.TRIANGLES, 0, 6);
     const err = gl.getError();

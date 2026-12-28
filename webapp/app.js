@@ -383,8 +383,23 @@ function trimTransparentCanvas(img) {
   return out.toDataURL('image/png');
 }
 
-// --- Chuyển đổi giữa 4 Mục chức năng (1. Logo | 2. Edit | 3. Logo + Edit | 4. Chữ & đồ họa) ---
+function openVideoStudio() {
+  const dialog = document.getElementById('videoStudio');
+  let frame = dialog.querySelector('iframe');
+  if (!frame) {
+    frame = document.createElement('iframe');
+    frame.title = 'Edit video';
+    frame.src = './video.html';
+    frame.allowFullscreen = true;
+    dialog.append(frame);
+    dialog.addEventListener('cancel', event => event.preventDefault());
+  }
+  dialog.showModal();
+  frame.focus();
+}
+
 function enterWorkflow(mode) {
+  if (mode === 'video') return openVideoStudio();
   const prevMode = state.settings.workflowMode;
   state.settings.workflowMode = mode;
 
@@ -659,7 +674,7 @@ function syncModalEditSliders() {
 
 // --- Ràng buộc toàn bộ sự kiện giao diện ---
 function bindEvents() {
-  // Màn hình chọn 3 mục ban đầu & thanh chuyển đổi
+  // Màn hình chọn công cụ & thanh chuyển đổi
   document.querySelectorAll('[data-enter-mode]').forEach((card) => {
     card.addEventListener('click', () => enterWorkflow(card.dataset.enterMode));
   });
