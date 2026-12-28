@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID, scrypt, timingSafeEqual, verify as verifySignature } from 'node:crypto';
+import { randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -111,17 +111,7 @@ export function connection(req, res) {
         (value ? lifetime : 0) +
         (tls ? '; Secure' : ''),
     );
-  return { local, token, setCookie, ip: req.socket.remoteAddress, origin: h.origin };
-}
-// Temporary authorization for a single initial account on the specified production deployment.
-// Only the public verification key ships. Registration cannot use this authorization.
-function signedFirstSetup(ctx, cmd) {
-  const expires = 1798451200432;
-  if (preview || ctx.origin !== 'https://anton.duwn.id.vn' || Date.now() >= expires) return false;
-  if (cmd.username !== 'dieuhanh' || typeof cmd.approval !== 'string' || !/^[A-Za-z0-9_-]{86}$/.test(cmd.approval)) return false;
-  const payload = JSON.stringify(['setup', ctx.origin, expires, cmd.username, cmd.name, cmd.password]);
-  const key = { kty: 'OKP', crv: 'Ed25519', x: 'PdgaPTdhF2BG636Z4tVMtPop9O9GteFNKF8DFNn57_Y' };
-  return verifySignature(null, Buffer.from(payload), {key, format:'jwk'}, Buffer.from(cmd.approval,'base64url'));
+  return { local, token, setCookie, ip: req.socket.remoteAddress };
 }
 function actor(ctx, users) {
   const session = sessions.get(ctx.token);
@@ -148,7 +138,7 @@ export async function authorize(ctx, cmd) {
     return { user: null, signedOut: me };
   }
   if (op === 'setup' || op === 'login' || op === 'register') {
-    if (op === 'setup' && (users.length || (!ctx.local && !signedFirstSetup(ctx, cmd)))) throw denied();
+    if (op === 'setup' && (!ctx.local || users.length)) throw denied();
     if (op === 'register' && (!users.length || me)) throw denied();
     const login = username(cmd.username);
     const key = ctx.ip + '/' + login;

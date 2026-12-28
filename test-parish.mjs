@@ -40,10 +40,13 @@ try {
   };
   const proxy = { 'X-Forwarded-Proto': 'https', origin: origin.replace('http:', 'https:') };
   assert.equal((await account()).setup, true);
+  const initialSignup = { op: 'register', username: 'newmember', name: 'New member', password, team: 'board' };
+  assert.equal((await post(initialSignup, proxy)).status, 403);
   assert.equal((await post({ op: 'setup', username: 'setup', password }, proxy)).status, 403);
   assert.equal((await post({ op: 'create' })).status, 401);
   const board = await login('board', 'setup');
   assert.equal(board.user.team, 'board');
+  assert.equal((await post(initialSignup)).status, 403);
   assert.equal((await post({ op: 'setup' })).status, 403);
   const admin = cookie;
   const task = {
@@ -137,6 +140,11 @@ try {
   const member = await login('reader', 'register');
   const readerCookie = cookie;
   assert.equal(member.user.team, 'member');
+  assert(!member.accounts && !member.directory);
+  cookie = '';
+  assert.equal((await post({ ...initialSignup, username: 'READER' })).status, 409);
+  assert.equal((await post({ op: 'setup', username: 'other', password }, proxy)).status, 403);
+  cookie = readerCookie;
   assert.equal((await post({ op: 'addUser', team: 'board' })).status, 403);
   assert.equal((await post({ op: 'update', id: shared.id, version: 1, item: task })).status, 403);
   const ok = async (data) => {
