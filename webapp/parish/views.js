@@ -1,0 +1,326 @@
+export const teams = {
+  media: ['Truyền thông', 'megaphone'],
+  liturgy: ['Phụng vụ', 'book-open'],
+  charity: ['Bác ái', 'heart-handshake'],
+  board: ['Điều hành', 'users-round'],
+};
+export const states = { todo: 'Cần làm', doing: 'Đang làm', done: 'Hoàn thành' };
+export const parts = ['Nhập lễ', 'Đáp ca', 'Alleluia', 'Dâng lễ', 'Hiệp lễ', 'Kết lễ'];
+export const roles = [
+  ['service', 'Phụng vụ', 'cross'],
+  ['readers', 'Bài đọc 1', 'book-open'],
+  ['reader2', 'Bài đọc 2', 'book-open'],
+  ['psalm', 'Hát đáp ca', 'mic-vocal'],
+  ['prayer', 'Lời nguyện', 'clipboard-list'],
+  ['choir', 'Hát lễ', 'music-2'],
+];
+export const esc = (v) =>
+  String(v ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+export const icon = (name) =>
+  `<svg class="glyph" aria-hidden="true"><use href="./parish/icons.svg#${name}"/></svg>`;
+export const today = () => new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+const dateObj = (date) => new Date(date + 'T12:00:00Z');
+export const move = (day, n) => new Date(+dateObj(day) + n * 86400000).toISOString().slice(0, 10);
+export const shiftMonth = (date, n) => {
+  const d = dateObj(date);
+  d.setUTCMonth(d.getUTCMonth() + n, 1);
+  return d.toISOString().slice(0, 10);
+};
+const monday = (date) => move(date, -((dateObj(date).getUTCDay() + 6) % 7));
+const weekdays = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+const dayNames = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+const monthName = (d) => 'Tháng ' + Number(d.slice(5, 7)) + ' năm ' + d.slice(0, 4);
+export const longDate = (d) =>
+  weekdays[dateObj(d).getUTCDay()] +
+  ', ' +
+  Number(d.slice(8)) +
+  ' tháng ' +
+  Number(d.slice(5, 7)) +
+  ' năm ' +
+  d.slice(0, 4);
+export const shortDate = (d) =>
+  d
+    ? d.slice(8) + '/' + d.slice(5, 7) + (d.slice(0, 4) === today().slice(0, 4) ? '' : '/' + d.slice(0, 4))
+    : 'Chưa hẹn';
+const plain = (s) =>
+  s
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .replace(/[đĐ]/g, 'd')
+    .toLowerCase();
+export const findText = (str, q) => plain(str).includes(plain(q.trim()));
+export const filterItem = (r, q) =>
+  findText(
+    [
+      r.title,
+      r.note,
+      r.owner,
+      r.place,
+      r.service,
+      r.choir,
+      r.readers,
+      r.reader2,
+      r.psalm,
+      r.prayer,
+      ...(r.songs || []),
+      ...(r.teams || []).map((t) => teams[t][0]),
+      shortDate(r.date),
+      r.date?.split('-').reverse().join('/'),
+    ].join(' '),
+    q,
+  );
+export const action = (id, label, symbol = '', style = 'soft', attrs = '') =>
+  `<button type="button" class="${style}" data-action="${id}" ${attrs}>${symbol ? icon(symbol) : ''}${label}</button>`;
+const go = (page, text) =>
+  `<button data-page="${page}" class="text-link">${text}${icon('chevron-right')}</button>`;
+const navDates = (period) =>
+  `<div class="nav-dates">${[-1, 1].map((n) => action(period, '', 'chevron-' + (n < 0 ? 'left' : 'right'), 'bare', `aria-label="${period === 'week' ? 'Tuần' : 'Tháng'} ${n < 0 ? 'trước' : 'sau'}" data-dir="${n}"`)).join('')}</div>`;
+export const groups = { ...teams, member: ['Thành viên', 'user-round'] };
+export const badge = (team) => `<span class="team ${team}"><i></i>${groups[team][0]}</span>`;
+export const addTask = () => action('new-task', 'Tạo công việc', 'plus', 'solid');
+export const addMass = (style = 'solid') => action('new-mass', 'Thêm lịch lễ', 'calendar-plus', style);
+export const empty = (name, label, support = '') =>
+  `<div class="vacant">${icon(name)}<b>${label}</b>${support}</div>`;
+const due = (d) => (d === today() ? 'Hôm nay' : d === move(today(), 1) ? 'Ngày mai' : shortDate(d));
+const deadline = (r) =>
+  `<span class="deadline ${r.status !== 'done' && r.date && r.date <= today() ? 'urgent' : ''}">${due(r.date)}</span>`;
+const taskCheck = (r) =>
+  `<button data-action="check" data-id="${r.id}" class="check" role="checkbox" aria-checked="${r.status === 'done'}" aria-label="Hoàn thành ${esc(r.title)}"><span>${r.status === 'done' ? icon('check') : ''}</span></button>`;
+const teamTags = (r) => `<span class="tags">${r.teams.map(badge).join('')}</span>`;
+function taskRow(r, brief, write) {
+  return `<div class="task-row ${r.status === 'done' ? 'finished' : ''}">
+ ${write ? taskCheck(r) : '<span class="readonly-dot ' + r.status + '">' + icon(r.status === 'done' ? 'circle-check' : 'clipboard-list') + '</span>'}
+ <button type="button" class="row-open" data-action="${write ? 'edit-task' : 'view-task'}" data-id="${r.id}">
+ <span class="task-name"><strong>${esc(r.title)}</strong><small>${esc(r.owner || 'Chưa phân người')}</small></span>
+ ${teamTags(r)}
+ ${brief ? '' : `<span class="state ${r.status}">${states[r.status]}</span>`}${deadline(r)}
+ </button></div>`;
+}
+export function taskList(list, brief = false, write = false) {
+  if (!list.length)
+    return empty(
+      'list-checks',
+      brief ? 'Chưa có công việc cần làm' : 'Chưa có công việc phù hợp',
+      write ? addTask() : '',
+    );
+  return `<div class="task-list ${brief ? 'brief' : ''}"><div class="list-head"><span>Công việc</span><span>Ban phụ trách</span>${brief ? '' : '<span>Trạng thái</span>'}<span>Thời hạn</span></div>${list.map((r) => taskRow(r, brief, write)).join('')}</div>`;
+}
+export const chooseDate = (d, body, active, cls = '') =>
+  `<button class="date-cell ${cls}" data-action="day" data-day="${d}" aria-pressed="${d === active}" aria-label="${longDate(d)}" ${d === today() ? 'aria-current="date"' : ''}>${body}</button>`;
+export const canEditMass = (u) => u?.team === 'board';
+export const isMajor = (r) => r.solemn || dateObj(r.date).getUTCDay() === 0;
+export const massesFor = (s) => (s.scope === 'major' ? s.masses.filter(isMajor) : s.masses);
+export function focusDate(s, day, allowNext = false) {
+  const rows = massesFor(s);
+  const month = day.slice(0, 7);
+  if (rows.some((r) => r.date === day)) return day;
+  return (
+    rows.find((r) => r.date.startsWith(month))?.date ||
+    (allowNext ? (rows.find((r) => r.date >= day) || rows.at(-1))?.date : null) ||
+    day
+  );
+}
+const roleList = (r) =>
+  `<dl class="roles">${roles.map(([key, name, symbol]) => `<div><dt>${icon(symbol)}${name}</dt><dd class="${r[key] ? '' : 'pending'}">${esc(r[key] || 'Chưa phân công')}</dd></div>`).join('')}</dl>`;
+export function songList(r) {
+  return `<ol class="hymns">${parts
+    .map((name, i) => {
+      const [title, ...notes] = (r.songs[i] || 'Chưa chọn bài').split('\n');
+      return `<li><span>${name}</span><div><strong>${esc(title)}</strong>${notes.length ? `<small>${esc(notes.join('\n'))}</small>` : ''}</div></li>`;
+    })
+    .join('')}</ol>`;
+}
+export function massInfo(r, expanded = false, edit = false) {
+  return `<article class="mass-info">
+ <div class="mass-heading"><strong>${esc(r.title)}</strong>${edit ? action('edit-mass', 'Phân công', 'pencil', 'text-link assign', `data-id="${r.id}"`) : ''}</div>
+ <div class="meta-line"><span class="time">${icon('clock-3')}${r.time || 'Chưa có giờ lễ'}</span>${r.solemn ? '<b>Lễ trọng</b>' : isMajor(r) ? '<b>Chúa nhật</b>' : ''}${r.sourceRow ? `<small>${r.version === 1 ? 'Lịch hát 2027' : 'Đã chỉnh sửa'} · dòng ${r.sourceRow}</small>` : ''}</div>
+ ${r.place ? `<p class="location">${icon('map-pin')}${esc(r.place)}</p>` : ''}
+ ${r.provisional ? '<p class="notice">Lịch có dấu * trong Excel. Cần đối chiếu các lễ riêng khi có lịch Hà Nội mới.</p>' : ''}
+ ${r.note ? `<p class="notice">${esc(r.note)}</p>` : ''}
+ ${roleList(r)}
+ ${expanded ? `<h3 class="subheading">${icon('music-2')}Thánh ca</h3>${songList(r)}` : action('view-mass', 'Thánh ca và phân công ' + icon('chevron-right'), 'list-music', 'view-mass', `data-id="${r.id}"`)}
+ </article>`;
+}
+function week(state) {
+  const start = monday(state.day);
+  const byDay = (d) => state.masses.filter((m) => m.date === d);
+  const selected = byDay(state.day);
+  return `<div class="week-header"><b>${monthName(state.day)}</b>${navDates('week')}</div>
+ <div class="week-grid">${dayNames
+   .map((label, i) => {
+     const d = move(start, i);
+     return chooseDate(
+       d,
+       `<span>${label}</span><b>${+d.slice(8)}</b><i class="${byDay(d).length ? 'dot' : ''}"></i>`,
+       state.day,
+     );
+   })
+   .join('')}</div>
+ ${selected.length ? massInfo(selected[0]) + (selected.length > 1 ? go('masses', `Còn ${selected.length - 1} lễ trong ngày`) : '') : empty('calendar-days', 'Chưa có lịch lễ ngày ' + shortDate(state.day), canEditMass(state.user) ? addMass('soft') : '')}`;
+}
+export function overview(state) {
+  const write = canEditMass(state.user);
+  const open = state.tasks.filter((t) => t.status !== 'done');
+  const n = open.filter((t) => t.date === today()).length,
+    count = state.masses.filter((m) => m.date === today() && m.time).length;
+  const selected = state.masses.find((m) => m.date === state.day);
+  const side = state.user
+    ? `<section class="panel"><div class="panel-heading"><h2>${icon('square-check-big')}Công việc sắp tới</h2>${go('tasks', 'Xem tất cả')}</div>${taskList(open.slice(0, 5), true, write)}</section>`
+    : selected
+      ? `<section class="panel guest-songs"><div class="panel-heading"><h2>${icon('list-music')}Thánh ca ngày ${shortDate(state.day)}</h2></div><div><strong>${esc(selected.title)}</strong>${songList(selected)}</div></section>`
+      : '';
+  const summary = state.user
+    ? n || count
+      ? `Hôm nay có <b>${n} công việc</b> đến hạn và <b>${count} lễ đã có giờ</b>.`
+      : 'Hôm nay chưa có việc đến hạn hoặc lễ đã ấn định giờ.'
+    : count
+      ? `Hôm nay có <b>${count} lễ đã có giờ</b>.`
+      : 'Cùng xem lịch lễ và thánh ca của giáo xứ.';
+  return `<section class="welcome">
+ <div class="today">${icon('calendar-days')}${longDate(today())}</div>
+ <h2>Giới trẻ <span>Thượng Thụy</span></h2>
+ <p>${summary}</p>
+ <div class="actions">${write ? addTask() + addMass('white-btn') : `<button data-page="masses" class="solid">${icon('calendar-days')}Xem lịch lễ</button><button class="white-btn" data-page="community">${icon('speech')}Bảng tin chung</button>`}</div>
+ </section>
+ <div class="overview-grid${state.user ? '' : ' guest-overview'}">
+ ${side}
+ <section class="panel week-panel"><div class="panel-heading"><h2>${icon('calendar-days')}Lịch lễ</h2>${go('masses', 'Xem lịch')}</div>
+ ${week(state)}</section></div>
+ `;
+}
+const viewChoice = (mode, items) =>
+  `<div class="switch">${items.map(([value, name, symbol]) => action('view', name, symbol, '', `data-mode="${value}" aria-pressed="${mode === value}"`)).join('')}</div>`;
+const search = (query, placeholder) =>
+  `<label class="filter-input">${icon('search')}<input id="filterQuery" value="${esc(query)}" placeholder="${placeholder}" aria-label="${placeholder}" type="search"></label>`;
+export function taskResults(s) {
+  const write = canEditMass(s.user);
+  const list = s.tasks.filter(
+    (r) =>
+      (!s.filter || r.teams.includes(s.filter)) && (!s.status || s.status === r.status) && filterItem(r, s.q),
+  );
+  if (s.mode === 'rows') return `<section class="panel task-data">${taskList(list, false, write)}</section>`;
+  return `<div class="columns">${Object.entries(states)
+    .filter(([id]) => !s.status || id === s.status)
+    .map(([id, label]) => {
+      const items = list.filter((r) => r.status === id);
+      return `<section data-lane="${id}"><h3><span class="state ${id}">${label}</span>${items.length}${write ? action('new-task', '', 'plus', 'bare', `data-status="${id}" aria-label="Thêm việc ${label}"`) : ''}</h3>
+ ${items
+   .map(
+     (
+       r,
+     ) => `<button class="panel ticket" draggable="${write}" data-action="${write ? 'edit-task' : 'view-task'}" data-id="${r.id}">
+ ${teamTags(r)}<strong>${esc(r.title)}</strong>${r.note ? `<small>${esc(r.note)}</small>` : ''}
+ <div><span>${esc(r.owner || 'Chưa phân người')}</span>${deadline(r)}</div></button>`,
+   )
+   .join('')}
+ ${!items.length ? '<p class="void">Chưa có công việc</p>' : ''}</section>`;
+    })
+    .join('')}</div>`;
+}
+export function tasksPage(s) {
+  const done = s.tasks.filter((x) => x.status === 'done').length;
+  return `<div class="page-heading"><div><h2>Phân công công việc</h2><p>Đã hoàn thành ${done} trong số ${s.tasks.length} công việc</p></div>${canEditMass(s.user) ? addTask() : ''}</div>
+ <div class="tabs">${Object.entries({ '': ['Tất cả'], ...teams })
+   .map(([id, [label]]) => action('team', label, '', '', `data-team="${id}" aria-pressed="${s.filter === id}"`))
+   .join('')}</div>
+ <div class="tools-row">${search(s.q, 'Tìm việc, người phụ trách…')}
+ <select id="taskStatus" aria-label="Lọc trạng thái"><option value="">Mọi trạng thái</option>${Object.entries(
+   states,
+ )
+   .map(([v, l]) => `<option value="${v}" ${v === s.status ? 'selected' : ''}>${l}</option>`)
+   .join('')}</select>
+ ${viewChoice(s.mode, [
+   ['rows', 'Danh sách', 'rows-3'],
+   ['board', 'Bảng', 'columns-3'],
+ ])}</div>
+ <div id="filtered">${taskResults(s)}</div>`;
+}
+export function agenda(s) {
+  const month = s.day.slice(0, 7);
+  const items = massesFor(s).filter((r) => r.date.startsWith(month) && filterItem(r, s.q));
+  if (!items.length)
+    return empty('calendar-days', 'Chưa có lễ phù hợp trong tháng này', canEditMass(s.user) ? addMass() : '');
+  return `<div class="agenda detailed">${items
+    .map(
+      (r) => `<section class="agenda-row panel">
+ <div class="agenda-top"><div class="calendar-icon"><strong>${r.date.slice(8)}</strong>${dayNames[(dateObj(r.date).getUTCDay() + 6) % 7]}</div>
+ ${action('view-mass', esc(r.title), '', 'agenda-title', `data-id="${r.id}"`)}
+ ${action('view-mass', 'Chi tiết', 'chevron-right', 'text-link', `data-id="${r.id}" aria-label="Chi tiết ${esc(r.title)}"`)}</div>
+ <div class="agenda-body"><div><div class="meta-line">${icon('clock-3')}${r.time || 'Chưa có giờ lễ'} ${esc(r.place)}${r.provisional ? ' · Cần đối chiếu' : ''}</div>${roleList(r)}</div>${songList(r)}</div></section>`,
+    )
+    .join('')}</div>`;
+}
+function calendar(s) {
+  const first = shiftMonth(s.day, 0),
+    from = monday(first);
+  const end = shiftMonth(first, 1);
+  const rows = massesFor(s);
+  const selected = rows.filter((r) => r.date === s.day);
+  const cells = [];
+  for (let d = from; d < end || cells.length % 7 !== 0; d = move(d, 1)) {
+    const items = rows.filter((r) => r.date === d);
+    const events = items
+      .slice(0, 2)
+      .map(
+        (r) =>
+          `<span class="${isMajor(r) ? 'major-event' : ''}" title="${esc(r.title)}">${r.time} <em>${esc(r.title)}</em></span>`,
+      )
+      .join('');
+    cells.push(
+      chooseDate(
+        d,
+        `<b>${+d.slice(8)}</b>${events}${items.length > 2 ? `<small>+${items.length - 2}</small>` : ''}`,
+        s.day,
+        d < first || d >= end ? 'outside' : '',
+      ),
+    );
+  }
+  return `<div class="calendar-layout">
+ <div class="month-grid panel">${dayNames.map((name) => `<strong>${name}</strong>`).join('')}${cells.join('')}</div>
+ <section class="panel selected-day"><h3>${longDate(s.day)}</h3>${
+   selected
+     .map(
+       (m) => `<section>${massInfo(m, true, canEditMass(s.user))}<div class="actions">
+ ${action('view-mass', 'Chi tiết', 'list-music', 'text-link view-mass', `data-id="${m.id}"`)}
+ ${canEditMass(s.user) ? action('duplicate', 'Nhân bản', 'copy', 'text-link', `data-id="${m.id}"`) : ''}
+ </div></section>`,
+     )
+     .join('') ||
+   empty(
+     'calendar-days',
+     s.scope === 'major' ? 'Ngày này không có Chúa nhật hoặc lễ trọng' : 'Ngày này chưa có lịch',
+   )
+ }
+ ${canEditMass(s.user) ? addMass('soft') : ''}</section></div>`;
+}
+export function massPage(s) {
+  const count = (rows) => rows.filter((r) => r.date.startsWith(s.day.slice(0, 7))).length;
+  return `<div class="page-heading"><div><h2>Lịch lễ &amp; thánh ca</h2><p>Chọn ngày để xem bài hát và phân công. Một ngày có thể có nhiều mẫu lễ.</p></div>${canEditMass(s.user) ? addMass() : ''}</div>
+ <div class="tabs scopes" aria-label="Phạm vi lịch">${[
+   ['all', 'Tất cả lễ', count(s.masses)],
+   ['major', 'Chúa nhật &amp; lễ trọng', count(s.masses.filter(isMajor))],
+ ]
+   .map(([key, name, n]) =>
+     action(
+       'scope',
+       name + ` <small>${n}</small>`,
+       '',
+       '',
+       `data-scope="${key}" aria-pressed="${s.scope === key}"`,
+     ),
+   )
+   .join('')}</div>
+ <div class="tools-row calendar-controls">${navDates('month')}<b>${monthName(s.day)}</b>${action('today', 'Hôm nay', '', 'white-btn')}
+ ${viewChoice(s.calendar, [
+   ['month', 'Lịch tháng', 'calendar-days'],
+   ['agenda', 'Danh sách', 'rows-3'],
+ ])}</div>
+ ${s.calendar === 'agenda' ? `<div class="tools-row">${search(s.q, 'Tên lễ, người phục vụ, bài hát…')}</div><div id="filtered">${agenda(s)}</div>` : calendar(s)}`;
+}
+export function studioPage(buttons) {
+  return `<div class="page-heading"><div><h2>Khu vực làm việc Ban Truyền thông</h2><p>Công cụ ảnh và video cho hoạt động truyền thông</p></div></div><div class="media-tools">${buttons.map((b) => action('studio', `<strong>${esc(b.textContent)}</strong>${icon('chevron-right')}`, b.dataset.symbol, 'panel', `data-mode="${b.dataset.enterMode}"`)).join('')}</div>`;
+}

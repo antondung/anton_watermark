@@ -118,11 +118,9 @@ let nextItemId = 1;
 
 // --- DOM Elements ---
 const el = {
-  brandHomeTrigger: document.getElementById('brandHomeTrigger'),
   btnInstallPwa: document.getElementById('btnInstallPwa'),
   entryScreen: document.getElementById('entryScreen'),
   workspaceView: document.getElementById('workspaceView'),
-  btnBackEntry: document.getElementById('btnBackEntry'),
 
   bothModePanelTabs: document.getElementById('bothModePanelTabs'),
   sideEditSection: document.getElementById('sideEditSection'),
@@ -161,7 +159,6 @@ const el = {
 
   // Dropzone & Workspace
   dropzone: document.getElementById('dropzone'),
-  dropzoneIcon: document.getElementById('dropzoneIcon'),
   dropzoneTitle: document.getElementById('dropzoneTitle'),
   dropzoneSubtitle: document.getElementById('dropzoneSubtitle'),
   btnPickPhotos: document.getElementById('btnPickPhotos'),
@@ -300,7 +297,7 @@ async function init() {
   refreshAllLutPickers();
   syncSidebarEditSliders();
   bindEvents();
-  registerServiceWorker();
+
 }
 
 function setupMobileEnvironmentBanner() {
@@ -325,7 +322,7 @@ function setupMobileEnvironmentBanner() {
       el.btnOpenInSafari.hidden = true;
     } else if (isThirdPartyIOS) {
       el.iosHttpsAlertText.innerHTML =
-        `💡 <strong>Mẹo cho iPhone:</strong> Apple giới hạn trình duyệt Chrome nên đôi khi ẩn nút <em>"Lưu hình ảnh"</em> hàng loạt. Mở bằng <strong>Safari</strong> sẽ lưu 25–100 ảnh 1 chạm thẳng vào <strong>Bộ sưu tập Ảnh</strong>!`;
+        `<strong>Mẹo cho iPhone:</strong> Apple giới hạn trình duyệt Chrome nên đôi khi ẩn nút <em>"Lưu hình ảnh"</em> hàng loạt. Mở bằng <strong>Safari</strong> sẽ lưu 25–100 ảnh 1 chạm thẳng vào <strong>Bộ sưu tập Ảnh</strong>!`;
       el.btnOpenInSafari.hidden = false;
       el.btnSwitchHttps.hidden = true;
     }
@@ -406,10 +403,6 @@ function enterWorkflow(mode) {
   el.entryScreen.hidden = true;
   el.workspaceView.hidden = false;
 
-  document.querySelectorAll('.wf-tab[data-wf]').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.wf === mode);
-  });
-
   el.sideDesignGuide.hidden = mode !== 'design';
   el.sideMakeupSection.hidden = mode !== 'makeup';
 
@@ -418,45 +411,40 @@ function enterWorkflow(mode) {
     el.sideEditSection.hidden = true;
     el.sideLogoSection.hidden = false;
     el.tabMoved.hidden = false;
-    el.dropzoneIcon.textContent = '🏷️';
-    el.dropzoneTitle.textContent = 'Tải lên 1 hoặc 100+ ảnh để gắn Logo Giáo Xứ';
-    el.galleryTipText.textContent = '💡 Chạm vào ảnh bất kỳ để kéo logo, thêm chữ hoặc đồ họa';
+    el.dropzoneTitle.textContent = 'Thêm logo vào ảnh';
+    el.galleryTipText.textContent = 'Chạm vào ảnh bất kỳ để kéo logo, thêm chữ hoặc đồ họa';
   } else if (mode === 'edit') {
     el.bothModePanelTabs.hidden = true;
     el.sideEditSection.hidden = false;
     el.sideLogoSection.hidden = true;
     el.tabMoved.hidden = true;
     if (state.activeFilter === 'moved') setFilter('all');
-    el.dropzoneIcon.textContent = '✨';
-    el.dropzoneTitle.textContent = 'Tải lên 1 hoặc 100+ ảnh để Chỉnh màu LUT & Làm đẹp da';
-    el.galleryTipText.textContent = '💡 Chạm vào ảnh bất kỳ để thử màu LUT, làm đều da hoặc thêm chữ';
+    el.dropzoneTitle.textContent = 'Chỉnh màu và làm đẹp ảnh';
+    el.galleryTipText.textContent = 'Chạm vào ảnh bất kỳ để thử màu LUT, làm đều da hoặc thêm chữ';
   } else if (mode === 'design') {
     el.bothModePanelTabs.hidden = true;
     el.sideEditSection.hidden = true;
     el.sideLogoSection.hidden = true;
     el.tabMoved.hidden = true;
     if (state.activeFilter === 'moved') setFilter('all');
-    el.dropzoneIcon.textContent = 'Aa';
-    el.dropzoneTitle.textContent = 'Tải ảnh lên để thêm chữ & đồ họa';
-    el.galleryTipText.textContent = '💡 Chạm vào ảnh bất kỳ để mở công cụ chữ & đồ họa';
+    el.dropzoneTitle.textContent = 'Thêm chữ và đồ họa';
+    el.galleryTipText.textContent = 'Chạm vào ảnh bất kỳ để mở công cụ chữ & đồ họa';
   } else if (mode === 'makeup') {
     el.bothModePanelTabs.hidden = true;
     el.sideEditSection.hidden = true;
     el.sideLogoSection.hidden = true;
     el.tabMoved.hidden = true;
     if (state.activeFilter === 'moved') setFilter('all');
-    el.dropzoneIcon.textContent = '💄';
-    el.dropzoneTitle.textContent = 'Tải lên 1 hoặc 100+ ảnh chân dung để Makeup AI';
-    el.galleryTipText.textContent = '💡 Chạm vào ảnh bất kỳ để thử Son môi, Lông mi, Má hồng, Tạo khối, Phấn mắt, Bọng mắt, Tàn nhang & Cỡ đầu';
+    el.dropzoneTitle.textContent = 'Trang điểm ảnh chân dung';
+    el.galleryTipText.textContent = 'Chạm vào ảnh bất kỳ để thử Son môi, Lông mi, Má hồng, Tạo khối, Phấn mắt, Bọng mắt, Tàn nhang & Cỡ đầu';
     sideMakeupUi?.sync();
   } else {
     // Mục 3: Logo và Edit
     el.bothModePanelTabs.hidden = false;
     applyBothModeSideTab(state.sideActiveTab);
     el.tabMoved.hidden = false;
-    el.dropzoneIcon.textContent = '🎨';
-    el.dropzoneTitle.textContent = 'Tải lên 1 hoặc 100+ ảnh để Chỉnh màu & Đóng dấu Logo';
-    el.galleryTipText.textContent = '💡 Chạm vào ảnh để chỉnh màu, kéo logo hoặc thêm chữ';
+    el.dropzoneTitle.textContent = 'Chỉnh ảnh và gắn logo';
+    el.galleryTipText.textContent = 'Chạm vào ảnh để chỉnh màu, kéo logo hoặc thêm chữ';
   }
 
   if (state.items.length > 0 && prevMode !== mode) {
@@ -471,11 +459,6 @@ function applyBothModeSideTab(tabName) {
   });
   el.sideEditSection.hidden = tabName !== 'edit';
   el.sideLogoSection.hidden = tabName !== 'logo';
-}
-
-function showEntryScreen() {
-  el.workspaceView.hidden = true;
-  el.entryScreen.hidden = false;
 }
 
 // --- Khay chọn LUTs màu + Lưu Yêu Thích (❤️) ---
@@ -550,11 +533,11 @@ function renderLutCategoryBar(container, activeCat, categories, luts, onSelect) 
     btn.type = 'button';
     btn.className = `lut-cat-chip ${cat.id === activeCat ? 'active' : ''}`;
     if (cat.id === 'fav') {
-      btn.textContent = `❤️ Yêu thích (${favCount})`;
+      btn.textContent = `Yêu thích (${favCount})`;
     } else if (cat.id === 'all') {
       btn.textContent = `Tất cả (${luts.length})`;
     } else {
-      btn.textContent = cat.label;
+      btn.textContent = cat.label.replace(/^[^\p{L}\p{N}]+/u, '');
     }
     btn.addEventListener('click', () => onSelect(cat.id));
     container.appendChild(btn);
@@ -674,15 +657,6 @@ function syncModalEditSliders() {
 
 // --- Ràng buộc toàn bộ sự kiện giao diện ---
 function bindEvents() {
-  // Màn hình chọn công cụ & thanh chuyển đổi
-  document.querySelectorAll('[data-enter-mode]').forEach((card) => {
-    card.addEventListener('click', () => enterWorkflow(card.dataset.enterMode));
-  });
-  document.querySelectorAll('.wf-tab[data-wf]').forEach((tab) => {
-    tab.addEventListener('click', () => enterWorkflow(tab.dataset.wf));
-  });
-  el.btnBackEntry.addEventListener('click', showEntryScreen);
-  el.brandHomeTrigger.addEventListener('click', showEntryScreen);
 
   // Tab phụ ở Mục 3 (Màu & Làm đẹp <-> Logo & Căn chỉnh)
   document.querySelectorAll('[data-side-tab]').forEach((btn) => {
@@ -907,26 +881,6 @@ function bindEvents() {
   });
   bindModalEditorEvents();
 
-  // PWA Install
-  window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault();
-    state.deferredInstallPrompt = e;
-  });
-  el.btnInstallPwa.addEventListener('click', async () => {
-    if (state.deferredInstallPrompt) {
-      state.deferredInstallPrompt.prompt();
-      await state.deferredInstallPrompt.userChoice.catch(() => {});
-      state.deferredInstallPrompt = null;
-    } else {
-      el.installGuideModal.hidden = false;
-    }
-  });
-  el.btnCloseInstallModal.addEventListener('click', () => {
-    el.installGuideModal.hidden = true;
-  });
-  el.installGuideModal.addEventListener('click', (e) => {
-    if (e.target === el.installGuideModal) el.installGuideModal.hidden = true;
-  });
 }
 
 function markNeedsReprocess() {
@@ -2376,10 +2330,5 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
-function registerServiceWorker() {
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
-  }
-}
-
-init();
+export {enterWorkflow};
+export const ready=init();

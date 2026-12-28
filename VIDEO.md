@@ -1,6 +1,6 @@
 # Edit video trong ứng dụng Thượng Thụy
 
-Mở `chay-app-tren-may-tinh.bat` hoặc chạy `node server.mjs` rồi vào [ứng dụng trên máy](http://localhost:3456/). Chọn **6. Edit video**. Có thể chuyển từ thanh công cụ ảnh sang video và quay lại bằng mũi tên góc trái. Phiên ảnh được giữ trong trang.
+Mở `chay-app-tren-may-tinh.bat` hoặc chạy `node server.mjs` rồi vào [ứng dụng trên máy](http://localhost:3456/). Cài thư viện bằng `npm ci --ignore-scripts --prefix parish-push` trước khi chạy Node lần đầu. Đăng nhập tài khoản **Truyền thông** rồi chọn **Khu vực làm việc Ban Truyền thông → Dựng video**. Xem [phân quyền](GIAO-XU.md). Có thể chuyển từ thanh công cụ ảnh sang video và quay lại bằng mũi tên góc trái. Phiên ảnh được giữ trong trang.
 
 Nên dùng Chrome hoặc Edge trên máy tính qua localhost hoặc HTTPS. Chế độ xem nhẹ giảm kích thước khung xem trước. Độ phân giải xuất đặt riêng trong hộp thoại **Xuất video**.
 
@@ -41,7 +41,7 @@ Thả WebM có kênh alpha vào rãnh **Lớp phủ** phía trên video nền. T
 
 - Dựng và kết xuất chạy trong trình duyệt. **AI âm thanh** trên web gửi phần âm thanh đã chọn và nội dung cần đọc đến máy chủ cùng tên miền qua HTTPS. Chế độ localhost chạy AI trên máy này.
 - **Menu** cho phép mở lại và xóa dự án khác. Kéo thanh phân cách trên máy tính để lưu bố cục riêng theo dự án. Dùng **Menu → Bố cục** để đặt lại. Dữ liệu và bản sao tệp nguồn nằm trong IndexedDB, riêng từng trình duyệt, hồ sơ và địa chỉ truy cập. Đợi **Đã lưu trên máy** trước khi đóng. Xóa dữ liệu trang web, dùng chế độ riêng tư hoặc hết hạn mức lưu trữ có thể làm mất dự án. Hãy giữ tệp gốc.
-- Mở trực tuyến lần đầu để PWA lưu mã trình dựng. **Menu → Bộ nhớ đệm** cho phép xóa thủ công hoặc giữ tài nguyên bổ sung 1, 7, 30, 90 ngày hoặc vô thời hạn. Dọn khi kích hoạt, thay cài đặt hoặc mở lại trang sau một giờ. Tệp dự án và mô hình AI nằm ngoài bộ đệm này. Để dùng ngoại tuyến, mở trước LUT, phông và đồ họa cần dùng. AI trên web cần máy chủ trực tuyến.
+- Trang kiểm tra phiên Truyền thông khi mở trình dựng. **Menu → Bộ nhớ đệm** cho phép xóa thủ công hoặc giữ tài nguyên bổ sung 1, 7, 30, 90 ngày hoặc vô thời hạn. Dọn khi kích hoạt, thay cài đặt hoặc mở lại trang sau một giờ. Tệp dự án và mô hình AI nằm ngoài bộ đệm này. Khi mở lại dự án, cần kết nối để xác minh phiên và tải tài nguyên.
 - Cần WebCodecs cho video và WebGL 2 để chỉnh màu. Trình duyệt và thiết bị quyết định codec, alpha WebM, mức phân giải, fps và dung lượng thực tế. 4K và 60 fps là tùy chọn cấu hình. Đã kiểm tra xuất video ngắn trên Chrome Windows, chưa kiểm chứng 4K/60 fps hoặc phần cứng di động.
 - Không có watermark bắt buộc. Hãy dùng tư liệu, phông và âm thanh mà bạn có quyền sử dụng.
 
@@ -64,9 +64,10 @@ Thả WebM có kênh alpha vào rãnh **Lớp phủ** phía trên video nền. T
 
 ### Kiểm thử
 
-Chạy `node test-engine.mjs` và `node test-video.mjs`. Bài thử trên Chrome cần một cửa sổ lệnh chạy `node server.mjs` và Chrome cài sẵn. Mở PowerShell thứ hai trong thư mục dự án rồi chạy các lệnh sau.
+Chạy `node test-engine.mjs` và `node test-video.mjs`. Bài thử trên Chrome cần Chrome cài sẵn và tự chạy máy chủ cục bộ với tài khoản tạm. Mở PowerShell trong thư mục dự án rồi chạy các lệnh sau.
 
 ```powershell
+npm ci --prefix parish-push --ignore-scripts
 npm install --prefix .tmp-video --no-audit --no-fund --ignore-scripts playwright-core@1.61.1
 $env:NODE_PATH = (Resolve-Path .tmp-video/node_modules).Path
 node test-video-browser.mjs
@@ -77,6 +78,6 @@ node test-video-ai-browser.mjs
 node test-video-ai-web.mjs
 ```
 
-Bài thử tạo video và tín hiệu âm thanh trong trình duyệt tạm, cắt và hoàn tác, chỉnh màu, thêm chữ và logo, xuất đoạn WebM, đọc lại kích thước, thời lượng, màu và biên độ âm thanh rồi tải lại dự án khi ngoại tuyến.
+Bài thử tạo video và tín hiệu âm thanh trong trình duyệt tạm, cắt và hoàn tác, chỉnh màu, thêm chữ và logo, xuất đoạn WebM, đọc lại kích thước, thời lượng, màu và biên độ âm thanh rồi kiểm tra quyền khi mất kết nối và mở lại dự án khi có mạng.
 
 Các bài thử bổ sung kiểm tra điểm ảnh WebM VP9 có alpha, mặt nạ cọ và bút, phông ứng dụng, clip ghép, dọn đệm, chuyển dự án, phụ đề tiếng Việt, lọc nhiễu, tách giọng, tạo giọng mẫu và đọc lại MP4. Bài thử web mô phỏng proxy HTTPS trên máy và truyền nhiều phần qua API. Toàn bộ dùng dữ liệu tổng hợp.

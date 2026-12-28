@@ -1,0 +1,413 @@
+#railNav nav .media-link {
+  margin-top: 16px;
+  text-align: left;
+  line-height: 1.45;
+  position: relative;
+}
+#railNav .media-link:before {
+  content: '';
+  position: absolute;
+  inset: -9px 10px auto;
+  height: 1px;
+  background: var(--border);
+}
+#mediaTools button[data-enter-mode] {
+  font-size: 13px;
+  padding-block: 8px;
+  min-height: 39px;
+}
+#hubTop #signIn {
+  min-height: 37px;
+  padding: 8px 15px;
+}
+#sectionTitle {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hub .locked p {
+  max-width: 420px;
+}
+.hub .locked .vacant {
+  padding-block: 68px;
+}
+#loginForm .auth-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 100%;
+}
+#loginForm .auth-switch button {
+  justify-content: center;
+  min-height: 40px;
+  font-size: 14px;
+}
+.readonly-dot {
+  width: 34px;
+  color: var(--text-muted);
+  flex: none;
+}
+.readonly-dot.done {
+  color: var(--primary);
+}
+.hub .ticket[draggable='false'] {
+  cursor: pointer;
+}
+.hub .team.member {
+  color: #52635f;
+  background: var(--surface-soft);
+}
+.team.member i {
+  background: #6d8b88;
+}
+.hub .council {
+  padding: clamp(14px, 2vw, 24px);
+  background: linear-gradient(130deg, #e5efeb, #f4f5ef);
+  border-color: #d0e0dc;
+}
+.council .members-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 15px;
+  margin-top: 18px;
+}
+.hub :is(.council, .shortcuts, .reminders, .result-list) h3 {
+  display: flex;
+  align-items: center;
+  font-size: 16px;
+  gap: 9px;
+  letter-spacing: -0.02em;
+}
+.hub .council h3 {
+  color: #104f50;
+  font-size: 19px;
+}
+.ordinary {
+  margin-top: 20px;
+}
+.hub .forum-tabs {
+  margin-bottom: 20px;
+}
+.forum-layout {
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 29%);
+  gap: 20px;
+}
+.forum-layout aside {
+  display: grid;
+  gap: 16px;
+  grid-column: 2;
+  grid-row: 1;
+}
+.hub .posts {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+}
+.posts .vacant {
+  padding-block: 64px;
+  background: linear-gradient(170deg, white, #fafbf8);
+  border-radius: inherit;
+}
+.hub .shortcuts,
+.hub .post {
+  display: grid;
+  gap: 13px;
+  padding: 20px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.hub .shortcuts :is(.text-link, .soft, .white-btn) {
+  text-align: left;
+  justify-content: flex-start;
+  white-space: normal;
+}
+.hub .shortcuts .glyph {
+  color: var(--primary);
+}
+.hub .shortcuts h3 {
+  margin-bottom: 4px;
+}
+.hub :is(.shortcuts, .reminders, .thread) :is(p, small),
+.post-meta small,
+.task-info p {
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.65;
+}
+.hub .post-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.post-meta strong {
+  font-size: 16px;
+}
+.post-meta span,
+.hub .post-state {
+  border-radius: 7px;
+  font-size: 12px;
+  padding: 4px 10px;
+  font-weight: 600;
+  background: var(--rd-teal-soft);
+  color: var(--primary);
+  justify-self: start;
+}
+.post-meta small {
+  margin-left: auto;
+  font-size: 12px;
+}
+.hub .post-state {
+  color: #755816;
+  background: #fff4d9;
+}
+.hub .post .actions {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  gap: 15px;
+}
+.hub .post .actions .solid {
+  padding: 7px 12px;
+  min-height: 36px;
+}
+.hub :is(.post, .task-info, .thread) p,
+.reply-preview {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+}
+.hub .duty {
+  display: grid;
+  gap: 3px;
+  border-left: 3px solid var(--primary);
+  background: #f2f6f3;
+  padding: 12px 15px;
+  overflow-wrap: anywhere;
+  border-radius: 0 10px 10px 0;
+}
+.hub .reply-preview {
+  padding: 12px 15px;
+  background: #f6f6f2;
+  border-radius: 10px;
+  font-size: 13px;
+}
+#hubDialog .sheet {
+  grid-template-columns: minmax(0, 1fr);
+}
+#hubDialog .role-field {
+  min-width: 0;
+}
+#hubDialog .role-field select {
+  font-size: 12px;
+  color: #42615e;
+  background-color: var(--surface-soft);
+  min-height: 35px;
+  text-overflow: ellipsis;
+}
+#hubDialog .swap-detail {
+  padding: 0 22px 21px;
+}
+#hubDialog :is(.thread, .reminders, .task-info) {
+  overflow-wrap: anywhere;
+}
+#threadMessages {
+  max-height: 37vh;
+  overflow-y: auto;
+  display: grid;
+  gap: 12px;
+}
+#threadMessages article {
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--surface-soft);
+}
+#threadMessages article p {
+  font-size: 14px;
+  color: var(--text);
+}
+#replyForm textarea {
+  flex: 1;
+  min-width: 0;
+}
+#hubDialog .reminders {
+  gap: 12px;
+}
+#hubDialog .reminders button[data-id] {
+  display: grid;
+  gap: 5px;
+  text-align: left;
+  padding: 14px 12px;
+  border-radius: 10px;
+  background: #f5f6f2;
+}
+#hubDialog .reminders button[data-id]:hover {
+  background: var(--rd-teal-soft);
+}
+#hubDialog .result-list h3 {
+  padding: 14px 20px;
+}
+#pushToggle {
+  white-space: normal;
+}
+@media (max-width: 880px) {
+  #mobileBar {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  .forum-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 15px;
+  }
+  .hub .posts,
+  .forum-layout aside {
+    grid-row: auto;
+    grid-column: 1;
+  }
+  .forum-layout aside {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+@media (max-width: 680px) {
+  .council .members-grid {
+    grid-template-columns: 1fr;
+  }
+  .forum-layout aside {
+    display: contents;
+  }
+  .forum-layout aside .shortcuts:last-child {
+    order: 1;
+  }
+  .hub .forum-tabs {
+    gap: 15px;
+    flex-wrap: wrap;
+    row-gap: 0;
+    margin-bottom: 14px;
+  }
+  .hub .forum-tabs button {
+    min-height: 38px;
+    font-size: 13px;
+  }
+  .hub .shortcuts,
+  .hub .post {
+    padding: 16px;
+    gap: 10px;
+  }
+  .hub .posts {
+    gap: 12px;
+  }
+  .post-meta small {
+    margin-left: 0;
+  }
+  .hub .shortcuts :is(.soft, .white-btn) {
+    padding: 9px 12px;
+  }
+  #hubTop #signIn {
+    padding-inline: 12px;
+    font-size: 13px;
+  }
+  #mobileBar:has(#mediaMobile:not([hidden])) button {
+    font-size: 10.5px;
+  }
+  .hub .sign-in {
+    margin-top: 4px;
+  }
+  #loginForm {
+    gap: 14px;
+  }
+  .hub .setup-art h2 {
+    font-size: 25px;
+    margin-block: 8px;
+  }
+  .hub .setup-art p {
+    margin-bottom: 12px;
+  }
+}
+@media (max-width: 385px) {
+  #mobileBar:has(#mediaMobile:not([hidden])) button {
+    font-size: 9.5px;
+  }
+  #hubTop {
+    gap: 4px;
+  }
+  .welcome .actions .solid,
+  .welcome .actions .white-btn {
+    font-size: 12px;
+    padding-inline: 9px;
+    gap: 5px;
+  }
+}
+.guest-songs > div:last-child {
+  padding: 0 20px 16px;
+  overflow-wrap: anywhere;
+}
+.guest-songs .hymns {
+  margin-top: 14px;
+}
+.guest-overview .week-panel:only-child {
+  grid-column: 1/-1;
+}
+#hubDialog .assign-people {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+#hubDialog .assign-people small,
+.link-hint {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+#hubDialog .link-hint {
+  grid-column: 1/-1;
+}
+#hubDialog .assignee-options {
+  max-height: 155px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+#hubDialog .assignee-options label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  overflow-wrap: anywhere;
+}
+#hubDialog .assignee-options label:has(:checked) {
+  background: var(--rd-teal-soft);
+}
+#hubDialog .assignee-options input {
+  width: 17px;
+  height: 17px;
+  padding: 0;
+  min-height: 0;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: var(--primary);
+}
+#hubDialog .assign-people input[readonly] {
+  color: var(--primary);
+  background: var(--surface-soft);
+}
+#hubDialog .assignee-options label small {
+  margin-left: 6px;
+  font-weight: 450;
+}
+@media (max-width: 1010px) {
+  .guest-overview .week-panel {
+    grid-row: 1;
+  }
+  .guest-overview .guest-songs {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 560px) {
+  #hubDialog fieldset.assignment {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,3 +1,4 @@
+import {openMedia,closeMedia} from './test-media-session.mjs';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
@@ -11,9 +12,14 @@ try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 820 } });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto(process.env.VIDEO_TEST_URL || 'http://localhost:3456/');
+  await openMedia(page);
   await page.evaluate(() => navigator.serviceWorker.ready);
-  const enter = () => page.click('[data-enter-mode=video]');
+  const enter = async () => {
+    if (await page.locator('#mobileBar').isVisible()) {
+      await page.click('#mobileBar [data-page=tools]');
+      await page.click('[data-action=studio][data-mode=video]');
+    } else await page.click('[data-enter-mode=video]');
+  };
   await enter();
   const frame = page.frameLocator('#videoStudio iframe');
   const find = (selector) => frame.locator(selector);
@@ -112,6 +118,12 @@ try {
   assert(await find('body').evaluate((body) => body.scrollWidth <= 390));
   await page.context().setOffline(true);
   await page.reload();
+  await page.locator('[data-action=retry]').waitFor();
+  assert.equal(await page.locator('#mediaMobile').isVisible(),false);
+  assert.equal(await page.evaluate(async()=>!!(await caches.match('/video.html'))),false);
+  await page.context().setOffline(false);
+  await page.reload();
+  await page.locator('#mediaMobile').waitFor();
   await enter();
   await find('.clip').nth(3).waitFor();
   assert.equal(await find('.clip.text').textContent(), 'Thượng Thụy');
@@ -119,4 +131,5 @@ try {
   console.log('Video browser round trip passed.', result);
 } finally {
   await browser.close();
+  await closeMedia();
 }

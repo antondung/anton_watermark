@@ -1,0 +1,232 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import webPush from 'web-push';
+import { activeMembers, folder, preview, store, error } from '../parish-auth.mjs';
+
+const path = join(folder, preview ? 'trial-reminders.json' : 'reminders.json');
+export const labels = {
+  service: 'Phụng vụ',
+  readers: 'Bài đọc 1',
+  reader2: 'Bài đọc 2',
+  psalm: 'Hát đáp ca',
+  prayer: 'Lời nguyện',
+  choir: 'Hát lễ',
+};
+const dayMs = 86400000;
+const shift = 7 * 3600000;
+const localDay = (ms) => new Date(ms + shift).toISOString().slice(0, 10);
+let cache;
+function db() {
+  if (!cache) {
+    cache = existsSync(path)
+      ? JSON.parse(readFileSync(path, 'utf8'))
+      : { keys: webPush.generateVAPIDKeys(), devices: [], history: [] };
+    if (!existsSync(path)) store(path, cache);
+  }
+  return cache;
+}
+export function checkSubscription(input) {
+  let url;
+  try {
+    url = new URL(input?.endpoint);
+  } catch {
+    throw error(400, 'Địa chỉ đăng ký thông báo không hợp lệ.');
+  }
+  const validHost =
+    /^(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9-]+\.notify\.windows\.com)$/i;
+  if (
+    !validHost.test(url.hostname) ||
+    url.protocol !== 'https:' ||
+    url.username ||
+    url.password ||
+    url.port ||
+    url.hash ||
+    url.href.length > 2048
+  )
+    throw error(400, 'Dịch vụ thông báo của trình duyệt này chưa được hỗ trợ.');
+  const keys = {};
+  for (const [k, n] of [
+    ['p256dh', 65],
+    ['auth', 16],
+  ]) {
+    const v = input.keys?.[k];
+    if (typeof v !== 'string' || !/^[a-zA-Z0-9_-]+={0,2}$/.test(v) || Buffer.from(v, 'base64url').length !== n)
+      throw error(400, 'Thiếu thông tin đăng ký thông báo.');
+    keys[k] = v;
+  }
+  return { endpoint: url.href, keys };
+}
+export const deviceOps = ['subscribe', 'unsubscribe'];
+export function deviceSettings(user, cmd) {
+  if (!user) return;
+  if (cmd?.op === 'saveUser' && user.team === 'board' && (cmd.disabled || cmd.password)) {
+    const data = db();
+    data.devices = data.devices.filter((d) => d.owner !== cmd.id);
+    store(path, data);
+    return;
+  }
+  if (!deviceOps.includes(cmd?.op) && cmd?.op !== 'logout') return;
+  const data = db();
+  if (cmd.op === 'subscribe') {
+    const sub = checkSubscription(cmd.subscription);
+    const own = data.devices.filter((d) => d.owner === user.id && d.sub.endpoint !== sub.endpoint);
+    if (own.length >= 12) throw error(400, 'Đã đạt giới hạn 12 thiết bị.');
+    const existing = data.devices.find((d) => d.sub.endpoint === sub.endpoint && d.owner === user.id);
+    data.devices = data.devices.filter((d) => d.sub.endpoint !== sub.endpoint);
+    data.devices.push({ owner: user.id, sub, delivered: existing?.delivered || {} });
+  } else {
+    if (!cmd.endpoint) return;
+    data.devices = data.devices.filter((d) => d.owner !== user.id || d.sub.endpoint !== cmd.endpoint);
+  }
+  store(path, data);
+}
+function recipients(item) {
+  const people = new Map();
+  if (item.kind === 'task') {
+    if (item.status !== 'done') for (const id of item.assignees || []) people.set(id, []);
+  } else {
+    for (const field of Object.keys(labels)) {
+      const id = item.links?.[field];
+      if (!id || !item[field]) continue;
+      if (!people.has(id)) people.set(id, []);
+      people.get(id).push(field);
+    }
+  }
+  return people;
+}
+function noticeId(item, recipient, fields, days) {
+  return [
+    item.id,
+    item.date,
+    days,
+    recipient,
+    item.kind === 'task' ? item.assignedAt?.[recipient] : fields.join(','),
+  ].join(':');
+}
+// One personal notification per item and milestone, grouping duties held by the same person.
+export function due(items, now) {
+  const date = localDay(now);
+  const minutes = Math.floor(((now + shift) % dayMs) / 60000);
+  const events = [];
+  for (const item of items) {
+    const people = recipients(item);
+    if (!people.size) continue;
+    const task = item.kind === 'task';
+    const days = (Date.parse(item.date) - Date.parse(date)) / dayMs;
+    const at = item.time ? Number(item.time.slice(0, 2)) * 60 + Number(item.time.slice(3)) : 1440;
+    const start = days ? 360 : Math.min(360, Math.max(0, at - 60));
+    const milestone = [0, 3, 6].includes(days) && minutes >= start && (days !== 0 || minutes < at);
+    for (const [recipient, fields] of people) {
+      const assignedAt = task && item.assignedAt?.[recipient];
+      const fresh = assignedAt && assignedAt <= now && localDay(assignedAt) === date;
+      if (!milestone && !fresh) continue;
+      const mark = milestone ? days : 'assigned';
+      const prefix = !milestone
+        ? 'Bạn được giao việc'
+        : days
+          ? 'Còn ' + days + ' ngày'
+          : task
+            ? 'Đến hạn hôm nay'
+            : 'Hôm nay';
+      const details = task
+        ? ['Công việc', item.date ? 'Hạn ' + item.date.split('-').reverse().join('/') : 'Chưa đặt thời hạn']
+        : [
+            item.date.split('-').reverse().join('/'),
+            item.time,
+            ...fields.map((f) => labels[f] + ' – ' + item[f]),
+          ];
+      events.push({
+        id: noticeId(item, recipient, fields, mark),
+        recipient,
+        ...(task ? { taskId: item.id } : { massId: item.id }),
+        day: date,
+        days: mark,
+        title: prefix + ' · ' + item.title,
+        body: details.filter(Boolean).join(' · '),
+        at: milestone ? Date.parse(date) - shift + start * 60000 : assignedAt,
+      });
+    }
+  }
+  return events;
+}
+export function reminderView(user) {
+  const { history, keys, devices } = db();
+  const pushKeys = devices.filter((d) => d.owner === user.id).map((d) => d.sub.keys.p256dh);
+  const notifications = history.filter((e) => e.recipient === user.id).map(({ recipient, ...notice }) => notice);
+  return { notifications, publicKey: keys.publicKey, pushKeys };
+}
+function send(subscription, event, keys) {
+  const { recipient, ...notice } = event;
+  return webPush.sendNotification(subscription, JSON.stringify({ ...notice, body: event.body.slice(0, 720) }), {
+    TTL: 3600,
+    timeout: 10000,
+    urgency: 'normal',
+    vapidDetails: { subject: process.env.PARISH_PUSH_SUBJECT || 'https://anton.duwn.id.vn/', ...keys },
+  });
+}
+const inFlight = new Set();
+let generation = 0;
+export async function dispatchReminders(items, now = Date.now(), deliver = send) {
+  const current = ++generation;
+  const data = db();
+  const active = new Set(activeMembers().map((u) => u.id));
+  const events = due(items, now).filter((e) => active.has(e.recipient));
+  const present = new Map(items.map((item) => [item.id, item]));
+  const recent = data.history.filter((e) => {
+    if (!active.has(e.recipient) || e.at < now - 30 * dayMs) return false;
+    const item = present.get(e.taskId || e.massId);
+    if (!item) return false;
+    const fields = recipients(item).get(e.recipient);
+    return fields && e.id === noticeId(item, e.recipient, fields, e.days);
+  });
+  const devices = data.devices.filter((d) => active.has(d.owner));
+  let dirty = recent.length !== data.history.length || devices.length !== data.devices.length;
+  data.devices = devices;
+  data.history = recent;
+  for (const e of events) {
+    const i = recent.findIndex((old) => old.id === e.id);
+    if (i < 0) {
+      recent.unshift(e);
+      dirty = true;
+    } else if (recent[i].body !== e.body || recent[i].title !== e.title) {
+      recent[i] = e;
+      dirty = true;
+    }
+  }
+  if (dirty) {
+    recent.sort((a, b) => b.at - a.at);
+    const retained = new Set(recent.map((e) => e.id));
+    for (const d of devices)
+      for (const id of Object.keys(d.delivered)) if (!retained.has(id)) delete d.delivered[id];
+    store(path, data);
+  }
+  const notifyDevice = async (device) => {
+    for (const e of events) {
+      if (current !== generation) return;
+      if (
+        e.recipient !== device.owner ||
+        !data.devices.includes(device) ||
+        device.delivered[e.id] ||
+        device.retryAt > now
+      )
+        continue;
+      const pendingKey = device.sub.endpoint + '|' + e.id;
+      if (inFlight.has(pendingKey)) continue;
+      inFlight.add(pendingKey);
+      try {
+        await deliver(device.sub, e, data.keys);
+        device.delivered[e.id] = true;
+        delete device.retryAt;
+      } catch (err) {
+        if ([404, 410].includes(err.statusCode)) data.devices = data.devices.filter((d) => d !== device);
+        else device.retryAt = now + 300000;
+      } finally {
+        inFlight.delete(pendingKey);
+      }
+      store(path, data);
+    }
+  };
+  for (let first = 0; first < devices.length && events.length; first += 8) {
+    await Promise.all(devices.slice(first, first + 8).map(notifyDevice));
+  }
+}

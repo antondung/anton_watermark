@@ -1,2 +1,3 @@
 cai-ai-video.sh text eol=lf
 cai-ai-video.bat text eol=crlf
+chay-thu-giao-xu.bat text eol=crlf

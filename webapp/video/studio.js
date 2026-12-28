@@ -832,7 +832,22 @@ document.addEventListener('keydown', (e) => {
 });
 
 document.body.inert = true;
-if (window.top === window) navigator.serviceWorker?.register('./sw.js').catch(() => {});
+if (window.top === window) {
+  navigator.serviceWorker?.register('./sw.js').catch(() => {});
+  // The embedded editor is already covered by the parent page's session checks.
+  const checkAccess = async () => {
+    if (document.hidden) return;
+    try {
+      const response = await fetch('./video.html', { method: 'HEAD', cache: 'no-store' });
+      if ([401, 403].includes(response.status)) location.replace('./#tools');
+    } catch {
+      // Keep an open draft intact during a temporary loss of connectivity.
+    }
+  };
+  setInterval(checkAccess, 20000);
+  window.addEventListener('focus', checkAccess);
+  document.addEventListener('visibilitychange', checkAccess);
+}
 $('saveState').textContent = 'Đang mở…';
 try {
   const draft = await loadDraft();

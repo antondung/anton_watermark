@@ -1,49 +1,41 @@
-const CACHE_NAME = 'gxtt-watermark-pwa-v23';
+const CACHE_NAME = 'gxtt-watermark-pwa-v28';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './video.html',
-  './video/studio.css',
-  './video/icons.svg',
-  './video/studio.js',
-  './video/ai.js',
-  './video/ai-audio.js',
-  './video/ai.css',
-  './video/ui.js',
-  './video/draft.js',
-  './video/timeline.js',
-  './video/rail.js',
-  './video/inspector.js',
-  './video/grade.js',
-  './video/mask.js',
-  './video/media.js',
-  './video/player.js',
-  './video/render.js',
-  './video/export.js',
-  './vendor/mediabunny/mediabunny.min.mjs',
+  './parish/theme.css',
+  './parish/hub.css',
+  './parish/coordination.css',
+  './parish/members.js',
+  './parish/hub.js',
+  './parish/views.js',
+  './parish/forms.js',
+  './parish/icons.svg',
+  './parish/parish.webp',
+  './parish/account-photo.webp',
+  './parish/inter-vietnamese.woff2',
+  './parish/inter-latin.woff2',
+  './parish/inter-latin-ext.woff2',
+  './parish/lora-vietnamese.woff2',
+  './parish/lora-latin.woff2',
+  './parish/lora-latin-ext.woff2',
+  './parish/community.js',
+  './parish/access.css',
+  './parish/entry.js',
   './styles.css',
-  './app.js',
-  './engine.js',
-  './photo-editor.js',
-  './makeup-engine.js',
-  './makeup-editor.js',
-  './design-editor.js',
-  './design-renderer.js',
-  './assets/meitu-text/manifest.json',
-  './editor-viewport.js',
   './manifest.webmanifest',
   './assets/logo-trimmed.png',
   './assets/icon-192.png',
   './assets/icon-512.png',
   './assets/icon-maskable-512.png',
   './assets/apple-touch-icon.png',
-  './assets/luts/manifest.json',
-  './assets/luts/meitu-final/manifest.json'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS)).then(() => self.skipWaiting())
+    caches
+      .open(CACHE_NAME)
+      .then((cache) => cache.addAll(CORE_ASSETS))
+      .then(() => self.skipWaiting()),
   );
 });
 
@@ -72,44 +64,108 @@ async function prune(all = false) {
 self.addEventListener('message', (event) => {
   const { type, days } = event.data || {};
   if (type === 'cache-days' && [0, 1, 7, 30, 90].includes(days)) {
-    event.waitUntil(caches.open(POLICY).then(cache => cache.put(DAYS, new Response(String(days)))).then(() => prune()));
+    event.waitUntil(
+      caches
+        .open(POLICY)
+        .then((cache) => cache.put(DAYS, new Response(String(days))))
+        .then(() => prune()),
+    );
   }
-  if (type === 'clean-cache') event.waitUntil(prune(true).then(count => event.ports[0]?.postMessage(count)));
+  if (type === 'clean-cache') event.waitUntil(prune(true).then((count) => event.ports[0]?.postMessage(count)));
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil((async () => {
-    for (const key of await caches.keys()) {
-      if (/^gxtt-watermark-pwa-v\d+$/.test(key) && key !== CACHE_NAME) await caches.delete(key);
-    }
-    await self.clients.claim();
-    await prune();
-  })());
+  event.waitUntil(
+    (async () => {
+      for (const key of await caches.keys()) {
+        if (/^gxtt-watermark-pwa-v\d+$/.test(key) && key !== CACHE_NAME) {
+          await caches.delete(key);
+          await caches.delete(EXTRAS);
+        }
+      }
+      await self.clients.claim();
+      await prune();
+    })(),
+  );
 });
 
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
-  const core = CORE_ASSETS.includes('.' + url.pathname) ||
-    url.pathname.startsWith('/vendor/mediapipe/') || url.pathname.startsWith('/assets/models/');
-  if (!core && !url.pathname.startsWith('/assets/')) return;
+  // Member-only modules and media always require a current server session.
+  const core = CORE_ASSETS.includes('.' + url.pathname);
+  const supplemental = /^\/assets\/[\w./-]+\.(?:ttf|woff2|otf|cube|webp|png)$/i.test(url.pathname);
+  if (!core && !supplemental) return;
   if (request.mode === 'navigate' && Date.now() - checked > 3600000) {
     checked = Date.now();
     event.waitUntil(prune());
   }
   const cache = caches.open(core ? CACHE_NAME : EXTRAS);
+  if (!core) {
+    // Revalidate the session before reusing a cached font, LUT or illustration.
+    event.respondWith(
+      (async () => {
+        const storage = await cache;
+        const found = await storage.match(request);
+        if (found) {
+          const access = await fetch(request, { method: 'HEAD', cache: 'no-store' });
+          return access.ok ? found : access;
+        }
+        const response = await fetch(request);
+        if (response.status === 200 && response.type === 'basic') {
+          const copy = response.clone();
+          const headers = new Headers(copy.headers);
+          headers.delete('content-encoding');
+          headers.delete('content-length');
+          headers.set(STAMP, String(Date.now()));
+          await storage.put(request, new Response(copy.body, { headers })).catch(() => {});
+        }
+        return response;
+      })(),
+    );
+    return;
+  }
   const network = fetch(request);
-  event.waitUntil(network.then(async res => {
-    if (res.status !== 200 || res.type !== 'basic') return;
-    const copy = res.clone();
-    const storage = await cache;
-    if (core) return storage.put(url.pathname, copy);
-    const headers = new Headers(copy.headers);
-    headers.delete('content-encoding');
-    headers.delete('content-length');
-    headers.set(STAMP, String(Date.now()));
-    return storage.put(request, new Response(copy.body, { headers }));
-  }).catch(() => {}));
-  event.respondWith(network.catch(async () => (await cache).match(core ? url.pathname : request)));
+  event.waitUntil(
+    network
+      .then(async (res) => {
+        if (res.status !== 200 || res.type !== 'basic') return;
+        const copy = res.clone();
+        const storage = await cache;
+        return storage.put(url.pathname, copy);
+      })
+      .catch(() => {}),
+  );
+  event.respondWith(network.catch(async () => (await cache).match(url.pathname)));
+});
+
+self.addEventListener('push', (event) => {
+  if (!event.data) return;
+  const m = event.data.json();
+  event.waitUntil(
+    self.registration.showNotification(m.title, {
+      body: m.body,
+      tag: 'gxtt-' + m.id,
+      icon: './assets/icon-192.png',
+      data: { massId: m.massId, taskId: m.taskId },
+    }),
+  );
+});
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const link = new URL('./#masses', self.location);
+  const { taskId, massId } = event.notification.data;
+  link.hash = (taskId ? 'tasks/' : 'masses/') + encodeURIComponent(taskId || massId);
+  event.waitUntil(
+    (async () => {
+      const tabs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      const tab = tabs.find(
+        (t) => new URL(t.url).origin === link.origin && ['/', '/index.html'].includes(new URL(t.url).pathname),
+      );
+      if (!tab) return self.clients.openWindow(link.href);
+      tab.postMessage({ type: taskId ? 'show-task' : 'show-mass', id: taskId || massId });
+      return tab.focus();
+    })(),
+  );
 });

@@ -6,6 +6,8 @@ import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { handleVideoAI } from './video-ai/api.mjs';
+import { parishApi, startReminders } from './parish.mjs';
+import { mediaAccess } from './parish-auth.mjs';
 import { sweepAbandoned, webAIInfo } from './video-ai/jobs.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -25,6 +27,7 @@ const MIME = {
   '.png': 'image/png',
   '.webp': 'image/webp',
   '.ttf': 'font/ttf',
+  '.woff2': 'font/woff2',
   '.otf': 'font/otf',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
@@ -176,8 +179,17 @@ function getCachedOrNewTls(ips) {
   }
 }
 
-function handleRequest(req, res) {
+export function handleRequest(req, res) {
+  if (req.url === '/api/parish') {
+    parishApi(req, res);
+    return;
+  }
   if (req.url === '/api/video-ai') {
+    if (!mediaAccess(req)) {
+      res.writeHead(403,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});
+      res.end(JSON.stringify({error:'Chỉ dành cho Ban Truyền thông.'}));
+      return;
+    }
     handleVideoAI(req, res).catch(() => {
       if (!res.headersSent) res.writeHead(500);
       res.end();
@@ -206,6 +218,13 @@ function handleRequest(req, res) {
     return;
   }
 
+  const relative = path.relative(rootDir,fullPath).split(path.sep).join('/');
+  const publicFile = /^(index\.html|styles\.css|sw\.js|manifest\.webmanifest|parish\/[a-z0-9-]+\.(?:css|js|svg|webp|woff2)|assets\/(?:icon-192|icon-512|icon-maskable-512|apple-touch-icon|logo-trimmed)\.png)$/.test(relative);
+  if(!publicFile && !mediaAccess(req)){
+    res.writeHead(403,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'});
+    res.end('Chỉ tài khoản Ban Truyền thông được sử dụng khu vực này.');
+    return;
+  }
   fs.stat(fullPath, (err, stat) => {
     if (err || !stat.isFile()) {
       res.writeHead(404);
@@ -230,18 +249,21 @@ function handleRequest(req, res) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   webAIInfo();
+  startReminders();
   sweepAbandoned().catch(() => {});
   setInterval(() => sweepAbandoned().catch(() => {}), 86400_000).unref();
   const ips = getLocalIPv4s();
   const tlsCreds = getCachedOrNewTls(ips);
 
-  http.createServer(handleRequest).listen(httpPort, '0.0.0.0', () => {
+  const address = process.env.LOCAL_PREVIEW === '1' ? '127.0.0.1' : '0.0.0.0';
+  http.createServer(handleRequest).listen(httpPort, address, () => {
     console.log(`\n===================================================================`);
-    console.log(` App Đóng Dấu Bản Quyền - Giới Trẻ Giáo Xứ Thượng Thụy`);
+    console.log(` Giới trẻ Giáo xứ Thượng Thụy`);
     console.log(`===================================================================`);
     console.log(` 💻 Trên Máy tính này:   http://localhost:${httpPort}`);
 
-    https.createServer(tlsCreds, handleRequest).listen(httpsPort, '0.0.0.0', () => {
+    if (process.env.LOCAL_PREVIEW === '1') return;
+    https.createServer(tlsCreds, handleRequest).listen(httpsPort, address, () => {
       console.log(`\n 📱 TRÊN IPHONE / ANDROID (CÙNG MẠNG WI-FI):`);
       console.log(`    Mở bằng trình duyệt SAFARI trên iPhone theo link bảo mật HTTPS:`);
       for (const ip of ips) {

@@ -1,0 +1,133 @@
+@font-face {
+  font-family: inter;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./inter-latin-ext.woff2') format('woff2');
+  unicode-range: U+100-2BF, U+1E00-1EFF;
+}
+@font-face {
+  font-family: inter;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./inter-vietnamese.woff2') format('woff2');
+  unicode-range:
+    U+102-103, U+110-111, U+128-129, U+168-169, U+1A0-1A1, U+1AF-1B0, U+300-301, U+303-304, U+306, U+308-309,
+    U+31B, U+323, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: inter;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./inter-latin.woff2') format('woff2');
+  unicode-range: U+0-FF, U+2000-206F, U+20AC, U+2122, U+2190-2199, U+FEFF;
+}
+@font-face {
+  font-family: lora;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('./lora-latin-ext.woff2') format('woff2');
+  unicode-range: U+100-2BF, U+1E00-1EFF;
+}
+@font-face {
+  font-family: lora;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('./lora-vietnamese.woff2') format('woff2');
+  unicode-range:
+    U+102-103, U+110-111, U+128-129, U+168-169, U+1A0-1A1, U+1AF-1B0, U+300-301, U+303-304, U+306, U+308-309,
+    U+31B, U+323, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: lora;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('./lora-latin.woff2') format('woff2');
+  unicode-range: U+0-FF, U+2000-206F, U+20AC, U+2122, U+2190-2199, U+FEFF;
+}
+/* Palette and typography adapted from ScreenBench Relaydesk. */
+:root {
+  --rd-bg: #f8f7f4;
+  --rd-side: #f3f2ee;
+  --rd-card: #fff;
+  --rd-teal: #155e60;
+  --rd-teal-soft: #e6efef;
+  --rd-ink: #1b2929;
+  --rd-muted: #5b6462;
+  --rd-subtle: #77827f;
+  --rd-line: #e6e3dc;
+  --rd-sans: inter, system-ui, sans-serif;
+  --rd-serif: lora, Georgia, serif;
+}
+html,
+body,
+button,
+input,
+select,
+textarea {
+  font-family: var(--rd-sans);
+}
+html:has(#timeline) {
+  font-family: var(--rd-sans);
+}
+body:has(#timeline) header {
+  background: var(--bar);
+  border-bottom: 1px solid var(--line);
+}
+#aiBox,
+#preferences,
+#guide,
+#exportBox {
+  background: var(--panel);
+  border-color: var(--line);
+}
+#aiBox .ai-result,
+#aiExcerpt,
+#aiCues {
+  background: var(--bg);
+  border-color: var(--line);
+}
+#timeline .lane {
+  background: #122021;
+}
+#timeline .lane.main {
+  background: #1a3031;
+}
+#timeline .clip.video {
+  background: #266c69;
+}
+#timeline .clip.text {
+  background: #875822;
+}
+#timeline .clip.image {
+  background: #43587e;
+}
+#timeline .clip.audio {
+  background: #245357;
+}
+#viewer #stage {
+  background: #0b1112;
+}
+#library #drop {
+  border: 1px dashed #547372;
+  background: #1a3031;
+}
+#library #drop:hover {
+  border-color: var(--accent);
+}
+#timeline .tools button.on,
+#inspector button.on {
+  background: #305253;
+  color: var(--accent);
+}
+#editor .row,
+#editor nav,
+#timeline .tools {
+  border-color: var(--line);
+}
+#timeline .clip {
+  border-radius: 6px;
+}
+#editor .scroll,
+#timeline #rail {
+  scrollbar-color: #47605d transparent;
+}

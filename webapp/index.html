@@ -3,151 +3,109 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#5E3214" />
+  <meta name="theme-color" content="#155e60" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="GX Thượng Thụy" />
-  <title>Bản quyền, chỉnh ảnh & dựng video - Giới Trẻ Giáo Xứ Thượng Thụy</title>
+  <title>Giới trẻ Thượng Thụy</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" href="./assets/icon-192.png" />
   <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png" />
   <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./parish/theme.css" />
+  <link rel="stylesheet" href="./parish/hub.css" />
+  <link rel="stylesheet" href="./parish/coordination.css" />
+  <link rel="stylesheet" href="./parish/access.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand" id="brandHomeTrigger" title="Quay về màn hình chọn chức năng">
-        <img src="./assets/icon-192.png" alt="Logo Giáo Xứ Thượng Thụy" class="brand-emblem" />
-        <div class="brand-text">
-          <h1>Truyền Thông Giới Trẻ Thượng Thụy</h1>
-          <p>Đóng dấu bản quyền • Chỉnh ảnh LUTs • Dựng video</p>
-        </div>
+  <aside id="railNav" class="hub" aria-label="Thanh điều hướng">
+    <button id="brandHomeTrigger" data-page="home" class="identity">
+      <img src="./assets/icon-192.png" alt="" width="46" height="46">
+      <span>Giới trẻ<strong>Thượng Thụy</strong></span>
+    </button>
+    <nav>
+      <p>Điều phối</p>
+      <button id="btnBackEntry" data-page="home" data-symbol="layout-dashboard">Tổng quan</button>
+      <button hidden data-page="tasks" data-symbol="list-checks">Công việc<span id="taskCount" hidden></span></button>
+      <button data-page="masses" data-symbol="calendar-days">Lịch lễ</button>
+      <button data-page="community" data-symbol="speech">Bảng tin chung</button>
+      <button id="membersLink" data-page="members" data-symbol="users-round" hidden>Thành viên</button>
+      <button class="media-link" data-page="tools" data-symbol="lock-keyhole">Khu vực làm việc Ban Truyền thông</button>
+      <div id="mediaTools" hidden>
+      <button data-enter-mode="logo" data-symbol="stamp">Đóng dấu logo</button>
+      <button data-enter-mode="edit" data-symbol="sliders-horizontal">Chỉnh ảnh</button>
+      <button data-enter-mode="both" data-symbol="layers-3">Logo &amp; chỉnh ảnh</button>
+      <button data-enter-mode="design" data-symbol="type">Chữ &amp; đồ họa</button>
+      <button data-enter-mode="makeup" data-symbol="scan-face">Trang điểm AI</button>
+      <button data-enter-mode="video" data-symbol="clapperboard">Dựng video</button>
       </div>
-      <button id="btnInstallPwa" class="btn-install" type="button">📲 Cài App<span class="hide-mobile"> lên màn hình</span></button>
+    </nav>
+    <div class="rail-bottom">
+      <button data-action="guide" data-symbol="circle-help">Hướng dẫn</button>
+      <button id="btnInstallPwa" type="button" data-symbol="download">Cài ứng dụng</button>
     </div>
+  </aside>
+  <button id="dismissNav" aria-label="Đóng điều hướng" hidden></button>
+  <header id="hubTop" class="hub">
+    <button data-action="sidebar" class="bare" aria-label="Bật tắt thanh điều hướng" data-symbol="panel-left"></button>
+    <h1 id="sectionTitle">Tổng quan</h1>
+    <div class="flex-space"></div>
+    <button class="lookup" data-action="search" data-symbol="search" aria-label="Tìm kiếm"><span>Tìm kiếm</span><kbd>Ctrl K</kbd></button>
+    <button data-action="news" class="bare" data-symbol="bell" aria-label="Thông báo và nhắc lịch" id="newsBtn" hidden></button>
+    <button data-page="auth" class="solid" id="signIn">Đăng nhập</button>
+    <button id="myAccount" data-action="account" class="circle-id" aria-label="Tài khoản" hidden></button>
   </header>
-
+  <nav id="mobileBar" class="hub" aria-label="Điều hướng nhanh">
+    <button data-page="home" data-symbol="layout-dashboard">Tổng quan</button>
+    <button hidden data-page="tasks" data-symbol="list-checks">Công việc</button>
+    <button data-page="masses" data-symbol="calendar-days">Lịch lễ</button>
+    <button data-page="community" data-symbol="speech">Bảng tin</button>
+    <button data-page="tools" id="mediaMobile" data-symbol="layout-grid" hidden>Làm việc</button>
+  </nav>
+  <dialog id="hubDialog" class="hub"></dialog>
   <!-- Cảnh báo thông minh khi mở trên điện thoại qua HTTP thường hoặc Chrome iOS -->
   <div id="iosHttpsAlert" class="ios-https-alert" hidden>
     <div class="ios-https-box">
       <div id="iosHttpsAlertText" style="flex: 1 1 240px;"></div>
       <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-        <a id="btnOpenInSafari" class="btn btn-green" style="padding: 8px 13px; font-size: 0.82rem;" hidden>🧭 Mở bằng Safari</a>
-        <a id="btnSwitchHttps" class="btn btn-primary" style="padding: 8px 13px; font-size: 0.82rem;" hidden>🔒 Mở cổng HTTPS</a>
+        <a id="btnOpenInSafari" class="btn btn-green" style="padding: 8px 13px; font-size: 0.82rem;" hidden>Mở bằng Safari</a>
+        <a id="btnSwitchHttps" class="btn btn-primary" style="padding: 8px 13px; font-size: 0.82rem;" hidden>Mở cổng HTTPS</a>
       </div>
     </div>
   </div>
 
-  <!-- Chọn công cụ -->
-  <section id="entryScreen" class="entry-screen">
-    <div class="entry-hero">
-      <h2>Chọn công cụ bạn muốn sử dụng</h2>
-      <p>Chỉnh ảnh hàng loạt hoặc dựng video nhiều lớp ngay trên thiết bị của bạn.</p>
-    </div>
-
-    <div class="entry-grid">
-      <button type="button" class="entry-card" data-enter-mode="logo">
-        <div>
-          <div class="entry-icon">🏷️</div>
-          <h3>1. Logo và căn chỉnh</h3>
-          <p>Tự động gắn Logo Giới Trẻ Giáo Xứ Thượng Thụy, tự né mặt người và căn lề chuẩn đẹp cho cả bộ ảnh (giữ nguyên màu gốc).</p>
-        </div>
-        <span class="entry-cta">Bắt đầu đóng dấu logo →</span>
-      </button>
-
-      <button type="button" class="entry-card" data-enter-mode="edit">
-        <div>
-          <div class="entry-icon">✨</div>
-          <h3>2. Edit ảnh</h3>
-          <p>Kho 148+ bộ màu LUTs (có lưu màu Yêu thích), làm trắng & đều màu da tự nhiên kiểu Hypic / Meitu / Xingtu, không gắn logo.</p>
-        </div>
-        <span class="entry-cta">Bắt đầu chỉnh màu & da →</span>
-      </button>
-
-      <button type="button" class="entry-card featured" data-enter-mode="both">
-        <span class="entry-badge-top">Trọn bộ 2 trong 1</span>
-        <div>
-          <div class="entry-icon">🎨</div>
-          <h3>3. Logo và Edit</h3>
-          <p>Chỉnh màu LUTs & làm đẹp đều da trước, sau đó tự động gắn Logo Giáo Xứ lên trên (đảm bảo Logo không bị ám màu bộ lọc).</p>
-        </div>
-        <span class="entry-cta">Dùng cả Logo & Edit →</span>
-      </button>
-
-      <button type="button" class="entry-card" data-enter-mode="design">
-        <div>
-          <div class="entry-icon" aria-hidden="true">Aa</div>
-          <h3>4. Chữ & đồ họa</h3>
-          <p>Chèn chữ, chọn font tiếng Việt hoặc dùng mẫu Meitu. Kéo và đổi kích thước từng lớp ngay trên ảnh.</p>
-        </div>
-        <span class="entry-cta">Bắt đầu thêm chữ & đồ họa →</span>
-      </button>
-
-      <button type="button" class="entry-card" data-enter-mode="makeup">
-        <span class="entry-badge-top" style="background: var(--rose);">Mới • AI Mặt</span>
-        <div>
-          <div class="entry-icon">💄</div>
-          <h3>5. Makeup</h3>
-          <p>Son môi, lông mi, má hồng, tạo khối, phấn mắt, bọng mắt, tàn nhang & chỉnh cỡ đầu chuẩn Hypic / Meitu / Xingtu.</p>
-        </div>
-        <span class="entry-cta">Bắt đầu trang điểm AI →</span>
-      </button>
-
-      <button type="button" class="entry-card" data-enter-mode="video">
-        <span class="entry-badge-top" style="background: var(--green)">Mới</span>
-        <div>
-          <div class="entry-icon" aria-hidden="true">🎬</div>
-          <h3>6. Edit video</h3>
-          <p>Dựng nhiều lớp, chỉnh màu và làm mịn da. Dùng AI để tách giọng, tạo thuyết minh và phụ đề tự động.</p>
-        </div>
-        <span class="entry-cta">Bắt đầu dựng video →</span>
-      </button>
-    </div>
-  </section>
-
+  <main id="entryScreen" class="hub" aria-label="Điều phối sinh hoạt"></main>
   <dialog id="videoStudio" aria-label="Edit video"></dialog>
 
   <!-- KHÔNG GIAN LÀM VIỆC CHÍNH -->
   <div id="workspaceView" hidden>
-    <div class="workflow-switcher-wrap">
-      <div class="workflow-switcher" role="tablist" aria-label="Chế độ làm việc">
-        <button type="button" id="btnBackEntry" class="wf-home-btn" title="Chọn lại mục">☰<span class="hide-mobile"> Chọn mục</span></button>
-        <button type="button" class="wf-tab active" data-wf="logo">🏷️ 1. Logo<span class="hide-mobile"> & Căn chỉnh</span></button>
-        <button type="button" class="wf-tab" data-wf="edit">✨ 2. Edit<span class="hide-mobile"> ảnh</span></button>
-        <button type="button" class="wf-tab" data-wf="both">🎨 3. Cả hai<span class="hide-mobile"> (Logo & Edit)</span></button>
-        <button type="button" class="wf-tab" data-wf="design">4. Chữ<span class="hide-mobile"> & đồ họa</span></button>
-        <button type="button" class="wf-tab" data-wf="makeup">💄 5. Makeup</button>
-        <button type="button" class="wf-tab" data-wf="video">🎬 6. Video</button>
-      </div>
-    </div>
-
     <main class="container">
       <!-- Cột trái: Thiết lập theo mục đang chọn -->
       <aside class="card">
         <!-- Thanh chuyển Tab phụ khi ở Mục 3 (Logo và Edit) -->
         <div id="bothModePanelTabs" class="panel-tabs" hidden>
-          <button type="button" class="panel-tab-btn active" data-side-tab="edit">✨ Màu & Làm đẹp</button>
-          <button type="button" class="panel-tab-btn" data-side-tab="logo">🏷️ Logo & Căn chỉnh</button>
+          <button type="button" class="panel-tab-btn active" data-side-tab="edit">Màu & Làm đẹp</button>
+          <button type="button" class="panel-tab-btn" data-side-tab="logo">Logo & Căn chỉnh</button>
         </div>
 
         <!-- KHỐI CÀI ĐẶT EDIT ẢNH (Hiện ở Mục 2 và Mục 3) -->
         <div id="sideEditSection" hidden>
           <div class="card-title">
-            <span>Chỉnh màu LUTs & Làm đẹp chung</span>
+            <span>Màu và làn da</span>
             <button id="btnResetGlobalEdit" class="link-btn" type="button">Đặt lại gốc</button>
           </div>
 
           <div class="edit-subnav">
-            <button type="button" class="edit-subbtn active" data-esub="lut">🎞️ Bộ màu LUT</button>
+            <button type="button" class="edit-subbtn active" data-esub="lut">Bộ màu LUT</button>
             <button type="button" class="edit-subbtn" data-esub="meitu">Màu Meitu</button>
-            <button type="button" class="edit-subbtn" data-esub="beauty">🌸 Đều & Trắng da</button>
-            <button type="button" class="edit-subbtn" data-esub="color">☀️ Chỉnh màu</button>
+            <button type="button" class="edit-subbtn" data-esub="beauty">Làm đẹp da</button>
+            <button type="button" class="edit-subbtn" data-esub="color">Chỉnh màu</button>
           </div>
 
           <!-- Sub-panel 1: Bộ màu LUTs + Yêu thích -->
           <div id="esubLut">
             <div class="lut-search-row">
-              <input id="inputLutSearch" class="lut-search-input" type="search" placeholder="🔍 Tìm tên màu LUT..." />
+              <input id="inputLutSearch" class="lut-search-input" type="search" placeholder="Tìm tên màu LUT..." />
               <button id="btnImportCube" class="icon-btn" type="button" title="Tải thêm file .cube từ máy">+ .cube</button>
               <input id="inputCubeFile" type="file" accept=".cube" hidden />
             </div>
@@ -181,7 +139,7 @@
               <input id="rangeSkinWhite" type="range" min="0" max="100" step="2" value="0" data-eparam="skinWhite" />
             </div>
             <div class="field">
-              <label for="rangeSkinTone"><span>Sắc thái da (Lạnh sứ ↔ Hồng đào)</span><span id="valSkinTone">0</span></label>
+              <label for="rangeSkinTone"><span>Sắc thái da (Lạnh sứ Hồng đào)</span><span id="valSkinTone">0</span></label>
               <input id="rangeSkinTone" type="range" min="-50" max="50" step="2" value="0" data-eparam="skinTone" />
             </div>
             <div class="field">
@@ -213,7 +171,7 @@
               <input id="rangeSaturation" type="range" min="-50" max="50" step="1" value="0" data-eparam="saturation" />
             </div>
             <div class="field">
-              <label for="rangeWarmth"><span>Nhiệt độ màu (Lạnh ↔ Ấm)</span><span id="valWarmth">0</span></label>
+              <label for="rangeWarmth"><span>Nhiệt độ màu (Lạnh Ấm)</span><span id="valWarmth">0</span></label>
               <input id="rangeWarmth" type="range" min="-50" max="50" step="1" value="0" data-eparam="warmth" />
             </div>
           </div>
@@ -228,7 +186,7 @@
 
         <!-- KHỐI CÀI ĐẶT LOGO & CĂN CHỈNH (Hiện ở Mục 1 và Mục 3) -->
         <div id="sideLogoSection">
-          <h2 class="card-title">Logo & Chế độ căn chỉnh</h2>
+          <h2 class="card-title">Căn chỉnh logo</h2>
 
           <div class="logo-preview-box">
             <img id="currentLogoPreview" src="./assets/logo-trimmed.png" alt="Logo Giới Trẻ Giáo Xứ Thượng Thụy" />
@@ -246,24 +204,24 @@
             <label class="mode-option active" data-mode-card="hybrid">
               <input type="radio" name="alignMode" value="hybrid" checked />
               <div>
-                <strong>Phối hợp Tiêu chuẩn + Thông minh <span class="badge-rec">Khuyên dùng</span></strong>
-                <span class="mode-desc">Giữ đồng bộ góc chuẩn như 9 ảnh mẫu, tự động né sang góc thoáng nếu đè trúng mặt người và tự cân bằng bóng đổ.</span>
+                <strong>Tự động né mặt <span class="badge-rec">Khuyên dùng</span></strong>
+                <span class="mode-desc">Giữ cùng một góc và tự chuyển vị trí khi logo che khuôn mặt.</span>
               </div>
             </label>
 
             <label class="mode-option" data-mode-card="standard">
               <input type="radio" name="alignMode" value="standard" />
               <div>
-                <strong>Mức Tiêu chuẩn (Đồng bộ 100%)</strong>
-                <span class="mode-desc">Cố định 1 góc duy nhất cho cả bộ ảnh, tự co giãn tỷ lệ ngang/dọc chuẩn xác theo mẫu.</span>
+                <strong>Cố định góc</strong>
+                <span class="mode-desc">Đặt logo ở cùng một góc cho mọi ảnh ngang và dọc.</span>
               </div>
             </label>
 
             <label class="mode-option" data-mode-card="smart">
               <input type="radio" name="alignMode" value="smart" />
               <div>
-                <strong>Mức Thông minh Toàn diện (AI 4 góc)</strong>
-                <span class="mode-desc">Tự chấm điểm cả 4 góc trên từng bức ảnh để chọn vị trí ít chi tiết rối & không vướng người.</span>
+                <strong>Chọn góc theo từng ảnh</strong>
+                <span class="mode-desc">Ưu tiên vùng ít chi tiết và không có người.</span>
               </div>
             </label>
           </div>
@@ -271,10 +229,10 @@
           <div class="field">
             <label>Góc ưu tiên mặc định</label>
             <div class="corner-pills" id="preferredCornerGroup">
-              <button type="button" class="corner-pill active" data-corner="top-left">↖ Trên - Trái (Mẫu)</button>
-              <button type="button" class="corner-pill" data-corner="top-right">↗ Trên - Phải</button>
-              <button type="button" class="corner-pill" data-corner="bottom-left">↙ Dưới - Trái</button>
-              <button type="button" class="corner-pill" data-corner="bottom-right">↘ Dưới - Phải</button>
+              <button type="button" class="corner-pill active" data-corner="top-left">Trên - Trái (Mẫu)</button>
+              <button type="button" class="corner-pill" data-corner="top-right">Trên - Phải</button>
+              <button type="button" class="corner-pill" data-corner="bottom-left">Dưới - Trái</button>
+              <button type="button" class="corner-pill" data-corner="bottom-right">Dưới - Phải</button>
             </div>
           </div>
 
@@ -318,7 +276,7 @@
         </div>
 
         <button id="btnReprocessAll" class="btn btn-primary btn-block" type="button" hidden>
-          🔄 Áp dụng cấu hình mới cho toàn bộ ảnh
+          Áp dụng cho mọi ảnh
         </button>
       </aside>
 
@@ -326,12 +284,12 @@
       <section>
         <div class="card">
           <div id="dropzone" class="dropzone">
-            <div class="dropzone-icon" id="dropzoneIcon">🖼️</div>
-            <h2 id="dropzoneTitle">Tải lên 1 hoặc 100+ ảnh sự kiện cùng lúc</h2>
-            <p id="dropzoneSubtitle">Xử lý trực tiếp trên máy của bạn • Giữ nguyên độ nét • Không gửi ảnh lên mạng</p>
+            <div class="dropzone-icon" id="dropzoneIcon" aria-hidden="true"></div>
+            <h2 id="dropzoneTitle">Chọn ảnh để bắt đầu</h2>
+            <p id="dropzoneSubtitle">Kéo thả một hoặc nhiều ảnh vào đây. Ảnh được xử lý trên thiết bị của bạn.</p>
             <div class="dropzone-btns">
-              <button id="btnPickPhotos" class="btn btn-primary" type="button">➕ Chọn nhiều ảnh (100+ ảnh)</button>
-              <button id="btnPickFolder" class="btn btn-outline" type="button">📂 Chọn cả thư mục (Máy tính)</button>
+              <button id="btnPickPhotos" class="btn btn-primary" type="button" data-symbol="images">Chọn ảnh</button>
+              <button id="btnPickFolder" class="btn btn-outline" type="button" data-symbol="folder-open">Chọn thư mục</button>
             </div>
             <input id="inputPhotos" type="file" accept="image/*" multiple hidden />
             <input id="inputFolder" type="file" accept="image/*" webkitdirectory directory multiple hidden />
@@ -350,36 +308,36 @@
 
           <!-- Khung Lưu ảnh thông minh (iPhone / Android / Máy tính) -->
           <div id="savePanel" class="save-panel" hidden>
-            <h3 id="savePanelTitle">✅ Đã xử lý xong!</h3>
+            <h3 id="savePanelTitle">Đã xử lý xong!</h3>
             <p id="savePanelHint" class="save-hint"></p>
 
             <div class="save-actions">
               <button id="btnSaveGalleryMobile" class="btn btn-green" type="button" hidden>
-                📲 Lưu thẳng vào Bộ sưu tập Ảnh
+                Lưu thẳng vào Bộ sưu tập Ảnh
               </button>
 
               <a id="btnSaveOpenSafari" class="btn btn-green" hidden>
-                🧭 Mở bằng Safari để Lưu hàng loạt vào Ảnh
+                Mở bằng Safari để Lưu hàng loạt vào Ảnh
               </a>
 
               <button id="btnOpenDirectPressModal" class="btn btn-primary" type="button" hidden>
-                🖼️ Xem ảnh gốc & Nhấn giữ "Lưu vào Ảnh"
+                Xem ảnh gốc & Nhấn giữ "Lưu vào Ảnh"
               </button>
 
               <button id="btnSaveDirectoryPc" class="btn btn-green" type="button" hidden>
-                📁 Lưu thẳng vào Thư mục trên máy
+                Lưu thẳng vào Thư mục trên máy
               </button>
 
               <button id="btnDownloadZip" class="btn btn-primary" type="button">
-                📦 Tải tất cả (.ZIP chất lượng gốc)
+                Tải tất cả (.ZIP chất lượng gốc)
               </button>
 
               <button id="btnDownloadSequential" class="btn btn-outline" type="button" hidden>
-                ⬇️ Tải trực tiếp từng ảnh về Thư viện
+                Tải trực tiếp từng ảnh về Thư viện
               </button>
 
               <button id="btnClearAll" class="btn btn-outline" type="button">
-                🗑️ Làm mẻ ảnh mới
+                Làm mẻ ảnh mới
               </button>
             </div>
 
@@ -391,10 +349,10 @@
             <div class="gallery-toolbar">
               <div class="filter-tabs">
                 <button type="button" class="tab-btn active" data-filter="all" id="tabAll">Tất cả (0)</button>
-                <button type="button" class="tab-btn" data-filter="moved" id="tabMoved">✨ Đã tự né chủ thể (0)</button>
+                <button type="button" class="tab-btn" data-filter="moved" id="tabMoved">Đã tự né chủ thể (0)</button>
               </div>
               <span id="galleryTipText" style="font-size: 0.79rem; color: var(--text-muted);">
-                💡 Chạm vào ảnh bất kỳ để xem lớn, chỉnh màu/da hoặc kéo vị trí logo
+                Chạm vào ảnh bất kỳ để xem lớn, chỉnh màu/da hoặc kéo vị trí logo
               </span>
             </div>
 
@@ -447,10 +405,10 @@
 
         <div class="modal-side-panel">
           <div id="modalTopTabs" class="panel-tabs" hidden>
-            <button type="button" class="panel-tab-btn" data-mtab="makeup" hidden>💄 Makeup</button>
+            <button type="button" class="panel-tab-btn" data-mtab="makeup" hidden>Makeup</button>
             <button type="button" class="panel-tab-btn" data-mtab="design">Chữ & đồ họa</button>
-            <button type="button" class="panel-tab-btn active" data-mtab="edit">✨ Màu & Da</button>
-            <button type="button" class="panel-tab-btn" data-mtab="logo">📍 Logo</button>
+            <button type="button" class="panel-tab-btn active" data-mtab="edit">Màu & Da</button>
+            <button type="button" class="panel-tab-btn" data-mtab="logo">Logo</button>
           </div>
 
           <div id="modalMakeupPane" hidden></div>
@@ -490,15 +448,15 @@
           <!-- Khối chỉnh Màu & Làm đẹp trực tiếp trong Modal -->
           <div id="modalEditPane" hidden>
             <div class="edit-subnav">
-              <button type="button" class="edit-subbtn active" data-mesub="lut">🎞️ LUTs</button>
+              <button type="button" class="edit-subbtn active" data-mesub="lut">LUTs</button>
               <button type="button" class="edit-subbtn" data-mesub="meitu">Màu Meitu</button>
-              <button type="button" class="edit-subbtn" data-mesub="beauty">🌸 Đều da</button>
-              <button type="button" class="edit-subbtn" data-mesub="color">☀️ Màu</button>
+              <button type="button" class="edit-subbtn" data-mesub="beauty">Đều da</button>
+              <button type="button" class="edit-subbtn" data-mesub="color">Màu</button>
             </div>
 
             <div id="mesubLut">
               <div class="lut-search-row">
-                <input id="modalLutSearch" class="lut-search-input" type="search" placeholder="🔍 Tìm màu LUT..." />
+                <input id="modalLutSearch" class="lut-search-input" type="search" placeholder="Tìm màu LUT..." />
                 <button id="btnModalResetEdit" class="icon-btn" type="button" title="Đặt về gốc">Gốc</button>
               </div>
               <div id="modalLutCatBar" class="lut-cat-bar"></div>
@@ -524,7 +482,7 @@
                 <input id="mRangeSkinWhite" type="range" min="0" max="100" step="2" value="0" data-meparam="skinWhite" />
               </div>
               <div class="field">
-                <label><span>Sắc da (Sứ ↔ Hồng)</span><span id="mValSkinTone">0</span></label>
+                <label><span>Sắc da (Sứ Hồng)</span><span id="mValSkinTone">0</span></label>
                 <input id="mRangeSkinTone" type="range" min="-50" max="50" step="2" value="0" data-meparam="skinTone" />
               </div>
               <div class="field">
@@ -567,17 +525,17 @@
               Kéo logo để đổi vị trí. Kéo nút ở góc hoặc chụm, tách hai ngón tay trên logo để đổi cỡ.
             </p>
             <div class="corner-pills" style="margin-bottom: 12px;">
-              <button type="button" class="corner-pill modal-corner-btn" data-mcorner="top-left">↖ Trên - Trái</button>
-              <button type="button" class="corner-pill modal-corner-btn" data-mcorner="top-right">↗ Trên - Phải</button>
-              <button type="button" class="corner-pill modal-corner-btn" data-mcorner="bottom-left">↙ Dưới - Trái</button>
-              <button type="button" class="corner-pill modal-corner-btn" data-mcorner="bottom-right">↘ Dưới - Phải</button>
+              <button type="button" class="corner-pill modal-corner-btn" data-mcorner="top-left">Trên - Trái</button>
+              <button type="button" class="corner-pill modal-corner-btn" data-mcorner="top-right">Trên - Phải</button>
+              <button type="button" class="corner-pill modal-corner-btn" data-mcorner="bottom-left">Dưới - Trái</button>
+              <button type="button" class="corner-pill modal-corner-btn" data-mcorner="bottom-right">Dưới - Phải</button>
             </div>
             <div class="field">
               <label for="modalScaleRange"><span>Cỡ logo riêng ảnh này</span><span id="modalScaleLabel">100%</span></label>
               <input id="modalScaleRange" type="range" min="1" max="800" step="any" value="100" />
             </div>
             <button type="button" class="btn btn-outline btn-block" id="btnModalAutoReset" style="margin-top: 6px;">
-              ✨ Đặt lại vị trí Logo tự động
+              Đặt lại vị trí Logo tự động
             </button>
           </div>
         </div>
@@ -585,15 +543,15 @@
 
       <div class="modal-footer">
         <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-          <button id="btnModalDeleteSingle" class="btn btn-danger-outline" type="button">🗑️ Bỏ ảnh</button>
-          <button id="btnModalSaveSingle" class="btn btn-outline" type="button">📲 Lưu riêng ảnh này</button>
+          <button id="btnModalDeleteSingle" class="btn btn-danger-outline" type="button">Bỏ ảnh</button>
+          <button id="btnModalSaveSingle" class="btn btn-outline" type="button">Lưu riêng ảnh này</button>
         </div>
         <div style="display: flex; gap: 7px; flex-wrap: wrap;">
-          <button id="btnModalApplyAllColor" class="btn btn-green" type="button" hidden>✨ Áp màu này cho tất cả ảnh</button>
-          <button id="btnModalApply" class="btn btn-primary" type="button">✔ Lưu cho ảnh này</button>
+          <button id="btnModalApplyAllColor" class="btn btn-green" type="button" hidden>Áp màu này cho tất cả ảnh</button>
+          <button id="btnModalApply" class="btn btn-primary" type="button">Lưu cho ảnh này</button>
         </div>
       </div>
-      <button id="editorResizeHandle" class="editor-window-resize" type="button" aria-label="Đổi kích thước cửa sổ bằng cách kéo hoặc dùng phím mũi tên" title="Kéo để đổi kích thước">↘</button>
+      <button id="editorResizeHandle" class="editor-window-resize" type="button" aria-label="Đổi kích thước cửa sổ bằng cách kéo hoặc dùng phím mũi tên" title="Kéo để đổi kích thước"></button>
     </div>
   </div>
 
@@ -601,20 +559,20 @@
   <div id="directSaveModal" class="modal-backdrop" hidden>
     <div class="modal-box" style="max-width: 620px;">
       <div class="modal-header">
-        <h3 id="directSaveTitle">📲 Nhấn giữ ảnh để Lưu vào Bộ sưu tập</h3>
+        <h3 id="directSaveTitle">Nhấn giữ ảnh để Lưu vào Bộ sưu tập</h3>
         <button id="btnCloseDirectSave" class="icon-btn" type="button">✕ Đóng</button>
       </div>
       <div style="padding: 10px 14px; background: #eafaf1; border-bottom: 1px solid #b7e4c7; font-size: 0.83rem; color: #135333;">
-        👆 <strong>Chạm và giữ ngón tay 1 giây vào bức ảnh bên dưới</strong> → chọn <strong>"Lưu vào Ảnh" (Save in Photos)</strong>. Ảnh lưu ra đúng <strong>100% độ phân giải gốc</strong> và vào thẳng <strong>Ảnh (Bộ sưu tập)</strong>!
+        <strong>Chạm và giữ ảnh bên dưới</strong> → chọn <strong>"Lưu vào Ảnh" (Save in Photos)</strong>. Ảnh lưu ra đúng <strong>100% độ phân giải gốc</strong> và vào thẳng <strong>Ảnh (Bộ sưu tập)</strong>!
       </div>
       <div style="background: #181411; padding: 12px; text-align: center; max-height: 58vh; overflow: auto;">
         <img id="directSaveImg" alt="Nhấn giữ để Lưu vào Ảnh" style="max-width: 100%; max-height: 52vh; height: auto; border-radius: 6px; -webkit-touch-callout: default !important; user-select: auto !important;" />
       </div>
       <div class="modal-footer" style="justify-content: space-between;">
-        <button id="btnDirectPrev" class="btn btn-outline" type="button" style="flex: 1;">⬅ Trước</button>
+        <button id="btnDirectPrev" class="btn btn-outline" type="button" style="flex: 1;">Trước</button>
         <span id="directSaveCounter" style="font-weight: 700; font-size: 0.86rem; padding: 0 6px;">1 / 1</span>
-        <button id="btnDirectDelete" class="btn btn-danger-outline" type="button">🗑️ Bỏ ảnh</button>
-        <button id="btnDirectNext" class="btn btn-primary" type="button" style="flex: 1;">Tiếp ➡</button>
+        <button id="btnDirectDelete" class="btn btn-danger-outline" type="button">Bỏ ảnh</button>
+        <button id="btnDirectNext" class="btn btn-primary" type="button" style="flex: 1;">Tiếp </button>
       </div>
     </div>
   </div>
@@ -623,7 +581,7 @@
   <div id="installGuideModal" class="modal-backdrop" hidden>
     <div class="modal-box" style="max-width: 460px;">
       <div class="modal-header">
-        <h3>📲 Cài đặt App lên màn hình chính</h3>
+        <h3>Cài đặt App lên màn hình chính</h3>
         <button id="btnCloseInstallModal" class="icon-btn" type="button">✕ Đóng</button>
       </div>
       <div style="padding: 18px; font-size: 0.9rem; line-height: 1.6;">
@@ -639,6 +597,6 @@
 
   <div id="toast" class="toast" hidden></div>
 
-  <script type="module" src="./app.js"></script>
+  <script type="module" src="./parish/entry.js"></script>
 </body>
 </html>

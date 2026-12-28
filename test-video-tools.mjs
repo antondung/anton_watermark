@@ -1,3 +1,4 @@
+import {openMedia,closeMedia} from './test-media-session.mjs';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright-core');
@@ -7,7 +8,7 @@ try {
   const errors = [];
   page.on('pageerror', (err) => errors.push(err.message));
   page.setDefaultTimeout(10000);
-  await page.goto(process.env.VIDEO_TEST_URL || 'http://localhost:3456/');
+  await openMedia(page);
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.click('[data-enter-mode=video]');
   const frame = page.frameLocator('#videoStudio iframe');
@@ -176,4 +177,5 @@ try {
   console.log('Overlay, mask, font, group and cache tools passed.');
 } finally {
   await browser.close();
+  await closeMedia();
 }

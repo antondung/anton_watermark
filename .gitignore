@@ -8,9 +8,15 @@ cube_out/
 meitu_clean/
 meitu_vip_fixed/
 /models/
+/parish-data/*
+!/parish-data/calendar-2027.json
+/Thanh-ca-2027-Ha-Noi-co-sheet-Chua-nhat-va-le.xlsx
+/Thanh-ca-phung-vu-2027-Ha-Noi.xlsx
+/IMG_2881.JPG
 /.video-ai/
 /video-ai/__pycache__/
 package-lock.json
+!/parish-push/package-lock.json
 /meitu_final_web/
 /meitu_official_luts_v3/
 /meitu_texts/

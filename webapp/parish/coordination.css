@@ -1,0 +1,424 @@
+.hub [hidden] {
+  display: none !important;
+}
+.hub .sign-in {
+  margin: clamp(12px, 7vh, 86px) auto;
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  max-width: 920px;
+  overflow: hidden;
+  box-shadow: 0 14px 50px #23392709;
+}
+.login-art {
+  background:
+    linear-gradient(to bottom, #fdf1df 15%, #fdf1dfed 38%, #fdf1df00 67%),
+    #fdf1df url('./parish.webp') right bottom/auto 61% no-repeat;
+  min-height: 460px;
+  padding: clamp(25px, 3.3vw, 56px);
+  color: #154441;
+}
+.login-art > span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 640;
+  color: var(--primary);
+}
+.hub .login-art h2 {
+  font: 650 clamp(28px, 2.5vw, 44px) / 1.22 var(--rd-serif);
+  letter-spacing: -0.04em;
+  margin: 26px 0 12px;
+}
+.login-art p {
+  line-height: 1.7;
+  max-width: 340px;
+}
+.hub .setup-art {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: clamp(20px, 2.4vw, 36px) 0 0;
+  background: #fdf1df;
+}
+.hub .setup-art > :not(img) {
+  margin-inline: clamp(18px, 2.6vw, 40px);
+  max-width: none;
+}
+.hub .setup-art h2 {
+  margin-top: 14px;
+}
+.hub .setup-art p {
+  margin-bottom: 20px;
+}
+.setup-art img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: auto;
+}
+#loginForm {
+  display: grid;
+  align-content: center;
+  padding: clamp(25px, 3.3vw, 52px);
+  gap: 18px;
+  min-width: 0;
+}
+#loginForm label {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+#loginForm input {
+  width: 100%;
+  margin-top: 6px;
+  display: block;
+  min-height: 44px;
+}
+#loginForm .solid {
+  margin-top: 6px;
+  min-height: 46px;
+}
+#loginForm small,
+#hubDialog form .sheet > small {
+  margin-top: -11px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+#loginError {
+  color: #ad3939;
+}
+#hubTop #myAccount:not([hidden]) {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+.members-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 20px;
+  align-items: start;
+}
+.members-grid h2 {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.members-grid .team {
+  font-size: 14px;
+}
+.hub .member-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 16px 20px;
+  border-top: 1px solid var(--border);
+  gap: 10px;
+}
+.member-row span {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.member-row small {
+  display: block;
+  color: var(--text-muted);
+  margin-top: 5px;
+}
+.member-row b {
+  color: #ad3939;
+  font-size: 12px;
+}
+.member-row:hover {
+  background: var(--surface-soft);
+}
+.profile .team {
+  justify-self: start;
+}
+.profile div {
+  overflow-wrap: anywhere;
+}
+.hub .team-board:has(> .team-summary:only-child) {
+  grid-template-columns: 1fr;
+}
+.hub .scopes {
+  margin-bottom: 17px;
+}
+.hub .scopes small {
+  margin-left: 4px;
+  background: var(--surface-soft);
+  color: inherit;
+  border-radius: 6px;
+  padding: 2px 6px;
+  font-size: 12px;
+}
+.hub .scopes [aria-pressed='true'] small {
+  background: var(--rd-teal-soft);
+}
+.hub .selected-day {
+  padding: 16px 18px;
+}
+.hub .selected-day {
+  scroll-margin-top: 76px;
+}
+.hub .mass-heading .assign {
+  margin-left: auto;
+  flex: none;
+  min-height: 32px;
+  font-size: 12.5px;
+}
+.hub .mass-heading .assign .glyph {
+  width: 15px;
+}
+.hub .mass-heading strong {
+  line-height: 1.45;
+}
+.hub .agenda-row .calendar-icon {
+  flex-shrink: 0;
+}
+@media (min-width: 681px) and (max-width: 1120px) {
+  .hub .date-cell em {
+    display: inline;
+  }
+}
+.meta-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin: 9px 0;
+}
+.meta-line .time,
+.meta-line b {
+  background: #e4f1ed;
+  color: #155b54;
+  padding: 4px 7px;
+  border-radius: 6px;
+  gap: 5px;
+  font-weight: 600;
+}
+.meta-line b {
+  color: #87551a;
+  background: #fcf0d8;
+}
+.meta-line small {
+  font-size: 12px;
+}
+.hub .mass-info .notice {
+  font-size: 12.5px;
+  margin-top: 10px;
+  padding: 9px 12px;
+}
+.hub .mass-info .roles,
+.agenda-body .roles {
+  margin: 12px 0;
+  font-size: 13px;
+}
+.roles .pending {
+  color: #778581;
+  font-weight: 425;
+}
+.hub .roles div {
+  grid-template-columns: minmax(105px, 37%) minmax(0, 1fr);
+}
+.hub .hymns {
+  list-style: none;
+  padding: 0;
+}
+.hymns li {
+  font-size: 13px;
+  grid-template-columns: minmax(68px, 24%) minmax(0, 1fr);
+  gap: 6px;
+}
+.hymns li strong {
+  font-weight: 630;
+  color: #113e39;
+  white-space: pre-wrap;
+}
+.hymns li small {
+  display: block;
+  white-space: pre-wrap;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #576360;
+  overflow-wrap: anywhere;
+}
+.hub .subheading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  margin: 15px 0 4px;
+}
+.selected-day > section + section {
+  border-top: 2px solid #c6ded7;
+  margin-top: 20px;
+  padding-top: 20px;
+}
+.hub .selected-day .view-mass {
+  width: auto;
+  background: transparent;
+}
+.hub .selected-day .actions {
+  margin-top: 12px;
+  gap: 6px 13px;
+}
+.hub .month-grid .date-cell span {
+  background: #f3f5f2;
+  color: #51615e;
+  text-align: left;
+}
+.hub .month-grid .date-cell .major-event {
+  background: #dceee8;
+  color: #155b54;
+  font-weight: 640;
+}
+.hub .month-grid .date-cell .major-event em {
+  font-weight: 640;
+}
+.hub .agenda.detailed .agenda-row {
+  display: block;
+  min-width: 0;
+  padding: 18px 22px;
+  cursor: auto;
+}
+.hub .detailed .agenda-row:hover {
+  background: white;
+}
+.agenda-top {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.agenda-top .calendar-icon {
+  min-width: 44px;
+}
+.hub .agenda-title {
+  flex: 1;
+  text-align: left;
+  font-size: 17px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.agenda-title:hover {
+  color: var(--primary);
+}
+.agenda-body {
+  display: grid;
+  gap: clamp(16px, 3vw, 52px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+}
+.agenda-body .meta-line {
+  overflow-wrap: anywhere;
+}
+.agenda-body .hymns li {
+  padding: 7px 0;
+}
+.agenda-body .hymns li:last-child {
+  border-bottom: none;
+}
+@media (min-width: 1121px) {
+  .hub .calendar-layout {
+    grid-template-columns: minmax(0, 1.52fr) minmax(365px, 1fr);
+  }
+}
+@media (max-width: 1000px) {
+  .hub .sign-in {
+    grid-template-columns: 1fr;
+    max-width: 540px;
+    margin: 12px auto;
+  }
+  .login-art {
+    min-height: 190px;
+    background:
+      linear-gradient(90deg, #fdf1df 12%, #fdf1dfef 51%, transparent 94%),
+      #fdf1df url('./parish.webp') right center/auto 100% no-repeat;
+  }
+  .hub .login-art h2 {
+    margin-block: 14px 9px;
+  }
+  .login-art p {
+    max-width: 65%;
+    font-size: 13px;
+  }
+}
+@media (max-width: 680px) {
+  .agenda-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .hub .agenda.detailed .agenda-row {
+    padding: 14px;
+  }
+  .hub .agenda-title {
+    font-size: 15px;
+  }
+  .agenda-top {
+    gap: 8px;
+  }
+  .agenda-top .text-link {
+    font-size: 0;
+    gap: 0;
+  }
+  .hub .scopes {
+    justify-content: space-between;
+    gap: 3px;
+  }
+  .hub .scopes button {
+    font-size: 13px;
+    padding: 11px 1px;
+  }
+  .hub .scopes small {
+    font-size: 11px;
+    margin: 0;
+    padding: 2px 4px;
+  }
+  .hub .month-grid .date-cell span {
+    font-size: 0;
+    width: 5px;
+    height: 5px;
+    padding: 0;
+    background: #a2b5ad;
+    border-radius: 50%;
+  }
+  .hub .month-grid .date-cell .major-event {
+    background: #0f6868;
+    width: 7px;
+    height: 7px;
+  }
+  .hub .sign-in {
+    margin: 0 auto;
+  }
+  .login-art {
+    padding: 20px 18px;
+    min-height: 165px;
+  }
+  #loginForm {
+    gap: 14px;
+    padding: 20px;
+  }
+  #loginForm input {
+    font-size: 16px;
+  }
+  #hubTop #myAccount:not([hidden]) {
+    width: 32px;
+    height: 32px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 375px) {
+  .hub .scopes small {
+    display: none;
+  }
+  .login-art p {
+    max-width: 80%;
+  }
+  .login-art {
+    background-position: right -52px bottom;
+  }
+  .hub .scopes button {
+    font-size: 12px;
+  }
+}

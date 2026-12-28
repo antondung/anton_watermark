@@ -1,3 +1,4 @@
+import {openMedia,closeMedia} from './test-media-session.mjs';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
@@ -34,7 +35,7 @@ sf.write(sys.argv[1],np.column_stack((x+tone,x+tone)),tts.sample_rate)
   const page = await browser.newPage({ viewport: { width: 1260, height: 800 } });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(process.env.VIDEO_TEST_URL || 'http://localhost:3456/');
+  await openMedia(page);
   await page.click('[data-enter-mode=video]');
   const frame = page.frameLocator('#videoStudio iframe');
   const $ = (sel) => frame.locator(sel);
@@ -124,5 +125,6 @@ print(len(frames),'video frames, audio peak',peak)
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();
+  await closeMedia();
   await rm(dir, { recursive: true, force: true });
 }

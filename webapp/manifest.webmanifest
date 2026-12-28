@@ -1,13 +1,13 @@
 {
-  "name": "Chỉnh ảnh & Dựng video - Giới Trẻ Giáo Xứ Thượng Thụy",
+  "name": "Giới trẻ Giáo xứ Thượng Thụy",
   "short_name": "GX Thượng Thụy",
-  "description": "Gắn logo bản quyền, chỉnh ảnh hàng loạt và dựng video nhiều lớp trên thiết bị.",
+  "description": "Điều phối công việc, lịch lễ, thánh ca và công cụ truyền thông của giới trẻ.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#FAF5EC",
-  "theme_color": "#5E3214",
+  "background_color": "#F8F7F4",
+  "theme_color": "#155E60",
   "lang": "vi",
   "icons": [
     {
