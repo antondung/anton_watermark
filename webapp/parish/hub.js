@@ -74,7 +74,6 @@ const s = {
   pushKeys: [],
   accounts: [],
   directory: [],
-  rosterKind: 'member',
   rosterQuery: '',
   ready: false,
   filter: '',
@@ -120,8 +119,11 @@ function request(command) {
 }
 function apply(result) {
   const first = !s.ready;
-  const swapped = result.user?.id !== s.user?.id || result.user?.team !== s.user?.team;
-  const reload = swapped && s.user?.team === 'media';
+  const swapped =
+    result.user?.id !== s.user?.id ||
+    result.user?.team !== s.user?.team ||
+    !!result.user?.media !== !!s.user?.media;
+  const reload = swapped && !!s.user?.media;
   const notices = JSON.stringify(s.notifications) !== JSON.stringify(result.notifications || []);
   const newNotice =
     !first &&
@@ -134,6 +136,7 @@ function apply(result) {
     (s.page === 'community' && discussion) ||
     swapped ||
     s.error ||
+    result.user?.name !== s.user?.name ||
     result.revision !== s.revision ||
     result.setup !== s.setup ||
     result.uninitialized !== s.uninitialized ||
@@ -146,7 +149,6 @@ function apply(result) {
     subscription = null;
     Object.assign(s, { filter: '', status: '', scope: 'all', q: '', day: today(), tasks: [], masses: [] });
     s.channel = 'all';
-    s.rosterKind = 'member';
     s.rosterQuery = '';
     s.access = 'login';
   }
@@ -213,7 +215,7 @@ function defaultDay() {
 function statusError(err) {
   s.error = err.code ? err.message : 'Chưa thể kết nối máy chủ. Kiểm tra mạng và thử lại.';
   if (err.code === 403) {
-    if (s.user?.team === 'media') location.reload();
+    if (!!s.user?.media) location.reload();
     if (dialog.open) dialog.close();
     s.posts = [];
     s.notifications = [];
@@ -364,7 +366,7 @@ function draw() {
   $('taskCount').textContent = count;
   $('taskCount').hidden = !count;
   updateBell();
-  const media = s.user?.team === 'media';
+  const media = !!s.user?.media;
   $('mediaTools').hidden = $('mediaMobile').hidden = !media;
   document
     .querySelector('.media-link use')
@@ -449,7 +451,7 @@ function followLocation() {
   route(page || 'home', false);
 }
 function launch(page) {
-  const permitted = () => s.user?.team === 'media' && (page === 'video' || s.page === page);
+  const permitted = () => !!s.user?.media && (page === 'video' || s.page === page);
   openStudio(page, permitted).catch(() => {
     route('tools');
     notify('Không thể mở công cụ. Kiểm tra kết nối và quyền Truyền thông.');
@@ -464,7 +466,7 @@ function route(page, record = true) {
   if (page === 'auth') s.access = registering && !s.setup ? 'register' : 'login';
   if (page === 'tasks' && !s.user) page = 'home';
   if (s.ready) {
-    if (Object.hasOwn(studios, page) && s.user?.team !== 'media') page = 'tools';
+    if (Object.hasOwn(studios, page) && !s.user?.media) page = 'tools';
     if ((page === 'auth' && s.user) || (page === 'members' && s.user?.team !== 'board')) page = 'home';
     if (page === 'video') {
       if (!s.page || s.page === 'video') route('tools', false);
@@ -535,9 +537,7 @@ function editMass(r, copy = false) {
 }
 function searchResults(q) {
   const found = [...s.tasks, ...s.masses].filter((r) => filterItem(r, q)).slice(0, 50);
-  const tools = (s.user?.team === 'media' ? studioButtons : []).filter((b) =>
-    filterItem({ title: b.textContent }, q),
-  );
+  const tools = (!!s.user?.media ? studioButtons : []).filter((b) => filterItem({ title: b.textContent }, q));
   $('searchList').innerHTML =
     (found.length || !tools.length ? resultRows(found, canEditMass(s.user)) : '') +
     tools
@@ -633,28 +633,28 @@ function handleAction(b) {
     case 'import-directory':
       if (s.user?.team === 'board' && !s.directory.length) modal('Nhập danh sách thành viên', directoryForm());
       break;
-    case 'roster-tab':
-      s.rosterKind = mode;
-      s.rosterQuery = '';
-      draw();
-      break;
     case 'profile': {
+      if (s.user?.team !== 'board') return;
       const person = s.directory.find((p) => p.id === b.dataset.person);
-      if (person) modal('Hồ sơ thành viên', profileForm(person, s), person);
+      if (person) {
+        modal('Hồ sơ thành viên', profileForm(person, s), person);
+        updateAccessHint();
+      }
       break;
     }
     case 'new-user': {
-      const person = s.directory.find((p) => p.id === b.dataset.person);
-      modal(
-        'Thêm tài khoản',
-        memberForm(null, team || (person ? 'member' : ''), person),
-        person ? { person } : undefined,
-      );
+      const form = $('profileForm');
+      if (!form || editing?.id !== b.dataset.person || editing.accountId) return;
+      const name = form.elements.namedItem('name').value.trim();
+      if (!name) return showError('Vui lòng nhập họ và tên.');
+      const access = form.querySelector('[name=access]:checked').value;
+      const person = editing;
+      modal('Tạo tài khoản', memberForm(null, { name }), { person, name, access });
       break;
     }
     case 'edit-user': {
       const u = s.accounts.find((u) => u.id === b.dataset.user);
-      if (u) modal('Quản lý thành viên', memberForm(u), u);
+      if (u && !u.primary && u.id !== s.user.id) modal('Cài đặt tài khoản', memberForm(u), u);
       break;
     }
     case 'scope':
@@ -776,6 +776,49 @@ function changeStatus(r, status) {
       status === 'done' ? 'Đã hoàn thành công việc.' : 'Đã cập nhật trạng thái.',
     );
 }
+function updateAccessHint() {
+  const form = $('profileForm');
+  const selected = form.querySelector('[name=accountId]:checked')?.value;
+  const account = s.accounts.find((u) => u.id === selected);
+  const locked = !s.user.primary && (editing.accountId === s.user.id || account?.primary);
+  const group = form.querySelector('.profile-access');
+  group.disabled = locked || !!account?.primary;
+  if (account?.primary) {
+    form.querySelector('[name=access][value=board]').checked = true;
+    group.dataset.primary = 'true';
+  } else if (group.dataset.primary) {
+    form.querySelector('[name=access][value=member]').checked = true;
+    delete group.dataset.primary;
+  }
+  const manage = form.querySelector('[data-action=edit-user],[data-action=password]');
+  if (manage) manage.hidden = selected !== editing.accountId;
+  const level = form.querySelector('[name=access]:checked').value;
+  const explanation =
+    level === 'member'
+      ? 'Xem công việc, tham gia bảng tin và nhận nhắc lịch.'
+      : 'Quản lý thành viên, công việc, lịch lễ và hộp thư.' +
+        (editing.mediaTeam ? ' Được sử dụng khu vực làm việc Ban Truyền thông.' : '');
+  $('accessHint').textContent =
+    (account?.primary
+      ? 'Tài khoản Điều hành đầu tiên luôn giữ quyền quản lý. '
+      : !selected
+        ? 'Quyền có hiệu lực sau khi gắn tài khoản. '
+        : '') + explanation;
+  const create = form.querySelector('[data-action=new-user]');
+  if (create) create.hidden = !!selected;
+}
+function linkCommand(person, accountId, name, access) {
+  return {
+    op: 'linkMember',
+    person: person.id,
+    previous: person.accountId,
+    previousName: person.name,
+    previousAccess: person.access,
+    accountId,
+    name,
+    access,
+  };
+}
 async function submit(event) {
   event.preventDefault();
   const form = event.target;
@@ -806,30 +849,40 @@ async function submit(event) {
       return showError('Không đọc được tệp. Hãy chọn member-directory.json.');
     }
     if (!dialog.open || !form.isConnected || actor !== s.user?.id) return;
-    s.rosterKind = 'member';
     return mutate({ op: 'importDirectory', rows }, 'Đã nhập danh sách thành viên.');
   }
   if (form.id === 'profileForm') {
-    const accountId = form.elements.accountId.value;
+    const accountId = form.querySelector('[name=accountId]:checked')?.value;
     const name = form.elements.namedItem('name').value.trim();
+    const access = form.querySelector('[name=access]:checked').value;
     if (!name) return showError('Vui lòng nhập họ và tên.');
     const relink = accountId !== editing.accountId;
-    if (!relink && name === editing.name) {
+    if (!relink && name === editing.name && access === editing.access) {
       dialog.close();
       return;
     }
-    if (relink && editing.accountId && !confirm('Chuyển các phân công đang có theo liên kết mới?')) return;
-    return mutate(
-      {
-        op: 'linkMember',
-        person: editing.id,
-        accountId,
-        previous: editing.accountId,
-        name,
-        previousName: editing.name,
-      },
-      'Đã cập nhật hồ sơ thành viên.',
-    );
+    if (relink || editing.access !== access) {
+      const u = s.accounts.find((a) => a.id === accountId);
+      const label =
+        access === 'board'
+          ? 'Ban Điều hành' + (editing.mediaTeam ? ' và khu vực Truyền thông' : '')
+          : 'Thành viên';
+      const question = u
+        ? `Gắn @${u.username} với ${name} và cấp quyền ${label}?`
+        : relink
+          ? `Gỡ liên kết tài khoản của ${name}?`
+          : `Lưu quyền ${label} cho hồ sơ ${name}?`;
+      if (
+        !confirm(
+          question +
+            (relink && editing.accountId
+              ? ' Phân công chưa hoàn thành và lịch từ hôm nay sẽ chuyển theo liên kết mới.'
+              : ''),
+        )
+      )
+        return;
+    }
+    return mutate(linkCommand(editing, accountId, name, access), 'Đã cập nhật hồ sơ thành viên.');
   }
   if (['memberForm', 'passwordForm', 'loginForm'].includes(form.id)) {
     const values = Object.fromEntries(new FormData(form));
@@ -851,18 +904,20 @@ async function submit(event) {
     }
     if (form.id === 'passwordForm') return mutate({ op: 'password', ...values }, 'Đã đổi mật khẩu.');
     if (editing?.person) {
-      const person = editing.person;
-      if (!(await mutate({ op: 'addUser', ...values }, 'Đã tạo tài khoản.'))) return;
+      const { person, name, access } = editing;
+      if (
+        access === 'board' &&
+        !confirm('Tạo tài khoản @' + values.username + ' cho ' + name + ' với quyền Ban Điều hành?')
+      )
+        return;
+      if (!(await mutate({ op: 'addUser', ...values, name }, 'Đã tạo tài khoản.'))) return;
       const u = s.accounts.find((a) => a.username === values.username.trim().toLowerCase());
       if (!u) return notify('Đã tạo tài khoản. Vui lòng kiểm tra lại liên kết.');
-      return mutate(
-        { op: 'linkMember', person: person.id, accountId: u.id, previous: '' },
-        'Đã tạo và liên kết tài khoản.',
-      );
+      return mutate(linkCommand(person, u.id, name, access), 'Đã tạo và liên kết tài khoản.');
     }
     return mutate(
       {
-        op: editing ? 'saveUser' : 'addUser',
+        op: 'saveUser',
         ...values,
         id: editing?.id,
         version: editing?.version,
@@ -893,7 +948,6 @@ export function startParish({ enterWorkflow, showToast }) {
     if (!b || busy) return;
     if (b.dataset.page) {
       if (b.dataset.page === 'members') {
-        s.rosterKind = 'member';
         s.rosterQuery = '';
       }
       if (b.dataset.page === 'tasks') {
@@ -926,6 +980,10 @@ export function startParish({ enterWorkflow, showToast }) {
     }
   };
   dialog.onchange = (e) => {
+    if (e.target.form?.id === 'profileForm' && ['access', 'accountId'].includes(e.target.name)) {
+      updateAccessHint();
+      return;
+    }
     if (e.target.name === 'assignees') {
       const form = e.target.form;
       const ids = new FormData(form).getAll('assignees');
@@ -946,6 +1004,15 @@ export function startParish({ enterWorkflow, showToast }) {
         peopleForAssignment(s).find((u) => u.id === e.target.value)?.name || '';
   };
   dialog.oninput = (e) => {
+    if (e.target.id === 'accountQuery') {
+      let found = 0;
+      for (const row of dialog.querySelectorAll('.account-choices label:not(.detach)')) {
+        const matches = findText(row.textContent, e.target.value);
+        row.hidden = !matches && !row.querySelector('input').checked;
+        if (matches) found++;
+      }
+      $('noAccountMatch').hidden = found > 0;
+    }
     if (e.target.id === 'findAssignee') {
       dialog
         .querySelectorAll('.assignee-options label')
@@ -964,7 +1031,7 @@ export function startParish({ enterWorkflow, showToast }) {
   main.oninput = (e) => {
     if (e.target.id === 'rosterQuery') {
       s.rosterQuery = e.target.value;
-      $('rosterRows').innerHTML = rosterList(s);
+      $('directoryGroups').innerHTML = rosterList(s);
     }
     if (e.target.id === 'filterQuery') {
       s.q = e.target.value;

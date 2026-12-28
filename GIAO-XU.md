@@ -5,32 +5,32 @@
 Chạy `chay-thu-giao-xu.bat`, giữ cửa sổ mở và vào [bản thử](http://127.0.0.1:4780/). Đã có dữ liệu lịch 2027 trên máy. Lần chạy lại giữ nguyên tài khoản và nội dung đã nhập.
 
 1. Khi máy chủ chưa có tài khoản, bấm **Khởi tạo** ở góc phải. Nhập họ tên, tên đăng nhập không dấu và mật khẩu từ 10 ký tự để tạo tài khoản Điều hành đầu tiên. Chỉ máy chủ cục bộ có thể khởi tạo khi chưa có tài khoản.
-2. Mở **Thành viên**, chọn tên trong danh sách và liên kết với tài khoản hiện có hoặc tạo tài khoản mới. Để quản lý quyền, mở **Quản lý tài khoản**. Trên điện thoại, mở menu hoặc bấm vào chữ cái tên mình ở góc phải. Điều hành có thể sửa tên, đổi ban, đặt lại mật khẩu và khóa tài khoản khác. Thay đổi thông tin sẽ kết thúc các phiên cũ của tài khoản được sửa.
+2. Mở **Thành viên**, tìm theo họ tên hoặc tên đăng nhập, bấm vào hồ sơ. Chọn tài khoản theo tên đăng nhập hoặc tạo tài khoản ngay trong hồ sơ. Chọn **Thành viên** hoặc **Ban Điều hành**, kiểm tra thông tin rồi bấm **Lưu hồ sơ**. Cũng có thể đặt lại mật khẩu hoặc khóa tài khoản đã gắn tại đây.
 3. Bấm chữ cái tên mình để đổi mật khẩu hoặc đăng xuất. Để thử hai ban cùng lúc, mở một cửa sổ riêng tư cho tài khoản thứ hai. Các tab trong cùng hồ sơ trình duyệt dùng chung phiên.
 
-## Quyền theo ban
+## Quyền truy cập
 
 Mọi người có thể xem **Tổng quan** và **Lịch lễ**. Tên người được phân công và ghi chú trên lịch lễ được hiển thị công khai. Khách không thấy công việc trong điều hướng, trang tổng quan, kết quả tìm kiếm hay dữ liệu API.
 
-| Thao tác | Khách | Thành viên, Phụng vụ, Bác ái | Truyền thông | Điều hành |
+| Thao tác | Khách | Thành viên | Ban Điều hành | Ban Điều hành thuộc Truyền thông |
 |---|---|---|---|---|
 | Xem lịch lễ, thánh ca | Có | Có | Có | Có |
 | Xem công việc | Không | Có | Có | Có |
-| Xem hộp thư đề xuất và khiếu nại ẩn danh | Không | Không | Không | Có |
-| Thêm, sửa, xóa việc hoặc lễ, phân công, duyệt đổi lịch | Không | Không | Không | Có |
-| Quản lý thành viên, chọn ban và khóa tài khoản | Không | Không | Không | Có |
+| Xem hộp thư đề xuất và khiếu nại ẩn danh | Không | Không | Có | Có |
+| Thêm, sửa, xóa việc hoặc lễ, phân công, duyệt đổi lịch | Không | Không | Có | Có |
+| Quản lý thành viên, phân quyền và khóa tài khoản | Không | Không | Có | Có |
 | Bảng tin, gửi thư ẩn danh, đăng ký đổi lịch, nhắc lịch | Không | Có | Có | Có |
-| Sử dụng công cụ ảnh, video và AI | Không | Không | Có | Không |
+| Sử dụng công cụ ảnh, video và AI | Không | Không | Không | Có |
 
-Bấm **Đăng ký** trên thanh đầu trang hoặc mở [trang đăng ký](https://anton.duwn.id.vn/#register). Điền họ tên, tên đăng nhập, mật khẩu và xác nhận mật khẩu. Đăng ký thành công sẽ đăng nhập vào tài khoản **Thành viên**. Chỉ Điều hành có thể cấp quyền theo ban. Khi có tên trong danh sách, báo tên đăng nhập cho Điều hành để liên kết đúng hồ sơ nhận nhắc lịch. Hệ thống không tự liên kết theo họ tên.
+Bấm **Đăng ký** trên thanh đầu trang hoặc mở [trang đăng ký](https://anton.duwn.id.vn/#register). Điền họ tên, tên đăng nhập, mật khẩu và xác nhận mật khẩu. Đăng ký thành công sẽ đăng nhập vào tài khoản **Thành viên**. Chỉ Điều hành có thể phân quyền. Các ban có cùng quyền khi được chọn **Ban Điều hành**. Hồ sơ thuộc Truyền thông có thêm quyền truy cập công cụ ảnh và video khi được cấp quyền này. Tài khoản Điều hành đầu tiên luôn giữ quyền quản lý. Chỉ chủ tài khoản này có thể thay đổi liên kết của chính nó. Khi có tên trong danh sách, báo tên đăng nhập cho Điều hành để liên kết đúng hồ sơ nhận nhắc lịch. Hệ thống không tự liên kết theo họ tên.
 
 Trang kiểm tra thay đổi mỗi 20 giây và khi quay lại cửa sổ. Nếu hai người cùng sửa một mục, lần lưu sau sẽ bị chặn để giữ nội dung đã lưu trước. Sao chép phần vừa nhập trước khi đóng và mở lại mục đó.
 
 ## Danh sách thành viên
 
-- Chỉ Điều hành xem được danh sách. Ô **Thành viên đàn** nằm ngay dưới **Ban Điều hành**. Danh sách **Thành viên** chỉ gồm những người chưa có trong hai ô trên. Một người có thể đồng thời tham gia nhiều ban. Sơ đồng hành được hiển thị riêng.
+- Chỉ Điều hành xem được danh sách. Ô **Sơ đồng hành** nằm trên cùng, tiếp theo là **Ban Điều hành**, **Thành viên đàn** và **Thành viên**. Mỗi người có thể tham gia nhiều ban. Những người đã xuất hiện ở các ô trên được loại khỏi danh sách **Thành viên**.
 - Hồ sơ đã có thể được chọn khi giao việc hoặc xếp lịch lễ. Muốn nhận thông báo và thấy lịch của mình, người được phân công cần có tài khoản liên kết. Trước khi lưu liên kết, đối chiếu đúng tên đăng nhập. Liên kết sẽ chuyển các việc đang mở và lịch từ hôm nay sang tài khoản được chọn. Chức vụ ghi trên hồ sơ không tự cấp quyền.
-- Danh sách được lưu riêng trong `member-directory.json` ở thư mục dữ liệu máy chủ. Liên kết tài khoản nằm trong kho dữ liệu của từng môi trường. Khi máy chủ chưa có danh sách, đăng nhập bằng tài khoản Điều hành, mở **Thành viên → Nhập danh sách** và chọn tệp `member-directory.json` từ máy đã nhập Excel. Hệ thống chỉ nhận hồ sơ và không ghi đè danh sách hiện có. File Excel gốc và danh sách này được loại khỏi Git. Trên máy nhập, có thể chạy lại `py -3 parish-data/import-members.py` để đọc lại tệp gốc đúng cấu trúc. Cần Python và openpyxl. Kiểm tra lại các liên kết nếu sửa tên trong nguồn.
+- Danh sách được lưu riêng trong `member-directory.json` ở thư mục dữ liệu máy chủ. Tên đã sửa, quyền và liên kết tài khoản nằm trong kho dữ liệu của từng môi trường. Quyền của hồ sơ chuyển theo liên kết. Khi gỡ liên kết, tài khoản thông thường trở về quyền Thành viên. Khi máy chủ chưa có danh sách, đăng nhập bằng tài khoản Điều hành, mở **Thành viên → Nhập danh sách** và chọn tệp `member-directory.json` từ máy đã nhập Excel. Hệ thống chỉ nhận hồ sơ và không ghi đè danh sách hiện có. File Excel gốc và danh sách này được loại khỏi Git. Trên máy nhập, có thể chạy lại `py -3 parish-data/import-members.py` để đọc lại tệp gốc đúng cấu trúc. Cần Python và openpyxl. Kiểm tra lại các liên kết nếu sửa tên trong nguồn.
 
 ## Lịch hát và phân công
 
@@ -66,4 +66,4 @@ Trang kiểm tra thay đổi mỗi 20 giây và khi quay lại cửa sổ. Nếu
 - Khi cập nhật thư viện Web Push, chạy `npm ci --ignore-scripts --prefix parish-push` rồi `npm run build --prefix parish-push` trên máy phát triển. Đưa bản đóng gói mới và giấy phép lên Git. Workflow Anton CI kiểm tra khởi động và API lịch trên bản sao sạch.
 - Chuyển tiếp `/api/parish/events` về Node và tắt bộ đệm phản hồi của proxy cho đường dẫn này để trình duyệt nhận tín hiệu cập nhật chuông ngay.
 - Cấu hình HTTPS và chuyển toàn bộ tên miền về Node, kể cả HTML, tập lệnh, tài nguyên, `/api/parish` và `/api/video-ai`. Cần giữ nguyên Host, Origin, Cookie, Set-Cookie, Content-Type và X-Parish-Revision. Proxy tin cậy đặt X-Forwarded-Proto thành https, hạn chế cổng gốc và tắt cache cho API. Phiên đăng nhập hết hạn sau 12 giờ hoặc khi máy chủ khởi động lại.
-- Khi tải hoặc mở lại công cụ ảnh và video, máy chủ kiểm tra phiên Ban Truyền thông. Tránh phục vụ trực tiếp các tệp trong `webapp` qua hosting tĩnh vì sẽ bỏ qua kiểm tra. Xem [hướng dẫn video AI](VIDEO-AI.md).
+- Khi tải hoặc mở lại công cụ ảnh và video, máy chủ kiểm tra quyền Điều hành và hồ sơ Truyền thông đã liên kết. Tránh phục vụ trực tiếp các tệp trong `webapp` qua hosting tĩnh vì sẽ bỏ qua kiểm tra. Xem [hướng dẫn video AI](VIDEO-AI.md).

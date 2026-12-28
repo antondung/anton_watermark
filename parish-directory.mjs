@@ -1,51 +1,5 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { folder, denied, error, activeMembers, store, trim } from './parish-auth.mjs';
-
-const directoryFile = join(folder, 'member-directory.json');
-const teams = ['board', 'media', 'liturgy', 'charity'];
-
-// Directory records never authenticate or grant permissions.
-function validateDirectory(rows) {
-  if (!Array.isArray(rows) || !rows.length || rows.length > 200)
-    throw error(400, 'Cần danh sách từ 1 đến 200 hồ sơ.');
-  const ids = new Set();
-  return rows.map((row) => {
-    const { id, name, kind, positions, note } = row ?? {};
-    if (
-      typeof id !== 'string' ||
-      !/^person-[a-f0-9-]{36}$/.test(id) ||
-      ids.has(id) ||
-      !['member', 'music', 'adviser'].includes(kind) ||
-      !positions ||
-      typeof positions !== 'object' ||
-      Array.isArray(positions) ||
-      Object.keys(positions).some((k) => !teams.includes(k))
-    )
-      throw error(400, 'Hồ sơ thành viên không hợp lệ hoặc trùng mã.');
-    ids.add(id);
-    const duties = Object.fromEntries(
-      teams.filter((team) => Object.hasOwn(positions, team)).map((team) => [team, trim(positions[team], 160)]),
-    );
-    return { id, name: trim(name, 100, true), kind, positions: duties, note: trim(note ?? '', 160) };
-  });
-}
-
-export function importDirectory(rows, user) {
-  if (user?.team !== 'board') throw denied();
-  if (existsSync(directoryFile)) throw error(409, 'Máy chủ đã có danh sách thành viên.');
-  store(directoryFile, validateDirectory(rows));
-}
-
-export function directory(state) {
-  if (!existsSync(directoryFile)) return [];
-  const rows = JSON.parse(readFileSync(directoryFile, 'utf8'));
-  return validateDirectory(rows).map((p) => ({
-    ...p,
-    name: state.memberNames?.[p.id] ?? p.name,
-    accountId: state.memberAccounts?.[p.id] || '',
-  }));
-}
+import { directory, denied, error, trim } from './parish-records.mjs';
+import { activeMembers, accountList } from './parish-auth.mjs';
 
 export function assignmentPeople(state) {
   const users = activeMembers();
@@ -85,11 +39,28 @@ export function linkMember(state, cmd, user) {
   const name = cmd.name === undefined ? person.name : trim(cmd.name, 100, true).normalize('NFC');
   if (cmd.name !== undefined && cmd.previousName !== person.name)
     throw error(409, 'Tên thành viên đã thay đổi. Vui lòng mở lại hồ sơ.');
+  const accounts = accountList();
+  const oldAccount = accounts.find((a) => a.id === person.accountId);
+  const nextAccount = accounts.find((a) => a.id === cmd.accountId);
+  if ((cmd.access !== undefined || person.access === 'board') && cmd.previousAccess !== person.access)
+    throw error(409, 'Quyền của hồ sơ đã thay đổi. Vui lòng mở lại.');
+  const access = cmd.access ?? person.access;
+  if (!['member', 'board'].includes(access)) throw error(400, 'Chọn quyền Thành viên hoặc Ban Điều hành.');
+  if (relink && (oldAccount?.primary || nextAccount?.primary) && !user.primary) throw denied();
+  if (nextAccount?.primary && access !== 'board')
+    throw error(400, 'Tài khoản Điều hành đầu tiên luôn giữ quyền quản lý.');
+  if (
+    !user.primary &&
+    (person.accountId === user.id || cmd.accountId === user.id) &&
+    (relink || access !== person.access)
+  )
+    throw denied();
   if (relink && cmd.accountId !== '') {
-    if (!activeMembers().some((u) => u.id === cmd.accountId)) throw error(400, 'Tài khoản không còn hoạt động.');
+    if (!nextAccount || nextAccount.disabled) throw error(400, 'Tài khoản không còn hoạt động.');
     if (people.some((p) => p.id !== person.id && p.accountId === cmd.accountId))
       throw error(409, 'Tài khoản này đã gắn với thành viên khác.');
   }
+  if (access !== person.access) (state.memberAccess ??= {})[person.id] = access;
   if (!relink && name === person.name) return;
   const oldId = person.accountId || person.id;
   const newId = cmd.accountId || person.id;

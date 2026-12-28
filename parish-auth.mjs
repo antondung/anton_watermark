@@ -1,49 +1,47 @@
 import { randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-export const folder = process.env.PARISH_DATA_DIR || fileURLToPath(new URL('./parish-data/', import.meta.url));
-export const preview = process.env.LOCAL_PREVIEW === '1';
+import { folder, preview, denied, trim, error, store, linkedProfiles } from './parish-records.mjs';
+export { folder, preview, denied, trim, error, store } from './parish-records.mjs';
 const usersFile = join(folder, preview ? 'trial-users.json' : 'users.json');
-const teams = ['media', 'charity', 'liturgy', 'board', 'member'];
 const sessions = new Map();
 const attempts = new Map();
 const lifetime = 12 * 3600;
 const derive = promisify(scrypt);
-export const error = (status, message) => Object.assign(new Error(message), { status });
-export const denied = () => error(403, 'Tài khoản của bạn không có quyền thực hiện thao tác này.');
-export const trim = (v, n, required = false) => {
-  if (typeof v !== 'string' || v.length > n || (required && !v.trim()))
-    throw error(400, 'Kiểm tra nội dung và độ dài các trường.');
-  return v.trim();
-};
-export function store(path, state) {
-  mkdirSync(folder, { recursive: true, mode: 0o700 });
-  writeFileSync(path + '.tmp', JSON.stringify(state), { mode: 0o600 });
-  renameSync(path + '.tmp', path);
-}
 const readUsers = () => (existsSync(usersFile) ? JSON.parse(readFileSync(usersFile, 'utf8')) : []);
-export const activeMembers = () =>
-  readUsers()
-    .filter((u) => !u.disabled)
-    .map(publicUser);
+// Only the original administrator has a permanent grant. All other grants follow
+// the board-confirmed profile ID, never a user-supplied name or team.
+function publicUser(u, users) {
+  const { id, username, disabled, version } = u;
+  const primary = id === users[0]?.id && u.team === 'board';
+  const p = linkedProfiles().get(id);
+  const team = primary || p?.access === 'board' ? 'board' : 'member';
+  return {
+    id,
+    name: p?.name || u.name,
+    username,
+    disabled,
+    version,
+    primary,
+    team,
+    media: team === 'board' && !!p?.mediaTeam,
+  };
+}
+export function accountList() {
+  const users = readUsers();
+  return users.map((u) => publicUser(u, users));
+}
+export const activeMembers = () => accountList().filter((u) => !u.disabled);
 export function mediaAccess(req) {
   try {
-    return actor(connection(req), readUsers())?.team === 'media';
+    const users = readUsers();
+    const me = actor(connection(req), users);
+    return !!me && publicUser(me, users).media;
   } catch {
     return false;
   }
 }
-const publicUser = ({ id, name, username, team, disabled, version }) => ({
-  id,
-  name,
-  username,
-  team,
-  disabled,
-  version,
-});
 const username = (v) => {
   const name = trim(v, 48, true).toLowerCase();
   if (!/^[a-z0-9][a-z0-9._-]{2,47}$/.test(name))
@@ -182,9 +180,9 @@ export async function authorize(ctx, cmd) {
     if (cmd.actor !== me.id) throw expired();
     if (['addUser', 'saveUser', 'password'].includes(op)) {
       const self = op === 'password';
-      if (!self && me.team !== 'board') throw denied();
+      if (!self && publicUser(me, users).team !== 'board') throw denied();
       const target = self ? me : users.find((u) => u.id === cmd.id);
-      if (op === 'saveUser' && (!target || target.id === me.id)) throw denied();
+      if (op === 'saveUser' && (!target || target.id === me.id || target.id === users[0].id)) throw denied();
       if (op === 'saveUser' && target.version !== cmd.version) throw conflict();
       if (self) {
         const key = 'change/' + me.id;
@@ -197,12 +195,14 @@ export async function authorize(ctx, cmd) {
       if (actor(ctx, fresh)?.id !== me.id || fresh.find((u) => u.id === me.id)?.version !== me.version)
         throw expired();
       if (target && fresh.find((u) => u.id === target.id)?.version !== target.version) throw conflict();
+      if (!self && publicUser(me, fresh).team !== 'board') throw denied();
       let next;
       if (self) {
         next = { ...me, ...secrets, version: me.version + 1 };
       } else {
-        if (!teams.includes(cmd.team)) throw error(400, 'Chọn một ban.');
-        const name = trim(cmd.name, 100, true);
+        if (cmd.team !== undefined && cmd.team !== 'member')
+          throw error(400, 'Phân quyền trong hồ sơ thành viên.');
+        const name = op === 'addUser' ? trim(cmd.name, 100, true) : target.name;
         if (op === 'addUser') {
           const login = username(cmd.username);
           if (fresh.some((u) => u.username === login)) throw error(409, 'Tên đăng nhập đã được sử dụng.');
@@ -211,7 +211,7 @@ export async function authorize(ctx, cmd) {
             id: randomUUID(),
             username: login,
             version: 1,
-            team: cmd.team,
+            team: 'member',
             disabled: false,
             ...secrets,
           };
@@ -220,7 +220,7 @@ export async function authorize(ctx, cmd) {
             ...target,
             ...secrets,
             name,
-            team: cmd.team,
+            team: 'member',
             disabled: cmd.disabled === true,
             version: target.version + 1,
           };
@@ -236,7 +236,6 @@ export async function authorize(ctx, cmd) {
       }
     }
   }
-  const result = { user: publicUser(me) };
-  if (me.team === 'board') result.accounts = readUsers().map(publicUser);
+  const result = { user: publicUser(me, readUsers()) };
   return result;
 }

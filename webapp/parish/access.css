@@ -583,8 +583,86 @@
   color: var(--accent, var(--primary));
   background: var(--pale, var(--rd-teal-soft));
 }
-#hubDialog #profileForm .soft {
+#hubDialog #profileForm :is(.soft, .white-btn) {
   white-space: normal;
+}
+.hub .member-heading .filter-input {
+  width: min(100%, 360px);
+}
+.hub .pending-logins {
+  margin-top: 20px;
+  overflow: hidden;
+}
+.hub .pending-logins summary,
+.hub .pending-title {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+  padding: 17px 20px;
+}
+.hub .person-text .account-label {
+  color: var(--primary);
+  overflow-wrap: anywhere;
+}
+#hubDialog .account-choices {
+  margin-top: 8px;
+  display: grid;
+  max-height: 175px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+#hubDialog .account-choices label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 13px;
+  font-weight: 500;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+#hubDialog .account-choices label:last-child {
+  border-bottom: none;
+}
+#hubDialog .account-choices label:has(:checked) {
+  color: var(--primary);
+  background: var(--rd-teal-soft);
+  font-weight: 650;
+}
+#hubDialog .account-choices input[type='radio'] {
+  appearance: auto;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--primary);
+}
+#hubDialog .account-choices small {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+#hubDialog #noAccountMatch {
+  padding: 14px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+#hubDialog .profile-access label {
+  --accent: var(--primary);
+  --pale: var(--rd-teal-soft);
+}
+#hubDialog .profile-access:disabled label {
+  opacity: 0.75;
+}
+#hubDialog #accessHint {
+  line-height: 1.55;
+}
+@media (max-width: 520px) {
+  #hubDialog fieldset.profile-access {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 @media (max-width: 960px) {
   .hub .roster-head {

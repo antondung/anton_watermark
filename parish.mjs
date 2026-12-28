@@ -1,4 +1,6 @@
-import { directory, assignmentPeople, linkMember, importDirectory } from './parish-directory.mjs';
+import { assignmentPeople, linkMember } from './parish-directory.mjs';
+import { directory, importDirectory, parishFile as file } from './parish-records.mjs';
+import { accountList } from './parish-auth.mjs';
 import {
   changeCommunity,
   communityView,
@@ -19,7 +21,6 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { authorize, folder, preview, connection, denied, store, error, trim } from './parish-auth.mjs';
 
-const file = join(folder, preview ? 'trial.json' : 'parish.json');
 const catalog = join(folder, 'calendar-2027.json');
 const load = (path) => JSON.parse(readFileSync(path, 'utf8'));
 export function validateItem(data) {
@@ -208,7 +209,7 @@ export async function parishApi(req, res) {
     const cmd = req.method === 'POST' ? await body(req) : null;
     const auth = await authorize(ctx, cmd);
     const state = read();
-    const user = auth.user;
+    let user = auth.user;
     if (cmd?.op === 'importDirectory') {
       importDirectory(cmd.rows, user);
     } else if (['create', 'update', 'delete', 'linkMember'].includes(cmd?.op) || communityOps.includes(cmd?.op)) {
@@ -222,6 +223,9 @@ export async function parishApi(req, res) {
       state.revision++;
       store(file, state);
       schedule(state);
+      if (cmd.op === 'linkMember') {
+        user = auth.user = accountList().find((a) => a.id === user.id);
+      }
     }
     if (deviceOps.includes(cmd?.op) || cmd?.op === 'logout' || cmd?.op === 'saveUser')
       deviceSettings(auth.signedOut || user, cmd);
@@ -250,7 +254,7 @@ export async function parishApi(req, res) {
           });
     respond(200, {
       ...auth,
-      ...(user?.team === 'board' ? { directory: directory(state) } : {}),
+      ...(user?.team === 'board' ? { directory: directory(state), accounts: accountList() } : {}),
       revision,
       items,
       posts: communityView(state, user),
