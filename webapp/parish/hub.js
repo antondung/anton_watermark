@@ -811,14 +811,24 @@ async function submit(event) {
   }
   if (form.id === 'profileForm') {
     const accountId = form.elements.accountId.value;
-    if (accountId === editing.accountId) {
+    const name = form.elements.namedItem('name').value.trim();
+    if (!name) return showError('Vui lòng nhập họ và tên.');
+    const relink = accountId !== editing.accountId;
+    if (!relink && name === editing.name) {
       dialog.close();
       return;
     }
-    if (editing.accountId && !confirm('Chuyển các phân công đang có theo liên kết mới?')) return;
+    if (relink && editing.accountId && !confirm('Chuyển các phân công đang có theo liên kết mới?')) return;
     return mutate(
-      { op: 'linkMember', person: editing.id, accountId, previous: editing.accountId },
-      'Đã cập nhật liên kết tài khoản.',
+      {
+        op: 'linkMember',
+        person: editing.id,
+        accountId,
+        previous: editing.accountId,
+        name,
+        previousName: editing.name,
+      },
+      'Đã cập nhật hồ sơ thành viên.',
     );
   }
   if (['memberForm', 'passwordForm', 'loginForm'].includes(form.id)) {

@@ -440,9 +440,12 @@
   font-size: 13px;
 }
 .hub .roster,
-.hub .musicians-panel,
-.hub .advisers {
+.hub .musicians-panel {
   margin-top: 20px;
+  overflow: hidden;
+}
+.hub .advisers {
+  margin-bottom: 20px;
   overflow: hidden;
 }
 .hub .roster-head {

@@ -80,18 +80,18 @@ export function membersPage(s) {
   const head = (symbol, name, count) =>
     `<h3>${icon(symbol)}${name}<span class="group-total">${count}</span></h3>`;
   return `<div class="page-heading"><div><h2>Thành viên</h2><p>${roster.length} thành viên · ${roster.filter((p) => p.accountId).length} đã liên kết tài khoản</p></div>${action('roster-tab', 'Quản lý tài khoản', 'circle-user-round', 'solid', 'data-mode="accounts"')}</div>
+ ${advisers.length ? `<section class="panel advisers"><div class="panel-heading"><h2>${icon('hand-helping')}Sơ đồng hành</h2></div>${advisers.map((p) => personRow(p, s)).join('')}</section>` : ''}
  <section class="panel council directory"><h3>${icon('network')}Ban Điều hành</h3><div class="members-grid">${areas}</div></section>
  <section class="panel musicians-panel"><div class="roster-head">${head('music-2', 'Thành viên đàn', musicians.length)}</div>
  <div id="musicians">${musicians.map((p) => personRow(p, s)).join('') || '<p class="void">Chưa có thành viên đàn.</p>'}</div></section>
  <section class="panel roster"><div class="roster-head">${head('users-round', 'Thành viên', roster.filter(regular).length)}
  <label class="filter-input">${icon('search')}<input id="rosterQuery" type="search" placeholder="Tìm tên hoặc chức vụ" aria-label="Tìm tên hoặc chức vụ" value="${esc(s.rosterQuery)}"></label></div>
- <div id="rosterRows">${rosterList(s)}</div></section>
- ${advisers.length ? `<section class="panel advisers"><div class="panel-heading"><h2>${icon('hand-helping')}Sơ đồng hành</h2></div>${advisers.map((p) => personRow(p, s)).join('')}</section>` : ''}`;
+ <div id="rosterRows">${rosterList(s)}</div></section>`;
 }
 export function profileForm(p, s) {
   const taken = new Set(s.directory.filter((r) => r.id !== p.id).map((r) => r.accountId));
   const options = s.accounts.filter((u) => !taken.has(u.id) && (!u.disabled || p.accountId === u.id));
-  return `<form id="profileForm"><div class="sheet"><h3>${esc(p.name)}</h3>
+  return `<form id="profileForm"><div class="sheet">${nameInput(p.name)}
  <div class="profile-roles"><span>${roleLabel(p)}</span>${Object.keys(p.positions)
    .map((t) => `<span class="${t}">${esc(titleFor(p, t))}</span>`)
    .join('')}${p.note ? `<span class="media">${esc(p.note)}</span>` : ''}</div>
@@ -99,7 +99,7 @@ export function profileForm(p, s) {
  ${options.map((u) => `<option value="${u.id}" ${u.id === p.accountId ? 'selected' : ''}>${esc(u.name)} · @${esc(u.username)}${u.disabled ? ' · Đã khóa' : ''}</option>`).join('')}</select></label>
  <small>Chọn đúng tài khoản của thành viên để nhận lời nhắc. Khi thay đổi liên kết, các việc chưa hoàn thành và lịch phục vụ từ hôm nay sẽ chuyển theo. Quyền đăng nhập được giữ nguyên.</small>
  ${!p.accountId ? action('new-user', 'Tạo tài khoản cho thành viên này', 'plus', 'soft', `data-person="${p.id}"`) : ''}</div>
- ${formFooter('Lưu liên kết')}</form>`;
+ ${formFooter('Lưu hồ sơ')}</form>`;
 }
 export const directoryForm = () => `<form id="directoryForm"><div class="sheet">
  <label>Chọn tệp member-directory.json<input type="file" name="source" accept=".json,application/json" required></label>
