@@ -7,7 +7,41 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="GX Thượng Thụy" />
-  <title>Giới trẻ Thượng Thụy</title>
+  <title>Giới trẻ Giáo xứ Thượng Thụy | Giới trẻ Cecilia</title>
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="vi_VN" />
+  <meta property="og:site_name" content="Giới trẻ Giáo xứ Thượng Thụy" />
+  <meta property="og:image" content="https://gioitrethuongthuy.duwn.id.vn/portfolio/album/img-3045.webp" />
+  <meta property="og:image:alt" content="Giới trẻ Thượng Thụy cùng cha và Sơ trước cung thánh" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://gioitrethuongthuy.duwn.id.vn/#website",
+        "url": "https://gioitrethuongthuy.duwn.id.vn/",
+        "name": "Giới trẻ Giáo xứ Thượng Thụy",
+        "alternateName": ["Giới trẻ Thượng Thụy", "Giới trẻ Cecilia"],
+        "inLanguage": "vi",
+        "publisher": { "@id": "https://gioitrethuongthuy.duwn.id.vn/#gioi-tre" }
+      },
+      {
+        "@type": "Organization",
+        "@id": "https://gioitrethuongthuy.duwn.id.vn/#gioi-tre",
+        "name": "Giới trẻ Giáo xứ Thượng Thụy",
+        "alternateName": ["Giới trẻ Thượng Thụy", "Giới trẻ Cecilia"],
+        "url": "https://gioitrethuongthuy.duwn.id.vn/",
+        "logo": "https://gioitrethuongthuy.duwn.id.vn/assets/icon-512.png",
+        "sameAs": [
+          "https://www.facebook.com/profile.php?id=61576388163787",
+          "https://www.tiktok.com/@gioitrethuongthuy2211"
+        ]
+      }
+    ]
+  }
+  </script>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" href="./assets/icon-192.png" />
   <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png" />
@@ -53,7 +87,7 @@
   <button id="dismissNav" aria-label="Đóng điều hướng" hidden></button>
   <header id="hubTop" class="hub">
     <button data-action="sidebar" class="bare" aria-label="Bật tắt thanh điều hướng" data-symbol="panel-left"></button>
-    <h1 id="sectionTitle">Tổng quan</h1>
+    <div id="sectionTitle">Tổng quan</div>
     <div class="flex-space"></div>
     <button class="lookup" data-action="search" data-symbol="search" aria-label="Tìm kiếm"><span>Tìm kiếm</span><kbd>Ctrl K</kbd></button>
     <button data-action="news" class="bare" data-symbol="bell" aria-label="Thông báo và nhắc lịch" id="newsBtn" hidden></button>
@@ -83,11 +117,11 @@
     </div>
   </div>
 
-  <main id="entryScreen" class="hub" aria-label="Điều phối sinh hoạt"></main>
+  <main id="entryScreen" class="hub" aria-label="Điều phối sinh hoạt"><!-- public-content --></main>
   <dialog id="videoStudio" aria-label="Edit video"></dialog>
 
   <!-- KHÔNG GIAN LÀM VIỆC CHÍNH -->
-  <div id="workspaceView" hidden>
+  <div id="workspaceView" data-nosnippet hidden>
     <main class="container">
       <!-- Cột trái: Thiết lập theo mục đang chọn -->
       <aside class="card">

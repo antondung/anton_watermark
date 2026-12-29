@@ -1,4 +1,5 @@
 import { storyForm, storyCommand, addImages, tagInput, photoView } from './wall.js';
+import { pageAt, publicLinks, publicPages, siteOrigin } from './public.js';
 import { accountsPage, accountRows, accountSettings, addProfileForm, profileData, grantOf } from './admin.js';
 import {
   communityPage,
@@ -443,7 +444,7 @@ function draw() {
     return;
   }
   if (!s.ready) {
-    main.innerHTML = '<p class="void" role="status">Đang mở không gian chung…</p>';
+    if (!main.querySelector('.welcome')) main.innerHTML = '<p class="void" role="status">Đang mở không gian chung…</p>';
     return;
   }
   if (s.page === 'tools') {
@@ -471,6 +472,8 @@ function draw() {
     accounts: accountsPage,
     community: communityPage,
   }[s.page](s);
+  if (!s.user && Object.hasOwn(publicPages, s.page) && (s.page !== 'community' || s.wall === 'public'))
+    main.insertAdjacentHTML('beforeend', publicLinks(s.page));
   if (s.page === 'readings') mountReader(s);
   if (focus && $('filterQuery')) {
     $('filterQuery').focus({ preventScroll: true });
@@ -499,7 +502,7 @@ function validReadingDate(day) {
   );
 }
 function readingHash() {
-  return '#readings/' + s.readingDay + '/' + (s.readingMass || 'day') + '/' + s.readingSection;
+  return publicPages.readings.path + '#readings/' + s.readingDay + '/' + (s.readingMass || 'day') + '/' + s.readingSection;
 }
 function openReadings(day, massId = '', key = 'readers', daily = false) {
   if (!validReadingDate(day)) return;
@@ -519,7 +522,9 @@ function openReadings(day, massId = '', key = 'readers', daily = false) {
   history.replaceState({}, '', readingHash());
 }
 function followLocation() {
-  const [page, id, massId, part] = location.hash.slice(1).split('/');
+  // Existing bookmarks and notifications still use fragments for a particular day, Mass or post.
+  const [hashPage, id, massId, part] = location.hash.slice(1).split('/');
+  const page = hashPage || pageAt(location.pathname) || 'home';
   if (page === 'readings') {
     s.readingDay = validReadingDate(id) ? id : today();
     s.readingMass = /^[a-z0-9-]{1,64}$/.test(massId || '') && massId !== 'day' ? massId : '';
@@ -530,7 +535,7 @@ function followLocation() {
       const mass = current(s.readingMass);
       if (mass?.kind !== 'mass') {
         s.readingMass = '';
-        history.replaceState({}, '', '#masses');
+        history.replaceState({}, '', publicPages.masses.path);
         route('masses', false);
         return notify('Lễ này không còn trong lịch.');
       }
@@ -560,7 +565,7 @@ function jumpPost(id, record = true) {
   }
   s.wall = p.type === 'public' ? 'public' : 'internal';
   s.channel = p.type === 'swap' ? 'swap' : 'all';
-  if (record) history.pushState({}, '', '#community/' + id);
+  if (record) history.pushState({}, '', publicPages.community.path + '#community/' + id);
   route('community', false);
   requestAnimationFrame(() => {
     const el = $('post-' + id);
@@ -598,7 +603,7 @@ function route(page, record = true) {
   if (!Object.hasOwn(pages, page) && !Object.hasOwn(studios, page)) page = 'home';
   if (record && (page !== s.page || previousAccess !== s.access)) {
     const path = page === 'auth' && s.access === 'register' ? 'register' : page;
-    history.pushState({}, '', path === 'home' ? location.pathname + location.search : '#' + path);
+    history.pushState({}, '', publicPages[path]?.path || '/#' + path);
   }
   if (dialog.open) dialog.close();
   if (s.page !== page) s.q = '';
@@ -606,7 +611,12 @@ function route(page, record = true) {
   if (page === 'masses' && s.page !== 'masses' && s.page !== 'readings') s.day = focusDate(s, s.day, true);
   s.page = page;
   $('sectionTitle').textContent = pages[page] || studios[page];
-  document.title = $('sectionTitle').textContent + ' · Giới trẻ Thượng Thụy';
+  const info = publicPages[page] || publicPages.home;
+  document.title = publicPages[page]?.title || $('sectionTitle').textContent + ' · Giới trẻ Thượng Thụy';
+  document.querySelector('link[rel="canonical"]')?.setAttribute('href', siteOrigin + info.path);
+  document.querySelector('meta[name="description"]')?.setAttribute('content', info.description);
+  for (const [key, value] of Object.entries({ title: info.title, description: info.description, url: siteOrigin + info.path }))
+    document.querySelector('meta[property="og:' + key + '"]')?.setAttribute('content', value);
   document.querySelectorAll('#railNav nav button,#mobileBar button').forEach((button) => {
     const item = button.dataset.page || button.dataset.enterMode;
     const on = item === page || (item === 'tools' && Object.hasOwn(studios, page));
@@ -705,7 +715,7 @@ function handleAction(b) {
     case 'wall':
       s.wall = mode;
       s.channel = 'all';
-      history.replaceState({}, '', '#community');
+      history.replaceState({}, '', publicPages.community.path);
       draw();
       break;
     case 'reaction':
@@ -720,7 +730,7 @@ function handleAction(b) {
     case 'show-photo':
       return modal('Xem ảnh', photoView(p, Number(b.dataset.index)), p);
     case 'share-post': {
-      const url = location.origin + location.pathname + '#community/' + p.id;
+      const url = location.origin + publicPages.community.path + '#community/' + p.id;
       navigator.clipboard?.writeText(url).then(
         () => notify('Đã sao chép liên kết bài viết.'),
         () => prompt('Liên kết bài viết', url),
@@ -1505,11 +1515,11 @@ export function startParish({ enterWorkflow, showToast }) {
       return;
     }
     if (e.data?.type === 'show-task' && e.data.id) {
-      history.pushState({}, '', '#tasks/' + encodeURIComponent(e.data.id));
+      history.pushState({}, '', '/#tasks/' + encodeURIComponent(e.data.id));
       followLocation();
     }
     if (e.data?.type === 'show-mass' && e.data.id) {
-      history.pushState({}, '', '#masses/' + encodeURIComponent(e.data.id));
+      history.pushState({}, '', publicPages.masses.path + '#masses/' + encodeURIComponent(e.data.id));
       if (s.ready) showMass(e.data.id);
     }
   });

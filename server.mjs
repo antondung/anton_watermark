@@ -6,7 +6,9 @@ import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { handleVideoAI } from './video-ai/api.mjs';
-import { parishApi, startReminders } from './parish.mjs';
+import { parishApi, startReminders, upcomingMasses } from './parish.mjs';
+import { pageAt, pageHead, publicLinks, publicPages } from './webapp/parish/public.js';
+import { esc, longDate } from './webapp/parish/views.js';
 import { mediaAccess } from './parish-auth.mjs';
 import { sweepAbandoned, webAIInfo } from './video-ai/jobs.mjs';
 
@@ -17,6 +19,8 @@ const httpsPort = Number(process.env.HTTPS_PORT || 3443);
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8',
@@ -180,7 +184,28 @@ function getCachedOrNewTls(ips) {
   }
 }
 
+function calendarPreview() {
+  try {
+    const rows = upcomingMasses();
+    if (!rows.length) return '';
+    return `<section class="panel public-calendar"><h2>Các lễ sắp tới</h2><ul>${rows.map((m) =>
+      `<li><strong>${esc(longDate(m.date))} · ${esc(m.time)}</strong> ${esc(m.title)} · ${esc(m.place)}</li>`
+    ).join('')}</ul></section>`;
+  } catch {
+    // An unavailable calendar must not take down the public site.
+    return '';
+  }
+}
+function renderPublic(html, page) {
+  const info = publicPages[page];
+  const content = `<section class="welcome"><h1>${info.heading}</h1><p>${info.description}</p></section>
+    ${page === 'masses' ? calendarPreview() : ''}${publicLinks(page)}`;
+  return html.replace(/<title>[^<]*<\/title>/, () => pageHead(page))
+    .replace('<!-- public-content -->', () => content);
+}
+
 export function handleRequest(req, res) {
+  if (req.url.startsWith('/api/')) res.setHeader('X-Robots-Tag', 'noindex');
   if (req.url === '/api/parish' || req.url === '/api/parish/events' || req.url === '/api/parish/album' ||
       req.url === '/api/parish/photos' || req.url.startsWith('/api/parish/photos/') ||
       req.url.startsWith('/api/parish/readings/')) {
@@ -209,9 +234,17 @@ export function handleRequest(req, res) {
     return;
   }
 
+  const trailing = urlPath.endsWith('/') && pageAt(urlPath.slice(0, -1));
+  if (trailing || urlPath === '/portfolio') {
+    const location = trailing ? publicPages[trailing].path : '/portfolio/';
+    const query = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
+    res.writeHead(301, { Location: location + query });
+    return res.end();
+  }
   const rootDir = webRoot;
-  const relPath = urlPath === '/' ? 'index.html'
-    : /^\/portfolio\/?$/.test(urlPath) ? 'portfolio/index.html'
+  const page = pageAt(urlPath);
+  const relPath = page ? 'index.html'
+    : urlPath === '/portfolio/' ? 'portfolio/index.html'
     : urlPath.replace(/^\/+/, '');
 
   const fullPath = path.resolve(rootDir, relPath);
@@ -228,8 +261,8 @@ export function handleRequest(req, res) {
   const portfolioFile = /^portfolio\/(?:index\.html|portfolio\.(?:css|js)|catalog\.js|editor\.(?:js|css)|newsreader-(?:latin|vietnamese)-(?:normal|italic)\.woff2|album\/[a-z0-9-]+\.webp)$/.test(relative);
   const albumMusic = relative === 'portfolio/vi-ngoai-chua-ra-2.mp3';
   const readerFile = /^vendor\/pdfjs\/(?:pdf(?:-worker)?\.js|LICENSE)$/.test(relative);
-  const searchConsoleFile = relative === 'google4992ad6ad32ec7b5.html';
-  if(!publicFile && !portfolioFile && !albumMusic && !readerFile && !searchConsoleFile && !mediaAccess(req)){
+  const searchFile = ['google4992ad6ad32ec7b5.html', 'sitemap.xml', 'robots.txt'].includes(relative);
+  if(!publicFile && !portfolioFile && !albumMusic && !readerFile && !searchFile && !mediaAccess(req)){
     res.writeHead(403,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'});
     res.end('Chỉ tài khoản Ban Truyền thông được sử dụng khu vực này.');
     return;
@@ -248,6 +281,19 @@ export function handleRequest(req, res) {
       'Cross-Origin-Opener-Policy': 'same-origin',
       'Cross-Origin-Embedder-Policy': 'credentialless'
     };
+    if (relative === 'index.html') {
+      fs.readFile(fullPath, 'utf8', (error, template) => {
+        if (error) {
+          res.writeHead(503, { 'Cache-Control': 'no-store' });
+          return res.end();
+        }
+        const document = renderPublic(template, page || 'home');
+        headers['Content-Length'] = Buffer.byteLength(document);
+        res.writeHead(200, headers);
+        res.end(req.method === 'HEAD' ? undefined : document);
+      });
+      return;
+    }
     let range;
     if (albumMusic) {
       // Media players, including mobile Safari, request individual byte ranges.

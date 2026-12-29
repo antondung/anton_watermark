@@ -147,7 +147,7 @@ export function readingLink(day, key, label, massId) {
   );
 }
 const roleList = (r) =>
-  `<dl class="roles">${roles.map(([key, name, symbol]) => `<div><dt>${icon(symbol)}${['readers', 'reader2', 'psalm'].includes(key) ? readingLink(r.date, key, name, r.id) : name}</dt><dd class="${r[key] ? '' : 'pending'}">${esc(r[key] || 'Chưa phân công')}</dd></div>`).join('')}</dl>`;
+  `<dl class="roles">${roles.map(([key, name, symbol]) => `<div data-nosnippet><dt>${icon(symbol)}${['readers', 'reader2', 'psalm'].includes(key) ? readingLink(r.date, key, name, r.id) : name}</dt><dd class="${r[key] ? '' : 'pending'}">${esc(r[key] || 'Chưa phân công')}</dd></div>`).join('')}</dl>`;
 export function songList(r) {
   return `<ol class="hymns">${parts
     .map((name, i) => {
@@ -162,7 +162,7 @@ export function massInfo(r, expanded = false, edit = false) {
  <div class="meta-line"><span class="time">${icon('clock-3')}${r.time || 'Chưa có giờ lễ'}</span>${r.solemn ? '<b>Lễ trọng</b>' : isMajor(r) ? '<b>Chúa nhật</b>' : ''}${r.sourceRow ? `<small>${r.version === 1 ? 'Lịch hát 2027' : 'Đã chỉnh sửa'} · dòng ${r.sourceRow}</small>` : ''}</div>
  ${r.place ? `<p class="location">${icon('map-pin')}${esc(r.place)}</p>` : ''}
  ${r.provisional ? '<p class="notice">Lịch có dấu * trong Excel. Cần đối chiếu các lễ riêng khi có lịch Hà Nội mới.</p>' : ''}
- ${r.note ? `<p class="notice">${esc(r.note)}</p>` : ''}
+ ${r.note ? `<div class="notice" data-nosnippet>${esc(r.note)}</div>` : ''}
  ${roleList(r)}
  ${expanded ? `<h3 class="subheading">${icon('music-2')}Thánh ca</h3>${songList(r)}` : action('view-mass', 'Thánh ca và phân công ' + icon('chevron-right'), 'list-music', 'view-mass', `data-id="${r.id}"`)}
  </article>`;
@@ -204,7 +204,7 @@ export function overview(state) {
       : 'Cùng xem lịch lễ và thánh ca của giáo xứ.';
   return `<section class="welcome">
  <div class="today">${icon('calendar-days')}${longDate(today())}</div>
- <h2>Giới trẻ <span>Thượng Thụy</span></h2>
+ <h1>Giới trẻ Giáo xứ <span>Thượng Thụy</span></h1>
  <p>${summary}</p>
  <div class="actions">${write ? addTask() + addMass('white-btn') : `<button data-page="masses" class="solid">${icon('calendar-days')}Xem lịch lễ</button><button class="white-btn" data-page="community">${icon('speech')}Bảng tin chung</button>`}</div>
  </section>
@@ -323,7 +323,7 @@ function calendar(s) {
 }
 export function massPage(s) {
   const count = (rows) => rows.filter((r) => r.date.startsWith(s.day.slice(0, 7))).length;
-  return `<div class="page-heading"><div><h2>Lịch lễ &amp; thánh ca</h2><p>Chọn ngày và mở Chi tiết để xem bài đọc, thánh ca hoặc đăng ký đổi lịch.</p></div>${canEditMass(s.user) ? addMass() : ''}</div>
+  return `<div class="page-heading"><div><h1>Lịch lễ và thánh ca</h1><p>Chọn ngày và mở Chi tiết để xem bài đọc, thánh ca hoặc đăng ký đổi lịch.</p></div>${canEditMass(s.user) ? addMass() : ''}</div>
  <div class="tabs scopes" aria-label="Phạm vi lịch">${[
    ['all', 'Tất cả lễ', count(s.masses)],
    ['major', 'Chúa nhật &amp; lễ trọng', count(s.masses.filter(isMajor))],

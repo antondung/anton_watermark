@@ -292,8 +292,8 @@ body {
 .today .glyph {
   width: 17px;
 }
-.welcome h2,
-.page-heading h2 {
+.welcome h1,
+.page-heading :is(h1, h2) {
   font: 660 clamp(32px, 3.05vw, 51px) / 1.28 var(--rd-serif);
   color: #123f3f;
   letter-spacing: -0.04em;
@@ -316,6 +316,55 @@ body {
 }
 .welcome .actions {
   margin-top: 24px;
+}
+.welcome h1,
+.welcome p {
+  max-width: 61%;
+}
+.welcome h1 span {
+  display: block;
+}
+.welcome h1 {
+  text-wrap: balance;
+}
+.hub .parish-links {
+  margin-top: 28px;
+  border-top: 1px solid var(--border);
+  padding: 22px 0 4px;
+  color: var(--text-muted);
+}
+.parish-links h2,
+.public-calendar h2 {
+  color: #123f3f;
+  font: 650 21px/1.35 var(--rd-serif);
+}
+.hub .parish-links p {
+  max-width: 74ch;
+  margin: 8px 0;
+  line-height: 1.7;
+}
+.parish-links nav {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 22px;
+}
+.parish-links a {
+  color: var(--primary);
+  font-weight: 600;
+  padding: 11px 0;
+  text-underline-offset: 4px;
+}
+.hub .public-calendar {
+  padding: 20px;
+  margin-top: 18px;
+}
+.public-calendar li {
+  line-height: 1.6;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.public-calendar strong {
+  display: block;
 }
 .hub :is(.solid, .soft, .white-btn, .danger, .text-link, .danger-link) {
   display: inline-flex;
@@ -835,7 +884,7 @@ body {
   margin: 8px 0 26px;
   justify-content: space-between;
 }
-.page-heading h2 {
+.page-heading :is(h1, h2) {
   font-size: clamp(26px, 2.3vw, 36px);
   margin: 0 0 6px;
 }
@@ -1531,7 +1580,7 @@ body:has(#hubDialog[open]) {
     background-size: auto 100%;
     background-position: calc(100% + 44px) center;
   }
-  .welcome h2 {
+  .welcome h1 {
     font-size: 31px;
   }
   .welcome p {
@@ -1761,11 +1810,7 @@ body:has(#hubDialog[open]) {
   .welcome:before {
     background: linear-gradient(90deg, #fcf0dd 0%, #fff4e4e0 39%, #fff2e400 76%);
   }
-  .welcome h2 span {
-    white-space: nowrap;
-    display: block;
-  }
-  .welcome h2 {
+  .welcome h1 {
     font-size: clamp(26px, 6vw, 33px);
     max-width: 60%;
     line-height: 1.17;
@@ -2028,6 +2073,10 @@ body:has(#hubDialog[open]) {
   .hub .welcome {
     background-position: calc(100% + 94px) center;
     padding-inline: 13px;
+  }
+  .welcome h1 {
+    font-size: clamp(21px, 6.5vw, 24px);
+    max-width: 66%;
   }
   .hub .switch button {
     padding-inline: 6px;

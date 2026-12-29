@@ -78,6 +78,12 @@ Trang kiểm tra thay đổi mỗi 20 giây và khi quay lại cửa sổ. Nếu
 - Dùng HTTPS hoặc địa chỉ cục bộ. Trên iPhone, thêm vào Màn hình chính rồi mở ứng dụng từ đó. Cần giữ tiến trình Node hoạt động và cho phép kết nối ra dịch vụ Web Push của trình duyệt. Nếu máy chủ chạy lại trong ngày nhắc, hệ thống kiểm tra lại các mốc còn hiệu lực. Lời nhắc trong ngày dừng khi đến giờ lễ đã nhập.
 - Khóa VAPID được tạo một lần. Sao lưu riêng tệp `reminders.json` cùng dữ liệu ứng dụng, tránh để lộ khóa và địa chỉ đăng ký thiết bị. Bản thử dùng `trial-reminders.json`. Có thể cấu hình `PARISH_PUSH_SUBJECT` bằng địa chỉ HTTPS hoặc mailto của quản trị viên.
 
+## Tìm kiếm Google
+
+- Tên miền chính là [gioitrethuongthuy.duwn.id.vn](https://gioitrethuongthuy.duwn.id.vn/). Trang chủ, [Lịch lễ](https://gioitrethuongthuy.duwn.id.vn/lich-le), [Bài đọc](https://gioitrethuongthuy.duwn.id.vn/bai-doc), [Bảng tin công khai](https://gioitrethuongthuy.duwn.id.vn/bang-tin) và [Album](https://gioitrethuongthuy.duwn.id.vn/portfolio/) có địa chỉ riêng. Giữ các liên kết có dấu `#` để mở chi tiết lịch và thông báo cũ.
+- Giữ tệp xác minh Google ở thư mục `webapp`. Trong Google Search Console của tên miền mới, có thể gửi [sitemap.xml](https://gioitrethuongthuy.duwn.id.vn/sitemap.xml) và dùng **Kiểm tra URL** để theo dõi việc lập chỉ mục.
+- Chỉ thêm trang công khai vào sơ đồ trang. Khi đổi tên miền hoặc đường dẫn, cập nhật `webapp/parish/public.js`, hai trang HTML, `robots.txt`, `sitemap.xml`, `sw.js` và chạy `node --test tests/public-pages.test.mjs`. Phần giới thiệu trong HTML không chứa thông tin tài khoản hoặc bài viết nội bộ.
+
 ## Dữ liệu và máy chủ
 
 - Triển khai cả `parish-album.mjs` và `webapp/portfolio/`. Kiểm tra `/portfolio/` và `/api/parish/album` sau khi cập nhật. Bản Album mặc định nằm trong Git. Các thay đổi từ trình chỉnh sửa nằm trong `parish.json` và thư mục `photos/` của máy chủ. Sao lưu cả hai trước khi di chuyển dữ liệu.

@@ -127,6 +127,15 @@ function read() {
   }
   return state;
 }
+// Only these public fields may appear in the initial HTML, even for a signed-in request.
+export function upcomingMasses() {
+  const today = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+  return read().items
+    .filter((m) => m.kind === 'mass' && m.date >= today)
+    .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
+    .slice(0, 7)
+    .map(({ date, time, title, place }) => ({ date, time, title, place }));
+}
 function change(state, command, user) {
   const { op, id, version, item } = command;
   if (user?.team !== 'board') throw denied();

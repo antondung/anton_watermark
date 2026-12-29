@@ -94,7 +94,7 @@ export function dailyReadings(s) {
    <div class="reader-calendar reader-mobile">${m ? action('view-mass', 'Chi tiết lễ', 'calendar-days', 'text-link', `data-id="${m.id}"`) : ''}${action('reading-calendar', 'Lịch tháng', 'calendar-days', 'text-link')}</div>`;
 }
 export function readingsPage(s) {
-  return `<div class="page-heading"><div><h2>Bài đọc Thánh lễ</h2><p>Chọn ngày và lễ để đọc Lời Chúa, xem bản nhạc hoặc nghe bản thu.</p></div></div>
+  return `<div class="page-heading"><div><h1>Bài đọc Thánh lễ</h1><p>Chọn ngày và lễ để đọc Lời Chúa, xem bản nhạc hoặc nghe bản thu.</p></div></div>
  <section class="readings-layout">
    <div class="panel scripture"><div class="reading-date">
     ${action('reading-shift', '', 'chevron-left', 'bare', 'data-dir="-1" aria-label="Ngày trước"')}

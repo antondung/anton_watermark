@@ -1,4 +1,5 @@
-const CACHE_NAME = 'gxtt-watermark-pwa-v44';
+const CACHE_NAME = 'gxtt-watermark-pwa-v45';
+const PUBLIC_ROUTES = ['/lich-le', '/bai-doc', '/bang-tin'];
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -7,6 +8,7 @@ const CORE_ASSETS = [
   './parish/coordination.css',
   './parish/members.js',
   './parish/hub.js',
+  './parish/public.js',
   './parish/views.js',
   './parish/readings.js?build=44',
   './parish/readings.css?build=44',
@@ -102,7 +104,7 @@ self.addEventListener('fetch', (event) => {
   // Member-only modules and media always require a current server session.
   // Keep the same versioned keys as cache.addAll, ignoring unrelated navigation parameters.
   const key = CORE_ASSETS.includes('.' + url.pathname + url.search) ? url.pathname + url.search : url.pathname;
-  const core = CORE_ASSETS.includes('.' + key);
+  const core = CORE_ASSETS.includes('.' + key) || PUBLIC_ROUTES.includes(key);
   const supplemental = /^\/assets\/[\w./-]+\.(?:ttf|woff2|otf|cube|webp|png)$/i.test(url.pathname);
   if (!core && !supplemental) return;
   if (request.mode === 'navigate' && Date.now() - checked > 3600000) {
@@ -171,7 +173,7 @@ self.addEventListener('notificationclick', (event) => {
     (async () => {
       const tabs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
       const tab = tabs.find(
-        (t) => new URL(t.url).origin === link.origin && ['/', '/index.html'].includes(new URL(t.url).pathname),
+        (t) => new URL(t.url).origin === link.origin && ['/', '/index.html', ...PUBLIC_ROUTES].includes(new URL(t.url).pathname),
       );
       if (!tab) return self.clients.openWindow(link.href);
       tab.postMessage({

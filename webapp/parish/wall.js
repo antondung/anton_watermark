@@ -21,7 +21,7 @@ export function publicPage(s, card) {
   const pictures = list.flatMap((p) => (p.photos || []).map((id, i) => ({ p, id, i }))).slice(0, 9);
   return `<section class="panel youth-cover">
    <img src="./parish/account-photo.webp" alt="Giới trẻ Thượng Thụy trước nhà thờ">
-   <div class="identity-band"><img src="./assets/icon-192.png" width="80" height="80" alt=""><div><h2>Giới trẻ Thượng Thụy</h2><p>Giáo xứ Thượng Thụy</p></div>${brandLinks}</div></section>
+   <div class="identity-band"><img src="./assets/icon-192.png" width="80" height="80" alt=""><div><h1>Bảng tin Giới trẻ Thượng Thụy</h1><p>Giới trẻ Cecilia · Giáo xứ Thượng Thụy</p></div>${brandLinks}</div></section>
    <div class="wall-columns"><div class="wall-stream">
     <h3 class="stream-heading">Bài viết mới</h3>
     ${list.map((p) => card(p, s.user)).join('') || `<section class="panel blank-wall">${empty('camera', 'Chưa có bài viết công khai', s.user?.media ? '<p>Chọn Đăng tin để chia sẻ bài viết, ảnh hoặc sự kiện đầu tiên.</p>' : '<p>Ghé Facebook hoặc TikTok để xem các hoạt động của giới trẻ.</p>')}</section>`}

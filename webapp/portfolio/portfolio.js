@@ -52,7 +52,8 @@ function applyAlbum(data) {
             img.parentElement.classList.toggle('group-shot', item.source === 'img-3045' && !item.photos);
             img.onload = () =>
               img.parentElement.classList.toggle('portrait', img.naturalHeight > img.naturalWidth);
-            document.querySelector('meta[property="og:image"]').content = url;
+            const canonical = document.querySelector('link[rel="canonical"]').href;
+            document.querySelector('meta[property="og:image"]').content = new URL(url, canonical).href;
           }
           const wide = item.photos ? cover : item.source === 'img-3045';
           img.srcset = small + ' ' + (wide ? 1080 : 640) + 'w, ' + url + ' ' + (wide ? 2256 : 1720) + 'w';
