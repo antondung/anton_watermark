@@ -19,7 +19,7 @@ Mọi người xem được **Tổng quan**, **Lịch lễ** và **Bảng tin �
 | Đăng và sửa tin công khai, sử dụng công cụ ảnh, video và AI | Không | Không | Không | Có | Có |
 | Quản lý hồ sơ, duyệt và phân quyền, khóa tài khoản, đặt lại mật khẩu cho người khác | Không | Không | Không | Không | Có |
 
-1. [Đăng ký](https://anton.duwn.id.vn/#register) bằng họ tên và tên đăng nhập riêng. Sau khi đăng ký, gửi tên đăng nhập cho quản trị viên. Hệ thống không tự gắn theo họ tên.
+1. [Đăng ký](https://gioitrethuongthuy.duwn.id.vn/#register) bằng họ tên và tên đăng nhập riêng. Sau khi đăng ký, gửi tên đăng nhập cho quản trị viên. Hệ thống không tự gắn theo họ tên.
 2. Tài khoản Điều hành đầu tiên là **Quản trị cao nhất**. Quyền này được giữ nguyên ngay cả khi thay đổi hồ sơ, không thể cấp qua đăng ký, khóa hoặc hạ quyền trong giao diện quản lý.
 3. Vào **Quản lý tài khoản → Chờ duyệt**, chọn đúng tài khoản, mở hồ sơ cần gắn và xác nhận quyền. Nếu chưa có hồ sơ, có thể duyệt trực tiếp bằng cách chọn **Thành viên**, **Ban Điều hành** hoặc **Điều hành · Truyền thông** rồi bấm **Lưu quyền**. Chọn **Chờ duyệt** để thu hồi quyền trực tiếp.
 4. Sau khi gắn, quyền theo hồ sơ thay thế quyền trực tiếp. Chọn **Ban Điều hành** kèm ban Truyền thông để cấp quyền đăng tin công khai và dùng công cụ ảnh, video. Hồ sơ có ghi chú “Thành viên ban truyền thông” cũng được nhận diện là thuộc ban này.

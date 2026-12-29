@@ -140,7 +140,7 @@ export async function handleVideoAI(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
   const remote = isWeb(req);
-  if (!remote && !local(req)) return fail(403, 'Hãy mở ứng dụng qua https://anton.duwn.id.vn hoặc localhost.');
+  if (!remote && !local(req)) return fail(403, 'Hãy mở ứng dụng qua https://gioitrethuongthuy.duwn.id.vn hoặc localhost.');
   if (req.method === 'GET') {
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
     return res.end(

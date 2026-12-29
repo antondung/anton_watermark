@@ -9,7 +9,8 @@ import { Transform } from 'node:stream';
 const token = () => randomBytes(24).toString('hex');
 const secret = process.env.VIDEO_AI_KEY || token();
 const publicAccess = process.env.VIDEO_AI_PUBLIC === '1';
-const origin = 'https://anton.duwn.id.vn';
+const origin = 'https://gioitrethuongthuy.duwn.id.vn';
+const webHosts = new Set(['gioitrethuongthuy.duwn.id.vn', 'anton.duwn.id.vn']);
 const chunk = 8 * 1024 * 1024;
 let current;
 
@@ -20,9 +21,9 @@ export function webAIInfo() {
 
 export function isWeb(req) {
   return (
-    req.headers.host === 'anton.duwn.id.vn' &&
+    webHosts.has(req.headers.host) &&
     (req.socket.encrypted || req.headers['x-forwarded-proto'] === 'https') &&
-    (!req.headers.origin || req.headers.origin === origin) &&
+    (!req.headers.origin || req.headers.origin === `https://${req.headers.host}`) &&
     (!req.headers['sec-fetch-site'] || req.headers['sec-fetch-site'] === 'same-origin')
   );
 }
@@ -86,7 +87,7 @@ export async function webJob(req, res, { fail, parseOptions, run, ready, maxSeco
   };
   if (
     req.method !== 'POST' ||
-    req.headers.origin !== origin ||
+    req.headers.origin !== `https://${req.headers.host}` ||
     req.headers['content-type'] !== 'application/octet-stream'
   )
     return fail(403, 'Yêu cầu không hợp lệ.');

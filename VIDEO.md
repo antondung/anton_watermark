@@ -4,7 +4,7 @@ Mở `chay-app-tren-may-tinh.bat` hoặc chạy `node server.mjs` rồi vào [�
 
 Nên dùng Chrome hoặc Edge trên máy tính qua localhost hoặc HTTPS. Chế độ xem nhẹ giảm kích thước khung xem trước. Độ phân giải xuất đặt riêng trong hộp thoại **Xuất video**.
 
-Để bật AI, xem [Hướng dẫn cài AI cho localhost và anton.duwn.id.vn](VIDEO-AI.md). Các chức năng dựng, chỉnh màu, nhập SRT và xuất video vẫn dùng được khi chưa cài mô hình.
+Để bật AI, xem [Hướng dẫn cài AI cho localhost và gioitrethuongthuy.duwn.id.vn](VIDEO-AI.md). Các chức năng dựng, chỉnh màu, nhập SRT và xuất video vẫn dùng được khi chưa cài mô hình.
 
 ## Dựng nhanh
 

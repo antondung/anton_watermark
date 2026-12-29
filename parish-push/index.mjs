@@ -179,7 +179,7 @@ function send(subscription, event, keys) {
     TTL: 3600,
     timeout: 10000,
     urgency: 'normal',
-    vapidDetails: { subject: process.env.PARISH_PUSH_SUBJECT || 'https://anton.duwn.id.vn/', ...keys },
+    vapidDetails: { subject: process.env.PARISH_PUSH_SUBJECT || 'https://gioitrethuongthuy.duwn.id.vn/', ...keys },
   });
 }
 const inFlight = new Set();

@@ -167,7 +167,7 @@ export function setupAudioAI(ui, library, rail, importing) {
         throw new Error('Máy chủ chưa hỗ trợ AI. Hãy cập nhật và khởi động lại server.mjs trên máy chủ.');
       const state = await response.json();
       remote = !!state.remote;
-      $('aiLocal').textContent = remote ? 'anton.duwn.id.vn' : 'Trên máy này';
+      $('aiLocal').textContent = remote ? location.hostname : 'Trên máy này';
       $('aiNotice').hidden = !remote;
       $('aiKeyRow').hidden = !state.locked;
       $('aiVoice').replaceChildren(
