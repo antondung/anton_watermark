@@ -1,4 +1,4 @@
-import { publicPages } from './public.js';
+import { publicPages, albumCards } from './public.js';
 
 export const teams = {
   media: ['Truyền thông', 'megaphone'],
@@ -187,16 +187,19 @@ function week(state) {
  ${selected.length ? massInfo(selected[0]) + (selected.length > 1 ? go('masses', `Còn ${selected.length - 1} lễ trong ngày`) : '') : empty('calendar-days', 'Chưa có lịch lễ ngày ' + shortDate(state.day), canEditMass(state.user) ? addMass('soft') : '')}`;
 }
 // Only small, published photos are needed here. The gallery and its music load on click.
-export const albumFeature = `<a class="album-feature" href="/portfolio/" target="_blank" rel="noopener"
-  aria-label="Xem Album Chuyện của chúng mình (mở thẻ mới)">
+export function albumFeature(cards = albumCards) {
+  const title = esc(cards[0].title), accent = esc(cards[0].accent);
+  return `<a class="album-feature" href="/portfolio/" target="_blank" rel="noopener"
+  aria-label="Xem Album ${title} ${accent} (mở thẻ mới)">
   <span class="album-prints" aria-hidden="true">
-    ${['thap-nen', 'ao-dai', 'san-nha-tho'].map((photo) =>
-      `<img src="/portfolio/album/${photo}-sm.webp" alt="" width="144" height="100" decoding="async">`
+    ${cards.map(({ url, source }) =>
+      `<img src="${esc(url || '/portfolio/album/' + source + '-sm.webp')}" alt="" width="144" height="100" decoding="async">`
     ).join('')}
   </span>
-  <span class="album-story">Chuyện của <em>chúng mình</em></span>
+  <span class="album-story">${title} <em>${accent}</em></span>
   <span class="album-open">Xem Album ${icon('arrow-up-right')}</span>
 </a>`;
+}
 
 export function overview(state) {
   const write = canEditMass(state.user);
@@ -222,7 +225,7 @@ export function overview(state) {
  <p>${summary}</p>
  <div class="actions">${write ? addTask() + addMass('white-btn') : `<button data-page="masses" class="solid">${icon('calendar-days')}Xem lịch lễ</button><button class="white-btn" data-page="community">${icon('speech')}Bảng tin chung</button>`}</div>
  </section>
- ${albumFeature}
+ ${albumFeature(state.albumHighlights)}
  <div class="overview-grid${state.user?.verified ? '' : ' guest-overview'}">
  ${side}
  <section class="panel week-panel"><div class="panel-heading"><h2>${icon('calendar-days')}Lịch lễ</h2>${go('masses', 'Xem lịch')}</div>

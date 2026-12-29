@@ -16,6 +16,7 @@ Mọi người xem được **Tổng quan**, **Lịch lễ** và **Bảng tin �
 |---|---|---|---|---|---|
 | Xem công việc, đăng tin nội bộ, nhắc tên, bình luận, gửi thư ẩn danh, đăng ký đổi lịch | Không | Có | Có | Có | Có |
 | Quản lý công việc và lịch lễ, phân công, xử lý hộp thư | Không | Không | Có | Có | Có |
+| Sửa Album, căn ảnh và thay chú thích | Không | Không | Có | Có | Có |
 | Đăng và sửa tin công khai, sử dụng công cụ ảnh, video và AI | Không | Không | Không | Có | Có |
 | Quản lý hồ sơ, duyệt và phân quyền, khóa tài khoản, đặt lại mật khẩu cho người khác | Không | Không | Không | Không | Có |
 
@@ -46,7 +47,9 @@ Trang kiểm tra thay đổi mỗi 20 giây và khi quay lại cửa sổ. Nếu
 ## Bảng tin và đổi lịch
 
 - Khi bấm **Album** trên Bảng tin, bài **Vì Ngoài Chúa Ra 2** (sáng tác Phùng Minh Mẫn, trình bày Angelo Band) tự phát khi thẻ Album hiện ra. Nếu trình duyệt chặn phát tự động, trang sẽ thử lại khi bạn chạm, nhấp hoặc nhấn phím trên trang. Nhạc phát lặp và tạm dừng khi chuyển thẻ. Dùng nút loa ở góc dưới bên phải để tạm dừng hoặc nghe tiếp.
-- **Album** nằm bên trái Facebook trong Bảng tin công khai. Truyền thông và quản trị viên cao nhất có thể chọn **Sửa album** để thay ảnh bìa, ảnh giới thiệu hoặc nội dung từng mục. Trong thư viện, mở ảnh rồi chọn **Sửa ảnh** để đổi ảnh và chú thích. **Khôi phục bản gốc** chỉ áp dụng cho mục đang sửa. Ảnh đã lưu hiển thị công khai.
+- Mở **Xem Album** trên Tổng quan hoặc **Album** cạnh Facebook trong Bảng tin công khai. Truyền thông và Điều hành chọn **Sửa album** để thay ảnh, sửa chú thích và tiêu đề. Trong **Trang giới thiệu**, ba mục **Tổng quan** ở cuối danh sách cho phép thay ba ảnh trên nút Album. Mục đầu tiên còn cho phép sửa tiêu đề của nút. Trong thư viện, có thể mở một ảnh rồi chọn **Sửa ảnh**.
+- Chọn **Cắt và căn ảnh**, chọn tỉ lệ có sẵn hoặc **Tự do**, rồi kéo ảnh để căn vị trí. Thu phóng bằng thanh trượt, con lăn hoặc hai ngón tay. Bấm **Áp dụng** để xem trước và **Lưu thay đổi** để công bố. Với ảnh mới, có thể bấm **Cắt ảnh** trước khi đăng. Ảnh hiển thị trong các ô thu nhỏ có thể được căn lại theo tỉ lệ của ô.
+- **Đặt lại** trong công cụ cắt lấy lại toàn khung ảnh trước khi cắt và giữ chú thích. **Khôi phục bản gốc** ở ngoài công cụ đưa cả ảnh và nội dung của mục mặc định về trạng thái ban đầu. Ảnh tải lên được thu nhỏ tối đa 2256 px ở cạnh dài. Khi cắt, hệ thống giữ bản đã thu nhỏ trước khi cắt cho người có quyền chỉnh sửa. Các ảnh mặc định trong Git hoặc ảnh vẫn được đăng ở vị trí khác có thể tiếp tục hiển thị công khai.
 - Trong **Sửa album → Thư viện ảnh**, chọn **Tạo chủ đề** rồi nhập tên sự kiện và ngày tổ chức nếu có. Dùng **Thêm ảnh** để chọn tối đa 12 ảnh mỗi lần. Có thể xem trước, bỏ ảnh hoặc điền từng chú thích trước khi đăng. Ảnh mới vào đầu danh sách. Để chuyển một ảnh có sẵn, đổi **Chủ đề** của ảnh rồi lưu. Chủ đề có ảnh mới hiện công khai. Chọn **Sửa chủ đề** để đổi tên, ngày hoặc xóa chủ đề sự kiện trống.
 - Kéo thả ảnh trong danh sách hoặc nhập **Vị trí → Chuyển** để lưu ngay thứ tự mới. Khi lọc một chủ đề, các ảnh của chủ đề khác giữ nguyên vị trí. **Xóa ảnh** gỡ ảnh khỏi thư viện sau khi xác nhận. Nếu còn dùng trong phần giới thiệu, ảnh vẫn hiển thị ở đó. Các tệp ảnh mặc định của bản phát hành vẫn nằm trong Git và có thể truy cập qua đường dẫn gốc.
 - **Công khai** hiển thị bài viết, ảnh, sự kiện sắp tới và liên kết Facebook, TikTok của giới trẻ. Truyền thông và quản trị viên cao nhất có thể đăng, sửa và xóa bài. Thành viên đã duyệt có thể thích và bình luận. Tên và bình luận trên bài công khai hiển thị cả với khách.

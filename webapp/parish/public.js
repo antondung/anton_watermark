@@ -1,6 +1,11 @@
 // Shared by the HTTP response and in-app navigation. Never use the request host for canonical URLs.
 export const siteOrigin = 'https://gioitrethuongthuy.duwn.id.vn';
 export const siteName = 'Giới trẻ Giáo xứ Thượng Thụy';
+export const albumCards = [
+  { key: 'home-1', source: 'thap-nen', label: 'Tổng quan · Ảnh 1 và tiêu đề', title: 'Chuyện của', accent: 'chúng mình' },
+  { key: 'home-2', source: 'ao-dai', label: 'Tổng quan · Ảnh 2' },
+  { key: 'home-3', source: 'san-nha-tho', label: 'Tổng quan · Ảnh 3' },
+];
 export const publicPages = {
   home: {
     path: '/',

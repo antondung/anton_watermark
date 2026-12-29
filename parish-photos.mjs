@@ -5,6 +5,7 @@ import { folder, preview, denied, error } from './parish-records.mjs';
 
 const root = join(folder, preview ? 'trial-photos' : 'photos');
 const staged = new Map();
+export const canEditAlbum = (user) => !!user?.verified && (user.media || user.team === 'board');
 const valid = (id) => typeof id === 'string' && /^[0-9a-f-]{36}$/.test(id);
 const filename = (id) => join(root, id + '.jpg');
 function discard(id) {
@@ -40,7 +41,8 @@ export async function photoRequest(req, res, user, state) {
     const data = Buffer.concat(chunks);
     if (data.length < 32 || data.readUInt16BE(0) !== 0xffd8 || data.readUInt16BE(size - 2) !== 0xffd9)
       throw error(400, 'Ảnh không hợp lệ.');
-    if ([...staged.values()].filter((owner) => owner === user.id).length >= 24)
+    // Up to 12 pictures, each with a full and small version before and after cropping.
+    if ([...staged.values()].filter((owner) => owner === user.id).length >= (canEditAlbum(user) ? 48 : 24))
       throw error(429, 'Có quá nhiều ảnh đang chờ đăng.');
     const id = randomUUID();
     mkdirSync(root, { recursive: true, mode: 0o700 });
@@ -57,7 +59,8 @@ export async function photoRequest(req, res, user, state) {
   if (
     !['GET', 'HEAD'].includes(req.method) ||
     !valid(id) ||
-    (!Object.values(state.album || {}).some((entry) => entry.photos?.includes(id)) &&
+    (!Object.values(state.album || {}).some((entry) =>
+      entry.photos?.includes(id) || (canEditAlbum(user) && entry.original?.photos?.includes(id))) &&
       !(state.posts || []).some(
         (p) => (p.type === 'public' || (p.type === 'post' && user?.verified)) && p.photos?.includes(id),
       )) ||

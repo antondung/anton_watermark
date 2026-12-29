@@ -1,3 +1,5 @@
+import { albumCards } from '../parish/public.js';
+
 // Stable keys keep edits attached to the same image even when the gallery is reordered.
 export const topics = ['Giáng Sinh', 'Thánh giá', 'Thánh lễ', 'Cầu nguyện', 'Bác ái', 'Bên nhau'];
 const collection = [
@@ -130,6 +132,7 @@ export const scenes = [
   })),
   ...chapters,
   { key: 'closing', label: 'Lời kết', source: 'gia-dinh', title: 'Hẹn gặp bạn', accent: 'ở sân nhà thờ.' },
+  ...albumCards,
 ];
 export const entries = new Map([...scenes, ...photos].map((e) => [e.key, e]));
 export const captions = new Map(photos.map((p) => [p.source, p.caption]));

@@ -8,13 +8,14 @@ import {
   defaultLibrary,
   batchLimit,
 } from './catalog.js';
+import { cropImage } from './crop.js';
 
 const dialog = document.createElement('dialog');
 dialog.id = 'album-editor';
 dialog.setAttribute('aria-labelledby', 'edit-title');
 dialog.innerHTML = `
 <form>
-  <header><div><small>Ban Truyền thông</small><h2 id="edit-title">Sửa album</h2></div>
+  <header><div><small>Truyền thông · Điều hành</small><h2 id="edit-title">Sửa album</h2></div>
     <button type="button" class="round close" aria-label="Đóng trình chỉnh sửa"></button>
   </header>
   <section class="editing-area">
@@ -66,7 +67,9 @@ dialog.innerHTML = `
         </div>
       </div>
       <section class="image-fields">
-        <div class="edit-preview"><img alt="Ảnh đang chọn" /></div>
+        <div class="edit-preview"><img alt="Ảnh đang chọn" />
+          <button type="button" class="crop-button">Cắt và căn ảnh</button>
+        </div>
         <div class="image-actions">
           <button type="button" class="upload">Thay ảnh từ máy</button>
           <input id="album-file" type="file" accept="image/jpeg,image/png,image/webp" hidden />
@@ -114,6 +117,8 @@ let state,
   copy,
   blobs,
   previewURL,
+  cropChange,
+  cropURL,
   busy = false,
   dirty = false;
 let photos = [],
@@ -137,6 +142,8 @@ function changed() {
 }
 function dropPreview() {
   if (previewURL) URL.revokeObjectURL(previewURL);
+  if (cropURL) URL.revokeObjectURL(cropURL);
+  cropURL = cropChange = null;
   blobs = null;
   previewURL = null;
   copy = null;
@@ -288,10 +295,10 @@ function select(spec) {
     input.required = !!spec.title;
     input.value = item[input.name] || '';
   }
-  $('.caption-field').hidden = !spec.limit;
-  caption.disabled = !spec.limit;
+  caption.disabled = $('.caption-field').hidden = !spec.limit && (!spec.source || spec.key.startsWith('home-'));
   caption.required = !!spec.limit;
-  caption.maxLength = spec.limit || 0;
+  caption.maxLength = spec.limit || 100;
+  caption.placeholder = spec.limit ? 'Nhập chú thích ảnh' : 'Không bắt buộc';
   caption.value = item.caption || '';
   count();
   $('.restore').disabled = !Object.keys(state.entries[spec.key] || {}).some(
@@ -382,27 +389,49 @@ $('.pick').onclick = () => {
   }
 };
 $('.upload').onclick = () => upload.click();
-async function resize(bitmap, size, quality) {
+async function resize(bitmap, size, quality, crop = { x: 0, y: 0, w: 1, h: 1 }) {
   const canvas = document.createElement('canvas');
-  const ratio = Math.min(1, size / Math.max(bitmap.width, bitmap.height));
-  canvas.width = Math.max(1, Math.round(bitmap.width * ratio));
-  canvas.height = Math.max(1, Math.round(bitmap.height * ratio));
+  const width = bitmap.naturalWidth || bitmap.width, height = bitmap.naturalHeight || bitmap.height;
+  const w = crop.w * width, h = crop.h * height;
+  const ratio = Math.min(1, size / Math.max(w, h));
+  canvas.width = Math.max(1, Math.round(w * ratio));
+  canvas.height = Math.max(1, Math.round(h * ratio));
   const ctx = canvas.getContext('2d', { alpha: false });
   ctx.fillStyle = 'white';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(bitmap, crop.x * width, crop.y * height, w, h, 0, 0, canvas.width, canvas.height);
   const jpeg = (q) => new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', q));
   let blob = await jpeg(quality);
   if (blob?.size > 2000000) blob = await jpeg(0.69);
   if (!blob || blob.size > 2000000) throw Error('Ảnh quá lớn, vui lòng chọn ảnh khác.');
   return blob;
 }
+async function renderPair(bitmap, cover, crop) {
+  return [await resize(bitmap, 2256, 0.87, crop), await resize(bitmap, cover ? 1080 : 640, 0.79, crop)];
+}
+$('.crop-button').onclick = async () => {
+  const item = copy || current(selected);
+  const src = previewURL || imageURL(item.original || item);
+  const crop = cropChange ? cropChange.crop : previewURL ? null : item.crop;
+  const result = await cropImage(src, crop, (img, rect) => renderPair(img, selected.key === 'cover', rect));
+  if (!result) return;
+  if (cropURL) URL.revokeObjectURL(cropURL);
+  cropChange = result;
+  cropURL = result.pair && URL.createObjectURL(result.pair[0]);
+  preview.src = cropURL || src;
+  changed();
+  showStatus('Đã căn ảnh. Bấm Lưu thay đổi để cập nhật Album.');
+};
 async function prepare(file, cover = false) {
-  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 32000000)
+  // Some WebKit file pickers leave the MIME type empty. We still decode and re-encode the image.
+  const allowed = file.type ? ['image/jpeg', 'image/png', 'image/webp'].includes(file.type)
+    : /\.(jpe?g|png|webp)$/i.test(file.name);
+  if (!allowed || file.size > 32000000)
     throw Error('Chọn ảnh JPG, PNG hoặc WebP tối đa 32 MB.');
   const bitmap = await createImageBitmap(file);
   try {
-    return [await resize(bitmap, 2256, 0.87), await resize(bitmap, cover ? 1080 : 640, 0.79)];
+    return await renderPair(bitmap, cover);
   } finally {
     bitmap.close();
   }
@@ -447,6 +476,24 @@ function addDraft(pair) {
   const img = new Image();
   img.alt = '';
   img.src = draft.url;
+  const crop = document.createElement('button');
+  crop.type = 'button';
+  crop.className = 'draft-crop';
+  crop.append(img, 'Cắt ảnh');
+  crop.onclick = async () => {
+    const src = URL.createObjectURL(pair[0]);
+    try {
+      const result = await cropImage(src, draft.frame?.crop, (bitmap, rect) => renderPair(bitmap, false, rect));
+      if (!result) return;
+      draft.frame = result;
+      URL.revokeObjectURL(draft.url);
+      draft.url = URL.createObjectURL((result.pair || pair)[1]);
+      img.src = draft.url;
+      changed();
+    } finally {
+      URL.revokeObjectURL(src);
+    }
+  };
   const label = document.createElement('label');
   label.textContent = 'Chú thích';
   const input = document.createElement('input');
@@ -466,7 +513,7 @@ function addDraft(pair) {
     showStatus('');
   };
   drafts.push(draft);
-  row.append(img, label, remove);
+  row.append(crop, label, remove);
   $('.new-images').append(row);
 }
 files.onchange = async () => {
@@ -522,8 +569,16 @@ async function post(url, body, type) {
 }
 async function uploadPair(pair) {
   const ids = [];
-  for (const blob of pair) ids.push((await post('/api/parish/photos', blob, 'image/jpeg')).id);
+  for (const blob of pair) {
+    blob.uploadId ??= (await post('/api/parish/photos', blob, 'image/jpeg')).id;
+    ids.push(blob.uploadId);
+  }
   return ids;
+}
+async function addFrame(cmd, frame) {
+  if (!frame) return;
+  cmd.crop = frame.crop;
+  if (frame.pair) cmd.cropped = await uploadPair(frame.pair);
 }
 async function commit(cmd, after, notice) {
   if (busy) return;
@@ -538,10 +593,14 @@ async function commit(cmd, after, notice) {
       const name = groups.find((t) => t.id === cmd.group).name;
       for (const [index, draft] of drafts.entries()) {
         showStatus('Đang tải ảnh ' + (index + 1) + ' / ' + drafts.length + '…');
-        draft.ids ??= await uploadPair(draft.pair);
-        cmd.items.push({ caption: draft.input.value.trim() || name, photos: draft.ids });
+        const item = { caption: draft.input.value.trim() || name, photos: await uploadPair(draft.pair) };
+        await addFrame(item, draft.frame);
+        cmd.items.push(item);
       }
-    } else if (cmd.action === 'edit' && !cmd.reset && blobs) cmd.photos = await uploadPair(blobs);
+    } else if (cmd.action === 'edit' && !cmd.reset) {
+      if (blobs) cmd.photos = await uploadPair(blobs);
+      await addFrame(cmd, cropChange);
+    }
     const data = await post('/api/parish/album', JSON.stringify(cmd), 'application/json');
     loadState(data);
     onSave(data);
@@ -557,7 +616,7 @@ function save(reset = false) {
   const key = selected.key;
   const cmd = { action: 'edit', key, version: current(selected).version || 0, reset };
   if (!reset) {
-    if (selected.limit) cmd.caption = caption.value.trim();
+    if (!caption.disabled) cmd.caption = caption.value.trim();
     if (selected.title) {
       cmd.title = title.value.trim();
       cmd.accent = accent.value.trim();

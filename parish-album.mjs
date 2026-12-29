@@ -7,14 +7,18 @@ import {
   galleryPhotos,
   batchLimit,
 } from './webapp/portfolio/catalog.js';
-import { validatePhotos, cleanPhotos } from './parish-photos.mjs';
+import { validatePhotos, cleanPhotos, canEditAlbum } from './parish-photos.mjs';
 import { error, denied, trim, store, parishFile } from './parish-records.mjs';
 
 export function albumView(state, user) {
+  const editable = canEditAlbum(user);
+  const entries = state.album || {};
   return {
-    entries: state.album || {},
+    entries: editable ? entries : Object.fromEntries(
+      Object.entries(entries).map(([key, { original, ...published }]) => [key, published]),
+    ),
     library: state.albumLibrary || defaultLibrary(),
-    ...(user?.media ? { actor: user.id } : {}),
+    ...(editable ? { actor: user.id } : {}),
   };
 }
 
@@ -24,6 +28,21 @@ function conflict() {
 function renditions(ids, user) {
   if (!Array.isArray(ids) || ids.length !== 2) throw error(400, 'Hãy chọn lại ảnh.');
   return validatePhotos(ids, [], user);
+}
+const photoIds = (entry) => [...(entry.photos || []), ...(entry.original?.photos || [])];
+
+// Derive the source from the selected entry, never from an arbitrary client-provided image ID.
+function frameImage(image, cmd, user) {
+  if (cmd.crop === undefined && cmd.cropped === undefined) return image;
+  const original = image.original || (image.photos ? { photos: image.photos } : { source: image.source });
+  if (cmd.crop === null && cmd.cropped === undefined) return original;
+  const { x, y, w, h } = cmd.crop || {};
+  if (![x, y, w, h].every(Number.isFinite) || x < 0 || y < 0 || w <= 0 || h <= 0 ||
+      x + w > 1.000001 || y + h > 1.000001 || Math.max(w, h) < 1 / 8 - 1e-6)
+    throw error(400, 'Khung cắt ảnh không hợp lệ.');
+  const photos = renditions(cmd.cropped, user);
+  if (photos.some((id) => original.photos?.includes(id))) throw error(400, 'Bản cắt phải khác ảnh gốc.');
+  return { original, crop: { x, y, w, h }, photos };
 }
 function requireGroup(library, id) {
   if (!albumGroups(library).some((g) => g.id === id)) throw error(400, 'Chọn một chủ đề có trong album.');
@@ -63,13 +82,13 @@ function addPhotos(library, album, cmd, user) {
     throw error(400, 'Mỗi lượt thêm từ 1 đến ' + batchLimit + ' ảnh.');
   const used = new Set();
   const keys = cmd.items.map((item) => {
-    const photos = renditions(item?.photos, user);
-    for (const id of photos) {
+    const image = frameImage({ photos: renditions(item?.photos, user) }, item, user);
+    for (const id of photoIds(image)) {
       if (used.has(id)) throw error(400, 'Ảnh bị lặp trong lần tải lên.');
       used.add(id);
     }
     const key = 'photo-user-' + randomUUID();
-    album[key] = { version: 1, photos, group, caption: trim(item.caption, 160, true) };
+    album[key] = { version: 1, ...image, group, caption: trim(item.caption, 160, true) };
     return key;
   });
   library.order.unshift(...keys);
@@ -101,6 +120,8 @@ function editEntry(library, gallery, cmd, previous, photo, user) {
     return next;
   }
   if (spec.limit) next.caption = trim(cmd.caption, spec.limit, true);
+  else if (spec.source && !spec.key.startsWith('home-') && (cmd.caption ?? previous.caption))
+    next.caption = trim(cmd.caption ?? previous.caption, 100);
   if (spec.title) {
     next.title = trim(cmd.title, 24, true);
     next.accent = trim(cmd.accent, 24, true);
@@ -108,25 +129,27 @@ function editEntry(library, gallery, cmd, previous, photo, user) {
   if (spec.source || photo) {
     if ([cmd.photos, cmd.source, cmd.copyKey].filter((v) => v !== undefined).length > 1)
       throw error(400, 'Hãy chọn một nguồn ảnh.');
-    if (cmd.photos !== undefined) next.photos = renditions(cmd.photos, user);
+    let image = previous;
+    if (cmd.photos !== undefined) image = { photos: renditions(cmd.photos, user) };
     else if (cmd.copyKey !== undefined) {
       // Only gallery entries are shareable. Never accept a reference to an arbitrary attachment.
       const from = gallery.find((p) => p.key === cmd.copyKey);
       if (!from || (from.version || 0) !== cmd.copyVersion) conflict();
-      if (from.photos) next.photos = from.photos;
-      else next.source = from.source;
+      image = from;
     } else if (cmd.source !== undefined) {
       if (!captions.has(cmd.source)) throw error(400, 'Ảnh không thuộc album.');
-      next.source = cmd.source;
-    } else if (previous.photos) next.photos = previous.photos;
-    else if (previous.source) next.source = previous.source;
+      image = { source: cmd.source };
+    }
+    const base = image.photos ? { photos: image.photos } : { source: image.source || spec.source };
+    if (image.crop) Object.assign(base, { crop: image.crop, original: image.original });
+    Object.assign(next, frameImage(base, cmd, user));
   }
   return next;
 }
 export function updateAlbum(state, cmd, user) {
-  if (!user?.media || user.id !== cmd.actor) throw denied();
+  if (!canEditAlbum(user) || user.id !== cmd.actor) throw denied();
   const action = cmd.action ?? 'edit';
-  const current = albumView(state);
+  const current = albumView(state, user);
   const gallery = galleryPhotos(current);
   const library = {
     ...current.library,
@@ -155,7 +178,7 @@ export function updateAlbum(state, cmd, user) {
       if (cmd.version !== previous.version) conflict();
       if (action === 'move') movePhoto(library, gallery, photo, cmd);
       else {
-        before = previous.photos || [];
+        before = photoIds(previous);
         if (action === 'delete') {
           library.order = library.order.filter((key) => key !== photo.key);
           delete album[photo.key];
@@ -173,6 +196,6 @@ export function updateAlbum(state, cmd, user) {
   // A cover, story or another gallery item may still use the same uploaded image.
   cleanPhotos(
     before,
-    Object.values(album).flatMap((entry) => entry.photos || []),
+    Object.values(album).flatMap(photoIds),
   );
 }

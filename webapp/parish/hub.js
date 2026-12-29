@@ -166,6 +166,7 @@ function apply(result) {
   const discussion = JSON.stringify(s.posts) !== JSON.stringify(result.posts || []);
   const changed =
     first ||
+    (s.page === 'home' && JSON.stringify(result.albumHighlights) !== JSON.stringify(s.albumHighlights)) ||
     (s.page === 'community' && discussion) ||
     JSON.stringify(result.tagPeople || []) !== JSON.stringify(s.tagPeople) ||
     swapped ||
@@ -196,6 +197,7 @@ function apply(result) {
   s.posts = result.posts || [];
   s.tagPeople = result.tagPeople || [];
   s.candidates = result.candidates || [];
+  s.albumHighlights = result.albumHighlights;
   s.massDefaults = result.massDefaults;
   s.notifications = result.notifications || [];
   s.publicKey = result.publicKey;

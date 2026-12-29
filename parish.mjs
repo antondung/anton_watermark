@@ -1,4 +1,5 @@
 import { photoRequest, cleanPhotos } from './parish-photos.mjs';
+import { albumCards } from './webapp/parish/public.js';
 import { assignmentPeople, linkMember, memberOps } from './parish-directory.mjs';
 import { directory, importDirectory, parishFile as file } from './parish-records.mjs';
 import { accountList } from './parish-auth.mjs';
@@ -126,6 +127,19 @@ function read() {
     store(file, state);
   }
   return state;
+}
+// Only the published thumbnails and the two title lines belong on the home page.
+export function albumHighlights(state) {
+  const entries = (state || read()).album || {};
+  return albumCards.map(({ key, source, title, accent }) => {
+    const saved = entries[key];
+    return {
+      url: saved?.photos ? '/api/parish/photos/' + saved.photos[1]
+        : '/portfolio/album/' + (saved?.source || source) + '-sm.webp',
+      title: saved?.title ?? title,
+      accent: saved?.accent ?? accent,
+    };
+  });
 }
 // Only these public fields may appear in the initial HTML, even for a signed-in request.
 export function upcomingMasses() {
@@ -342,6 +356,7 @@ export async function parishApi(req, res) {
       ...(user?.team === 'board' ? { candidates: assignmentPeople(state), massDefaults } : {}),
       ...(user?.verified ? { tagPeople: memberTags(user) } : {}),
       revision,
+      albumHighlights: albumHighlights(state),
       items,
       posts: communityView(state, user),
       ...(user?.verified ? reminderView(user) : {}),

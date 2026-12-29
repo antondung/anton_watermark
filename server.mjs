@@ -6,7 +6,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { handleVideoAI } from './video-ai/api.mjs';
-import { parishApi, startReminders, upcomingMasses } from './parish.mjs';
+import { parishApi, startReminders, upcomingMasses, albumHighlights } from './parish.mjs';
 import { pageAt, pageHead, publicLinks, publicPages, siteOrigin } from './webapp/parish/public.js';
 import { albumFeature, esc, longDate } from './webapp/parish/views.js';
 import { mediaAccess } from './parish-auth.mjs';
@@ -199,8 +199,16 @@ function calendarPreview() {
 }
 function renderPublic(html, page) {
   const info = publicPages[page];
+  let cards;
+  if (page === 'home') {
+    try {
+      cards = albumHighlights();
+    } catch {
+      // Show the default album invitation if the data store is unavailable.
+    }
+  }
   const content = `<section class="welcome"><h1>${info.heading}</h1><p>${info.description}</p></section>
-    ${page === 'home' ? albumFeature : ''}
+    ${page === 'home' ? albumFeature(cards) : ''}
     ${page === 'masses' ? calendarPreview() : ''}${publicLinks(page)}`;
   return html.replace(/<title>[^<]*<\/title>/, () => pageHead(page))
     .replace('<!-- public-content -->', () => content);
@@ -268,7 +276,7 @@ export function handleRequest(req, res) {
 
   const relative = path.relative(rootDir,fullPath).split(path.sep).join('/');
   const publicFile = /^(index\.html|styles\.css|sw\.js|manifest\.webmanifest|parish\/[a-z0-9-]+\.(?:css|js|svg|webp|woff2)|assets\/(?:icon-192|icon-512|icon-maskable-512|apple-touch-icon|logo-trimmed)\.png)$/.test(relative);
-  const portfolioFile = /^portfolio\/(?:index\.html|portfolio\.(?:css|js)|catalog\.js|editor\.(?:js|css)|newsreader-(?:latin|vietnamese)-(?:normal|italic)\.woff2|album\/[a-z0-9-]+\.webp)$/.test(relative);
+  const portfolioFile = /^portfolio\/(?:index\.html|portfolio\.(?:css|js)|catalog\.js|crop\.js|editor\.(?:js|css)|newsreader-(?:latin|vietnamese)-(?:normal|italic)\.woff2|album\/[a-z0-9-]+\.webp)$/.test(relative);
   const albumMusic = relative === 'portfolio/vi-ngoai-chua-ra-2.mp3';
   const readerFile = /^vendor\/pdfjs\/(?:pdf(?:-worker)?\.js|LICENSE)$/.test(relative);
   const searchFile = ['google4992ad6ad32ec7b5.html', 'sitemap.xml', 'robots.txt'].includes(relative);

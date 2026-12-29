@@ -44,6 +44,19 @@ function applyAlbum(data) {
       const url = imageURL(item),
         small = imageURL(item, true);
       img.alt = item.photos ? item.caption || item.label : captions.get(item.source);
+      if (item.key.startsWith('float-') || item.key === 'closing') {
+        const parent = img.parentElement;
+        let note = parent.querySelector('.scene-caption');
+        if (item.caption) {
+          if (!note) {
+            note = document.createElement('p');
+            note.className = 'scene-caption';
+            if (item.key === 'closing') parent.querySelector('h2').after(note);
+            else parent.append(note);
+          }
+          note.textContent = item.caption;
+        } else note?.remove();
+      }
       if (img.dataset.url !== url) {
         img.dataset.url = url;
         if (!item.key.startsWith('float-')) {

@@ -402,12 +402,43 @@
     gap: 5px;
   }
 }
+.guest-songs,
 .guest-songs > div:last-child {
-  padding: 0 20px 16px;
+  display: flex;
+  flex-direction: column;
+}
+.guest-songs > div:last-child {
+  flex: 1;
+  padding: 0 22px 12px;
   overflow-wrap: anywhere;
 }
 .guest-songs .hymns {
-  margin-top: 14px;
+  flex: 1;
+  display: grid;
+  margin-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.guest-songs .hymns li {
+  align-items: center;
+  grid-template-columns: minmax(78px, 27%) minmax(0, 1fr);
+  gap: 12px;
+  font-size: 14px;
+}
+.guest-songs .hymns li:last-child {
+  border-bottom: none;
+}
+.guest-songs .hymns strong,
+.guest-songs .hymns .reading-inline {
+  display: block;
+  max-width: 100%;
+}
+@media (max-width: 680px) {
+  .guest-songs > div:last-child {
+    padding-inline: 15px;
+  }
+  .guest-songs .hymns li {
+    padding-block: 5px;
+  }
 }
 .guest-overview .week-panel:only-child {
   grid-column: 1/-1;

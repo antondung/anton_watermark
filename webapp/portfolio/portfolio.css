@@ -553,6 +553,26 @@ h1 .serif {
 .floating img {
   height: 100%;
 }
+.floating .scene-caption {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 0.45em 0.6em;
+  font: 550 clamp(10px, 1vw, 16px)/1.25 Inter, sans-serif;
+  color: var(--ink);
+  background: #fff8f3ed;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+footer .scene-caption {
+  font-size: clamp(15px, 1.3vw, 22px);
+  line-height: 1.45;
+  max-width: 39em;
+  margin: 0 0 20px;
+  overflow-wrap: anywhere;
+}
 .f0 {
   left: 4%;
   top: 16%;
