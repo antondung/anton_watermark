@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { handleVideoAI } from './video-ai/api.mjs';
 import { parishApi, startReminders, upcomingMasses } from './parish.mjs';
 import { pageAt, pageHead, publicLinks, publicPages, siteOrigin } from './webapp/parish/public.js';
-import { esc, longDate } from './webapp/parish/views.js';
+import { albumFeature, esc, longDate } from './webapp/parish/views.js';
 import { mediaAccess } from './parish-auth.mjs';
 import { sweepAbandoned, webAIInfo } from './video-ai/jobs.mjs';
 
@@ -200,6 +200,7 @@ function calendarPreview() {
 function renderPublic(html, page) {
   const info = publicPages[page];
   const content = `<section class="welcome"><h1>${info.heading}</h1><p>${info.description}</p></section>
+    ${page === 'home' ? albumFeature : ''}
     ${page === 'masses' ? calendarPreview() : ''}${publicLinks(page)}`;
   return html.replace(/<title>[^<]*<\/title>/, () => pageHead(page))
     .replace('<!-- public-content -->', () => content);

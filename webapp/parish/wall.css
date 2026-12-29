@@ -92,14 +92,25 @@
   border-radius: 12px;
   padding: 10px 14px;
   gap: 8px;
-  transition: 0.2s;
+  transition: background-color 0.2s, border-color 0.2s;
 }
 .networks a:hover {
   border-color: #75a3a1;
   background: #f1f8f6;
 }
 .networks .portfolio-link {
-  color: var(--primary);
+  background: #114e50;
+  border-color: #114e50;
+  color: #fff9eb;
+  box-shadow: 0 3px 0 #dca753;
+}
+.networks .portfolio-link .glyph {
+  color: #ffda8c;
+  width: 19px;
+  height: 19px;
+}
+.networks .portfolio-link:is(:hover, :focus-visible) {
+  background: #0b3a3c;
 }
 @media (max-width: 540px) {
   .hub .networks a {
@@ -572,6 +583,10 @@
     gap: 12px;
     padding: 15px 14px;
   }
+  .identity-band > div:not(.networks) {
+    flex: 1;
+    min-width: 0;
+  }
   .hub .identity-band h1 {
     font-size: 20px;
   }
@@ -584,11 +599,13 @@
     aspect-ratio: 1.85;
   }
   .networks {
-    width: 100%;
+    flex: 0 0 100%;
+    display: grid;
+    grid-template-columns: 1fr 1.15fr 1fr;
     gap: 7px;
   }
   .networks a {
-    flex: 1;
+    min-height: 44px;
     justify-content: center;
     padding: 8px 5px;
     font-size: 12px;
@@ -657,6 +674,9 @@
   }
   .hub .identity-band h1 {
     font-size: 17px;
+  }
+  .identity-band :is(h1, p) {
+    text-wrap: balance;
   }
   .identity-band > img {
     width: 37px;

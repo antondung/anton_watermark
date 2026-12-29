@@ -1,3 +1,5 @@
+import { publicPages } from './public.js';
+
 export const teams = {
   media: ['Truyền thông', 'megaphone'],
   liturgy: ['Phụng vụ', 'book-open'],
@@ -184,6 +186,18 @@ function week(state) {
    .join('')}</div>
  ${selected.length ? massInfo(selected[0]) + (selected.length > 1 ? go('masses', `Còn ${selected.length - 1} lễ trong ngày`) : '') : empty('calendar-days', 'Chưa có lịch lễ ngày ' + shortDate(state.day), canEditMass(state.user) ? addMass('soft') : '')}`;
 }
+// Only small, published photos are needed here. The gallery and its music load on click.
+export const albumFeature = `<a class="album-feature" href="/portfolio/" target="_blank" rel="noopener"
+  aria-label="Xem Album Chuyện của chúng mình (mở thẻ mới)">
+  <span class="album-prints" aria-hidden="true">
+    ${['thap-nen', 'ao-dai', 'san-nha-tho'].map((photo) =>
+      `<img src="/portfolio/album/${photo}-sm.webp" alt="" width="144" height="100" decoding="async">`
+    ).join('')}
+  </span>
+  <span class="album-story">Chuyện của <em>chúng mình</em></span>
+  <span class="album-open">Xem Album ${icon('arrow-up-right')}</span>
+</a>`;
+
 export function overview(state) {
   const write = canEditMass(state.user);
   const open = state.tasks.filter((t) => t.status !== 'done');
@@ -204,10 +218,11 @@ export function overview(state) {
       : 'Cùng xem lịch lễ và thánh ca của giáo xứ.';
   return `<section class="welcome">
  <div class="today">${icon('calendar-days')}${longDate(today())}</div>
- <h1>Giới trẻ Giáo xứ <span>Thượng Thụy</span></h1>
+ <h1>${publicPages.home.heading}</h1>
  <p>${summary}</p>
  <div class="actions">${write ? addTask() + addMass('white-btn') : `<button data-page="masses" class="solid">${icon('calendar-days')}Xem lịch lễ</button><button class="white-btn" data-page="community">${icon('speech')}Bảng tin chung</button>`}</div>
  </section>
+ ${albumFeature}
  <div class="overview-grid${state.user?.verified ? '' : ' guest-overview'}">
  ${side}
  <section class="panel week-panel"><div class="panel-heading"><h2>${icon('calendar-days')}Lịch lễ</h2>${go('masses', 'Xem lịch')}</div>

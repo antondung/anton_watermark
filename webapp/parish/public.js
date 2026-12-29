@@ -5,7 +5,7 @@ export const publicPages = {
   home: {
     path: '/',
     label: 'Trang chủ',
-    heading: siteName,
+    heading: 'Giới Trẻ Cecilia <span>Giáo Xứ Thượng Thụy</span>',
     about: 'Giới trẻ Cecilia',
     guide: 'Ở Giáo xứ Thượng Thụy, chúng mình cùng tập hát, đọc sách và phục vụ trong Thánh lễ. Mời bạn ghé album của Giới trẻ Thượng Thụy để xem những buổi cầu nguyện, đêm Giáng Sinh và những chuyến đi bác ái.',
     title: siteName + ' | Giới trẻ Cecilia',
@@ -57,7 +57,7 @@ export function publicLinks(page) {
   const links = Object.entries(publicPages)
     .filter(([key]) => key !== page)
     .map(([, item]) => `<a href="${item.path}">${item.label}</a>`);
-  links.push('<a href="/portfolio/">Album ảnh</a>');
+  links.push('<a class="album-shortcut" href="/portfolio/">Album ảnh <span aria-hidden="true">↗</span></a>');
   return `<aside class="parish-links" aria-label="Khám phá Giới trẻ Thượng Thụy">
     <h2>${about}</h2><p>${guide}</p>
     <nav aria-label="Các trang công khai">${links.join('')}</nav>

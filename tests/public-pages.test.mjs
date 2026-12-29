@@ -55,8 +55,14 @@ test('public pages are crawlable without a session or JavaScript', async (t) => 
     descriptions.add(html.match(/<meta\s+name="description"\s+content="([^"]+)"/)[1]);
     if (path === '/') {
       const body = html.split('<body>')[1];
-      for (const text of ['Giới trẻ Giáo xứ Thượng Thụy', 'Giới trẻ Thượng Thụy', 'Giới trẻ Cecilia'])
+      const heading = body.match(/<h1>(.*?)<\/h1>/)[1].replace(/<[^>]*>/g, '');
+      assert.equal(heading, 'Giới Trẻ Cecilia Giáo Xứ Thượng Thụy');
+      for (const text of ['Giới trẻ Thượng Thụy', 'Giới trẻ Cecilia'])
         assert.ok(body.includes(text));
+      assert.match(body, /<a class="album-feature" href="\/portfolio\/"[^>]*>[\s\S]*?Xem Album/);
+      const previews = [...body.matchAll(/<img src="(\/portfolio\/album\/[\w-]+-sm\.webp)"/g)];
+      assert.equal(previews.length, 3);
+      for (const [, src] of previews) assert.equal((await get(src)).status, 200);
       for (const dest of routes.slice(1)) assert.ok(body.includes('href="' + dest + '"'));
     }
     if (path === '/lich-le') assert.match(html, /A &amp; B &lt;C&gt;/);
