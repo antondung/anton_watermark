@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gxtt-watermark-pwa-v39';
+const CACHE_NAME = 'gxtt-watermark-pwa-v40';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -8,8 +8,8 @@ const CORE_ASSETS = [
   './parish/members.js',
   './parish/hub.js',
   './parish/views.js',
-  './parish/readings.js',
-  './parish/readings.css',
+  './parish/readings.js?build=48af8ef',
+  './parish/readings.css?build=48af8ef',
   './parish/forms.js',
   './parish/icons.svg',
   './parish/parish.webp',
@@ -25,7 +25,7 @@ const CORE_ASSETS = [
   './parish/admin.js',
   './parish/wall.js',
   './parish/wall.css',
-  './parish/mobile.css',
+  './parish/mobile.css?build=48af8ef',
   './parish/entry.js',
   './styles.css',
   './manifest.webmanifest',
@@ -100,7 +100,9 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
   // Member-only modules and media always require a current server session.
-  const core = CORE_ASSETS.includes('.' + url.pathname);
+  // Keep the same versioned keys as cache.addAll, ignoring unrelated navigation parameters.
+  const key = CORE_ASSETS.includes('.' + url.pathname + url.search) ? url.pathname + url.search : url.pathname;
+  const core = CORE_ASSETS.includes('.' + key);
   const supplemental = /^\/assets\/[\w./-]+\.(?:ttf|woff2|otf|cube|webp|png)$/i.test(url.pathname);
   if (!core && !supplemental) return;
   if (request.mode === 'navigate' && Date.now() - checked > 3600000) {
@@ -139,11 +141,11 @@ self.addEventListener('fetch', (event) => {
         if (res.status !== 200 || res.type !== 'basic') return;
         const copy = res.clone();
         const storage = await cache;
-        return storage.put(url.pathname, copy);
+        return storage.put(key, copy);
       })
       .catch(() => {}),
   );
-  event.respondWith(network.catch(async () => (await cache).match(url.pathname)));
+  event.respondWith(network.catch(async () => (await cache).match(key)));
 });
 
 self.addEventListener('push', (event) => {

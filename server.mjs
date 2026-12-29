@@ -235,7 +235,7 @@ export function handleRequest(req, res) {
   }
   fs.stat(fullPath, (err, stat) => {
     if (err || !stat.isFile()) {
-      res.writeHead(404);
+      res.writeHead(404, { 'Cache-Control': 'no-store' });
       res.end('Not found');
       return;
     }

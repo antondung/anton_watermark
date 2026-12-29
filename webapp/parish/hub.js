@@ -56,7 +56,7 @@ import {
   passageForm,
   prepareEditor,
   savePassage,
-} from './readings.js';
+} from './readings.js?build=48af8ef';
 import { formTask, formMass, formData, detail, textMass, resultRows } from './forms.js';
 
 const $ = (id) => document.getElementById(id);
