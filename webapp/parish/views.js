@@ -123,13 +123,23 @@ export function focusDate(s, day, allowNext = false) {
     day
   );
 }
+export const songKeys = ['entrance', 'psalm', 'alleluia', 'offertory', 'communion', 'closing'];
+export function readingLink(day, key, label, massId) {
+  return action(
+    'read-section',
+    esc(label),
+    '',
+    'reading-inline',
+    `data-day="${day}" data-mass="${massId}" data-section="${key}"`,
+  );
+}
 const roleList = (r) =>
-  `<dl class="roles">${roles.map(([key, name, symbol]) => `<div><dt>${icon(symbol)}${name}</dt><dd class="${r[key] ? '' : 'pending'}">${esc(r[key] || 'Chưa phân công')}</dd></div>`).join('')}</dl>`;
+  `<dl class="roles">${roles.map(([key, name, symbol]) => `<div><dt>${icon(symbol)}${['readers', 'reader2', 'psalm'].includes(key) ? readingLink(r.date, key, name, r.id) : name}</dt><dd class="${r[key] ? '' : 'pending'}">${esc(r[key] || 'Chưa phân công')}</dd></div>`).join('')}</dl>`;
 export function songList(r) {
   return `<ol class="hymns">${parts
     .map((name, i) => {
       const [title, ...notes] = (r.songs[i] || 'Chưa chọn bài').split('\n');
-      return `<li><span>${name}</span><div><strong>${esc(title)}</strong>${notes.length ? `<small>${esc(notes.join('\n'))}</small>` : ''}</div></li>`;
+      return `<li><span>${name}</span><div><strong>${readingLink(r.date, songKeys[i], title, r.id)}</strong>${notes.length ? `<small>${esc(notes.join('\n'))}</small>` : ''}</div></li>`;
     })
     .join('')}</ol>`;
 }
@@ -313,7 +323,7 @@ export function massPage(s) {
        `data-scope="${key}" aria-pressed="${s.scope === key}"`,
      ),
    )
-   .join('')}</div>
+   .join('')}${action('reading-day', 'Bài đọc', 'book-open', '', `data-day="${s.day}"`)}</div>
  <div class="tools-row calendar-controls">${navDates('month')}<b>${monthName(s.day)}</b>${action('today', 'Hôm nay', '', 'white-btn')}
  ${viewChoice(s.calendar, [
    ['month', 'Lịch tháng', 'calendar-days'],

@@ -184,14 +184,15 @@ async function body(req, album = false) {
 // Compare the final assignments, including approved swaps and newly linked profiles.
 function trackReadings(items) {
   const previous = new Map(items.filter((r) => r.kind === 'mass').map((r) => [r.id, { ...r.links }]));
-  return () => {
+  return (swap = false) => {
     const now = Date.now();
     for (const mass of items) {
       if (mass.kind !== 'mass') continue;
       for (const field of ['readers', 'reader2', 'psalm']) {
         const account = mass.links?.[field];
         if (previous.get(mass.id)?.[field] === account) continue;
-        if (account && !account.startsWith('person-')) (mass.readingAt ??= {})[field] = now;
+        // Swaps have their own immediate receipt. Scheduled reminders still follow the new links.
+        if (!swap && account && !account.startsWith('person-')) (mass.readingAt ??= {})[field] = now;
         else if (mass.readingAt) delete mass.readingAt[field];
       }
     }
@@ -208,6 +209,10 @@ export async function parishApi(req, res) {
   };
   try {
     const ctx = connection(req, res);
+    if (req.url.startsWith('/api/parish/readings/')) {
+      const {readingRequest} = await import('./parish-readings.mjs');
+      return await readingRequest(req,res,ctx,read,respond);
+    }
     if (req.url.startsWith('/api/parish/photos')) {
       const { user } = await authorize(ctx, null);
       await photoRequest(req, res, user, req.method === 'POST' ? null : read());
@@ -223,6 +228,7 @@ export async function parishApi(req, res) {
     // Keep the main site available during a partial rollout of the album.
     // Load before reading state so concurrent edits cannot race across an await.
     const albumApi = album ? await import('./parish-album.mjs') : null;
+    const readingsApi = cmd?.op === 'delete' ? await import('./parish-readings.mjs') : null;
     const auth = await authorize(ctx, cmd);
     const state = read();
     let user = auth.user;
@@ -236,6 +242,7 @@ export async function parishApi(req, res) {
       importDirectory(cmd.rows, user);
     } else if (['create', 'update', 'delete', ...memberOps].includes(cmd?.op) || communityOps.includes(cmd?.op)) {
       const recordAssignments = trackReadings(state.items);
+      const deletedPages = readingsApi && state.items.find(r => r.id === cmd.id)?.passages;
       const oldPhotos = ['editPost', 'removePost'].includes(cmd.op)
         ? state.posts?.find((p) => p.id === cmd.post)?.photos || []
         : [];
@@ -244,9 +251,10 @@ export async function parishApi(req, res) {
         markChanged(state);
       } else if (communityOps.includes(cmd.op)) changeCommunity(state, cmd, user);
       else change(state, cmd, user);
-      recordAssignments();
+      recordAssignments(cmd.op === 'volunteer');
       state.revision++;
       store(file, state);
+      if (deletedPages) readingsApi.discardFiles(deletedPages);
       if (['publish', 'editPost', 'removePost'].includes(cmd.op)) {
         const after = cmd.op === 'publish' ? state.posts[0] : state.posts.find((p) => p.id === cmd.post);
         cleanPhotos(oldPhotos, after?.photos || []);

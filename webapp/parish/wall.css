@@ -438,14 +438,27 @@
   color: #12615e;
   background: #e8f5f0;
 }
+.hub .swap-guide {
+  padding: 0 18px;
+  margin-bottom: 17px;
+  background: #ecf5f1;
+  color: #164e4b;
+}
+.swap-guide summary {
+  cursor: pointer;
+  font-weight: 650;
+  line-height: 1.5;
+  padding: 13px 0;
+}
+.hub .post-state.swap-complete {
+  color: #14574b;
+  background: #e1f4eb;
+}
 .hub .swap-steps {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 18px;
-  padding: 19px 22px;
-  margin-bottom: 17px;
-  background: #ecf5f1;
-  color: #164e4b;
+  padding: 3px 0 17px;
 }
 .swap-steps b {
   font-size: 14px;

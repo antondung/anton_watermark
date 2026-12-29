@@ -45,6 +45,18 @@ import {
   findText,
   empty,
 } from './views.js';
+import {
+  readingsPage,
+  dailyReadings,
+  dailyServices,
+  sectionKey,
+  selectedMass,
+  mountReader,
+  stopReader,
+  passageForm,
+  prepareEditor,
+  savePassage,
+} from './readings.js';
 import { formTask, formMass, formData, detail, textMass, resultRows } from './forms.js';
 
 const $ = (id) => document.getElementById(id);
@@ -52,6 +64,7 @@ const pages = {
   home: 'Tổng quan',
   tasks: 'Công việc',
   masses: 'Lịch lễ',
+  readings: 'Bài đọc',
   tools: 'Ban Truyền thông',
   auth: 'Tài khoản',
   community: 'Bảng tin',
@@ -64,6 +77,9 @@ const main = $('entryScreen'),
   dialog = $('hubDialog');
 const s = {
   day: today(),
+  readingDay: today(),
+  readingSection: 'readers',
+  readingMass: '',
   tasks: [],
   masses: [],
   mode: 'rows',
@@ -128,6 +144,9 @@ function request(command) {
 }
 function apply(result) {
   const first = !s.ready;
+  // Leave the current audio player and PDF page intact when unrelated posts or tasks change.
+  const readingSnapshot = () => JSON.stringify(s.masses.filter((m) => m.date === s.readingDay));
+  const previousReading = s.page === 'readings' && $('readingBody') && !s.error ? readingSnapshot() : null;
   const swapped =
     result.user?.id !== s.user?.id ||
     result.user?.team !== s.user?.team ||
@@ -222,7 +241,8 @@ function apply(result) {
       }
     }
   }
-  if (changed && !(s.page === 'auth' && !swapped && $('loginForm'))) draw();
+  const keepReader = !swapped && previousReading !== null && previousReading === readingSnapshot();
+  if (changed && !keepReader && !(s.page === 'auth' && !swapped && $('loginForm'))) draw();
 }
 function defaultDay() {
   const now = today();
@@ -278,6 +298,11 @@ async function mutate(command, message) {
             : 'all';
     if (command.item?.kind === 'mass') {
       s.day = command.item.date;
+      if (s.page === 'readings') {
+        s.readingDay = s.day;
+        s.readingMass = command.id || result.items[0].id;
+        history.replaceState({}, '', readingHash());
+      }
       if (!isMajor(command.item)) s.scope = 'all';
       s.q = '';
     } else if (command.item && command.op === 'create') {
@@ -437,10 +462,12 @@ function draw() {
     home: overview,
     tasks: tasksPage,
     masses: massPage,
+    readings: readingsPage,
     members: membersPage,
     accounts: accountsPage,
     community: communityPage,
   }[s.page](s);
+  if (s.page === 'readings') mountReader(s);
   if (focus && $('filterQuery')) {
     $('filterQuery').focus({ preventScroll: true });
     $('filterQuery').setSelectionRange(...focus);
@@ -460,8 +487,41 @@ function showMass(id) {
   if (r) modal(r.title, detail(r, canEditMass(s.user), s.user), r);
   else notify('Lịch này không còn trong danh sách.');
 }
+function validReadingDate(day) {
+  return (
+    /^[1-9]\d{3}-\d{2}-\d{2}$/.test(day) &&
+    Number.isFinite(Date.parse(day)) &&
+    new Date(day).toISOString().slice(0, 10) === day
+  );
+}
+function readingHash() {
+  return '#readings/' + s.readingDay + '/' + (s.readingMass || 'day') + '/' + s.readingSection;
+}
+function openReadings(day, massId = '', key = 'readers', daily = false) {
+  if (!validReadingDate(day)) return;
+  if (dialog.open) dialog.close();
+  s.readingDay = day;
+  s.readingSection = sectionKey(key);
+  s.readingMass = massId;
+  s.showDailySource = daily;
+  if (s.page !== 'readings') route('readings');
+  else if ($('readingDate')) {
+    // WebKit may commit the date on pointer-down. Keep the day buttons mounted for the click.
+    if ($('readingDate').value !== day) $('readingDate').value = day;
+    $('dailyReadings').innerHTML = dailyReadings(s);
+    $('dailyServices').innerHTML = dailyServices(s);
+    mountReader(s);
+  }
+  history.replaceState({}, '', readingHash());
+}
 function followLocation() {
-  const [page, id] = location.hash.slice(1).split('/');
+  const [page, id, massId, part] = location.hash.slice(1).split('/');
+  if (page === 'readings') {
+    s.readingDay = validReadingDate(id) ? id : today();
+    s.readingMass = /^[a-z0-9-]{1,64}$/.test(massId || '') && massId !== 'day' ? massId : '';
+    s.readingSection = sectionKey(part);
+    s.showDailySource = false;
+  }
   if (page === 'community' && id && s.ready) return jumpPost(id, false);
   if (page === 'tasks' && id && s.ready && s.user) {
     route('tasks', false);
@@ -500,6 +560,7 @@ function launch(page) {
 }
 function route(page, record = true) {
   setSidebar(false);
+  if (s.page === 'readings') stopReader();
   const registering = page === 'register';
   const previousAccess = s.access;
   if (registering) page = 'auth';
@@ -524,7 +585,7 @@ function route(page, record = true) {
   if (dialog.open) dialog.close();
   if (s.page !== page) s.q = '';
   if (page === 'home' && s.page !== 'home') s.day = defaultDay();
-  if (page === 'masses' && s.page !== 'masses') s.day = focusDate(s, s.day, true);
+  if (page === 'masses' && s.page !== 'masses' && s.page !== 'readings') s.day = focusDate(s, s.day, true);
   s.page = page;
   $('sectionTitle').textContent = pages[page] || studios[page];
   document.title = $('sectionTitle').textContent + ' · Giới trẻ Thượng Thụy';
@@ -562,7 +623,8 @@ function modal(title, html, r) {
   dialog.setAttribute('aria-labelledby', 'sheetTitle');
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
-  dialog.querySelector('input:not([type=checkbox])')?.focus({ preventScroll: true });
+  if (!matchMedia('(pointer: coarse)').matches)
+    dialog.querySelector('input:not([type=checkbox])')?.focus({ preventScroll: true });
 }
 function editTask(r, status) {
   modal(
@@ -576,7 +638,7 @@ function editMass(r, copy = false) {
   if (copy) initial = { ...r, date: move(r.date, 7), id: undefined, solemn: false };
   modal(
     copy ? 'Nhân bản lịch lễ' : r ? 'Chỉnh sửa lịch lễ' : 'Thêm lịch lễ',
-    formMass(initial, s.day, peopleForAssignment(s)),
+    formMass(initial, s.page === 'readings' ? s.readingDay : s.day, peopleForAssignment(s)),
     copy ? undefined : r,
   );
 }
@@ -669,30 +731,28 @@ function handleAction(b) {
     case 'offer':
       modal('Nhận thay hoặc đổi lịch', offer(s, p), p);
       break;
+    case 'confirm-offer':
+      if (p.helper && confirm(confirmSwap(p)))
+        mutate({ op: 'volunteer', post: p.id, version: p.version }, 'Đổi lịch thành công.');
+      break;
+    case 'decline':
+      if (confirm('Từ chối đổi lịch? Người đăng sẽ nhận thông báo và yêu cầu vẫn mở cho thành viên khác.'))
+        mutate({ op: 'decline', post: p.id, version: p.version }, 'Bạn đã từ chối đổi lịch.');
+      break;
     case 'closePost':
-    case 'removePost':
-    case 'withdraw':
-    case 'approve':
-    case 'reject': {
+    case 'removePost': {
       const question = {
-        closePost: 'Đóng trao đổi này?',
+        closePost: p.slot ? 'Hủy yêu cầu đổi lịch và giữ nguyên phân công?' : 'Đóng trao đổi này?',
         removePost: 'Xóa bài và mọi phản hồi?',
-        withdraw: 'Rút đề nghị này?',
-        approve: p.slot && p.helper ? confirmSwap(p) : 'Duyệt đổi lịch?',
-        reject: 'Từ chối đề nghị này?',
       };
-      if (confirm(question[a]))
-        mutate(
-          { op: a, post: p.id, version: p.version },
-          a === 'approve' ? 'Đã cập nhật lịch phục vụ.' : 'Đã cập nhật bảng tin.',
-        );
+      if (confirm(question[a])) mutate({ op: a, post: p.id, version: p.version }, 'Đã cập nhật bảng tin.');
       break;
     }
     case 'push':
       togglePush();
       break;
     case 'sidebar':
-      if (matchMedia('(max-width: 880px)').matches) setSidebar(true);
+      if (matchMedia('(max-width: 1010px)').matches) setSidebar(true);
       else document.body.classList.toggle('rail-hidden');
       break;
     case 'close':
@@ -756,6 +816,44 @@ function handleAction(b) {
       if (u && !u.primary && u.id !== s.user.id) modal('Cài đặt tài khoản', memberForm(u), u);
       break;
     }
+    case 'read-section': {
+      const mass = b.dataset.mass ? current(b.dataset.mass) : selectedMass(s);
+      if (b.dataset.mass && mass?.kind !== 'mass') return notify('Lễ này không còn trong lịch.');
+      openReadings(mass?.date || day || s.readingDay, mass?.id, b.dataset.section);
+      break;
+    }
+    case 'daily-source':
+      openReadings(s.readingDay, selectedMass(s)?.id, s.readingSection, true);
+      break;
+    case 'edit-reading': {
+      const mass = selectedMass(s);
+      if (!mass || !canEditMass(s.user)) return;
+      modal('Bài đọc và thánh ca', passageForm(mass, s.readingSection), mass);
+      prepareEditor($('passageForm'), mass, showError);
+      break;
+    }
+    case 'remove-reading':
+      if (
+        $('passageForm') &&
+        confirm('Gỡ bản văn, bản nhạc và bản thu của phần này? Tên bài hát trong lịch lễ vẫn được giữ.')
+      )
+        publishReading($('passageForm'), true);
+      break;
+    case 'reading-day':
+      openReadings(day);
+      break;
+    case 'reading-today':
+      openReadings(today());
+      break;
+    case 'reading-shift':
+      openReadings(move(s.readingDay, Number(dir)));
+      break;
+    case 'reading-calendar':
+      s.scope = 'all';
+      s.calendar = 'month';
+      s.day = s.readingDay;
+      route('masses');
+      break;
     case 'scope':
       s.scope = b.dataset.scope;
       s.day = focusDate(s, s.day);
@@ -765,10 +863,11 @@ function handleAction(b) {
       modal(
         'Giới trẻ Thượng Thụy',
         `<div class="sheet guide"><h3>Điều phối</h3>
- <p>Mọi người có thể xem Tổng quan và Lịch lễ. Thành viên đã duyệt xem được công việc và bảng tin nội bộ. Ban Điều hành giao việc, cập nhật lịch lễ và duyệt đổi lịch. Chỉ quản trị viên cao nhất phân quyền.</p>
+ <p>Mọi người có thể xem Tổng quan và Lịch lễ. Thành viên đã duyệt xem được công việc và bảng tin nội bộ. Ban Điều hành giao việc và cập nhật lịch lễ. Chỉ quản trị viên cao nhất phân quyền.</p>
  <p>Bảng tin công khai dành cho mọi người. Để vào phần Nội bộ, đăng ký rồi gửi tên đăng nhập cho quản trị viên để được gắn hồ sơ hoặc duyệt. Mở chuông để bật thông báo trên thiết bị.</p>
- <h3>Đổi lịch đọc và hát đáp ca</h3><p>Chọn phần đã gắn tài khoản trong Lịch lễ hoặc Bảng tin → Nội bộ → Đổi lịch. Người khác có thể nhận thay hoặc đổi bằng lịch của họ. Phân công cũ vẫn có hiệu lực cho đến khi Ban Điều hành duyệt.</p>
+ <h3>Đổi lịch đọc và hát đáp ca</h3><p>Chọn phần đã gắn tài khoản trong Lịch lễ hoặc Bảng tin → Nội bộ → Đổi lịch. Người xác nhận đầu tiên sẽ nhận thay hoặc đổi hai buổi ngay. Cả hai bên đều được báo kết quả. Nếu người được nhờ từ chối thì người khác vẫn có thể nhận.</p>
  <p>Lịch hát 2027 được nhập từ Excel. Dấu * báo cần đối chiếu lễ riêng với lịch mới của giáo phận.</p>
+ <h3>Bài đọc và thánh ca</h3><p>Nhấn tên bài đọc hoặc bài hát để xem ngay trên trang. Trong Bài đọc, chọn ngày, lễ rồi chọn mục muốn xem. Tài khoản Điều hành có thể thêm văn bản, bản nhạc và bản thu cho từng phần.</p>
  <h3>Khu vực làm việc Ban Truyền thông</h3><p>Ảnh và dự án video nằm trên thiết bị của bạn. Công việc và lịch lễ được lưu chung trên máy chủ của ứng dụng.</p>
  ${action('install', 'Cài ứng dụng', 'download')}</div>`,
       );
@@ -926,10 +1025,36 @@ function linkCommand(person, accountId, name, access, profile) {
     access,
   };
 }
+async function publishReading(form, remove = false) {
+  if (busy || !canEditMass(s.user) || !editing) return;
+  busy = true;
+  serial++;
+  const mass = editing;
+  const submit = form.querySelector('[type=submit]');
+  const before = submit.textContent;
+  submit.textContent = 'Đang lưu…';
+  dialog.inert = true;
+  try {
+    await savePassage(form, mass, s.user, remove);
+    s.readingMass = mass.id;
+    history.replaceState({}, '', readingHash());
+    dialog.close();
+    notify(remove ? 'Đã gỡ nội dung.' : 'Đã lưu nội dung cho lễ này.');
+  } catch (err) {
+    showError(err.message || 'Không lưu được. Hãy kiểm tra kết nối.');
+    return;
+  } finally {
+    dialog.inert = false;
+    submit.textContent = before;
+    busy = false;
+  }
+  await refresh();
+}
 async function submit(event) {
   event.preventDefault();
   const form = event.target;
   if (busy) return;
+  if (form.id === 'passageForm') return publishReading(form);
   if (form.id === 'chooseProfile') {
     const u = editing,
       person = s.directory.find((p) => p.id === form.elements.person.value);
@@ -975,16 +1100,21 @@ async function submit(event) {
     const tags = new FormData(form).getAll('tags');
     const values = Object.fromEntries(new FormData(form));
     const [massId, field] = (values.duty || '').split('/');
+    const dutyVersion = massId ? Number(form.elements.duty.selectedOptions[0].dataset.version) : undefined;
     if (form.id === 'replyForm')
       return mutate({ op: 'reply', post: editing.id, text: values.text, tags }, 'Đã gửi phản hồi.');
     if (form.id === 'offerForm')
       return mutate(
-        { op: 'volunteer', post: editing.id, version: editing.version, massId, field },
-        'Đã gửi đề nghị tới Ban Điều hành.',
+        { op: 'volunteer', post: editing.id, version: editing.version, massId, field, dutyVersion },
+        'Đổi lịch thành công.',
       );
     return mutate(
-      { op: 'publish', type: form.dataset.type, text: values.text, massId, field, tags },
-      isInbox(form.dataset.type) ? 'Đã gửi ẩn danh đến Ban Điều hành.' : 'Đã đăng lên bảng tin.',
+      { op: 'publish', type: form.dataset.type, text: values.text, massId, field, dutyVersion, tags },
+      isInbox(form.dataset.type)
+        ? 'Đã gửi ẩn danh đến Ban Điều hành.'
+        : form.dataset.type === 'swap'
+          ? 'Đã đăng yêu cầu đổi lịch.'
+          : 'Đã đăng lên bảng tin.',
     );
   }
   if (form.id === 'directoryForm') {
@@ -1096,6 +1226,11 @@ export function startParish({ enterWorkflow, showToast }) {
     const b = event.target.closest('.hub button');
     if (!b || busy) return;
     if (b.dataset.page) {
+      if (b.dataset.page === 'readings') {
+        setSidebar(false);
+        if (s.page !== 'readings') openReadings(s.page === 'masses' ? s.day : today());
+        return;
+      }
       if (b.dataset.page === 'members') {
         s.rosterQuery = '';
       }
@@ -1105,6 +1240,7 @@ export function startParish({ enterWorkflow, showToast }) {
         s.q = '';
       }
       if (b.dataset.page === 'masses') {
+        if (s.page === 'readings') s.day = s.readingDay;
         s.calendar = 'month';
         s.scope = 'all';
         s.q = '';
@@ -1130,6 +1266,30 @@ export function startParish({ enterWorkflow, showToast }) {
     }
   };
   dialog.onchange = (e) => {
+    if (e.target.name === 'duty' && e.target.form?.id === 'postForm') {
+      const choice = e.target.selectedOptions[0];
+      const preview = $('dutyPreview');
+      preview.hidden = !choice.value;
+      preview.textContent = choice.value ? choice.textContent : '';
+      const form = e.target.form;
+      for (const input of form.querySelectorAll('input[name="tags"]')) {
+        input.disabled = input.value === choice.dataset.account;
+        if (input.disabled) input.checked = false;
+      }
+      const search = form.querySelector('[data-tag-search]');
+      if (search) tagInput(search);
+      return;
+    }
+    if (e.target.name === 'duty' && e.target.form?.id === 'offerForm') {
+      const choice = e.target.selectedOptions[0];
+      const preview = $('exchangePreview');
+      preview.hidden = !choice.value;
+      preview.textContent = choice.value ? editing.slot.name + ' sẽ nhận ' + choice.textContent + '.' : '';
+      e.target.form.querySelector('[type="submit"]').textContent = choice.value
+        ? 'Xác nhận đổi hai buổi'
+        : 'Xác nhận nhận thay';
+      return;
+    }
     if (e.target.id === 'storyFiles') {
       const form = e.target.form;
       $('formError').hidden = true;
@@ -1194,12 +1354,20 @@ export function startParish({ enterWorkflow, showToast }) {
     if (e.target.id === 'query') searchResults(e.target.value.trim());
   };
   main.onchange = (e) => {
+    if (e.target.id === 'readingMass') return openReadings(s.readingDay, e.target.value, s.readingSection);
+    if (e.target.id === 'readingPart') return openReadings(s.readingDay, selectedMass(s)?.id, e.target.value);
+    if (e.target.id === 'readingDate') {
+      if (!validReadingDate(e.target.value)) e.target.value = s.readingDay;
+      else if (e.target.value !== s.readingDay) openReadings(e.target.value);
+      return;
+    }
     if (e.target.id === 'taskStatus') {
       s.status = e.target.value;
       draw();
     }
   };
   main.oninput = (e) => {
+    if (e.target.id === 'readingDate') return openReadings(e.target.value);
     if (e.target.id === 'accountQueryList') {
       s.accountQuery = e.target.value;
       $('allAccounts').innerHTML = accountRows(s);

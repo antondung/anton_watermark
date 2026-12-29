@@ -54,10 +54,10 @@ export const tagged = (tags) =>
   (tags || []).length
     ? `<div class="mentions">${tags.map((t) => `<span>@${esc(t.name)}</span>`).join('')}</div>`
     : '';
-export function tagPicker(s, selected = []) {
+export function tagPicker(s, selected = [], swap = false) {
   const people = s.tagPeople.filter((u) => u.id !== s.user.id);
   if (!people.length) return '<small>Chưa có thành viên khác để nhắc tên.</small>';
-  return `<details class="tag-picker" ${selected.length ? 'open' : ''}><summary>@ Nhắc tên thành viên <span>${selected.length || ''}</span></summary>
+  return `<details class="tag-picker" ${selected.length ? 'open' : ''}><summary>@ ${swap ? 'Nhờ thành viên đổi lịch' : 'Nhắc tên thành viên'} <span>${selected.length || ''}</span></summary>
  <input type="search" placeholder="Tìm theo tên thành viên" aria-label="Tìm người để nhắc tên" data-tag-search>
  <div>${people.map((u) => `<label><input type="checkbox" name="tags" value="${u.id}" ${selected.some((t) => t.id === u.id) ? 'checked' : ''}>${esc(u.name)} ${u.username ? '<small>@' + esc(u.username) + '</small>' : ''}</label>`).join('')}</div></details>`;
 }
@@ -68,7 +68,12 @@ export function tagInput(target) {
   if (target.hasAttribute('data-tag-search'))
     picker
       .querySelectorAll('label')
-      .forEach((l) => (l.hidden = !findText(l.textContent, target.value) && !l.querySelector('input').checked));
+      .forEach(
+        (l) =>
+          (l.hidden =
+            l.querySelector('input').disabled ||
+            (!findText(l.textContent, target.value) && !l.querySelector('input').checked)),
+      );
 }
 export function storyForm(s, type, p = {}) {
   const pub = type === 'public',

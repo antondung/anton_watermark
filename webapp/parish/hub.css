@@ -1413,7 +1413,7 @@ body:has(#hubDialog[open]) {
   background: #f4f7f5;
   color: #183f3f;
 }
-@media (min-width: 881px) {
+@media (min-width: 1011px) {
   .rail-hidden {
     padding-left: 0;
   }
@@ -1564,7 +1564,7 @@ body:has(#hubDialog[open]) {
     background: linear-gradient(90deg, #fff3e1e6 15%, #fff3e1a6 46%, transparent 66%);
   }
 }
-@media (max-width: 880px) {
+@media (max-width: 1010px) {
   body {
     padding-left: 0;
     padding-bottom: calc(68px + env(safe-area-inset-bottom));

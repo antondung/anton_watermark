@@ -10,9 +10,7 @@ export const communityOps = [
   'reply',
   'closePost',
   'volunteer',
-  'withdraw',
-  'approve',
-  'reject',
+  'decline',
   'removePost',
 ];
 const open = (p) => ['open', 'pending'].includes(p.status);
@@ -99,10 +97,12 @@ function reserved(posts, slot) {
   );
 }
 const mass = (state, id) => state.items.find((m) => m.id === id && m.kind === 'mass');
-function snapshot(state, id, field, actor) {
+function snapshot(state, id, field, actor, version) {
   const m = mass(state, id);
   if (!upcoming(m) || !fields.includes(field) || !m[field])
     throw error(400, 'Chọn một phần đã phân công trong lễ sắp tới.');
+  if (version !== undefined && version !== m.version)
+    throw error(409, 'Lịch lễ vừa được cập nhật. Hãy mở lại để kiểm tra trước khi xác nhận.');
   const account = m.links?.[field] || '';
   if (!account || !activeMembers().some((u) => u.id === account))
     throw error(400, 'Cần gắn tài khoản với người được phân công trước khi đổi lịch.');
@@ -119,7 +119,8 @@ export function markChanged(state) {
 export function communityView(state, user) {
   return (state.posts || [])
     .filter((p) => canRead(user, p))
-    .map(({ alerts, ...p }) => {
+    .map(({ alerts, declined = [], ...p }) => {
+      if (p.slot) p.declinedByMe = declined.includes(user.id);
       if (p.type === 'public') {
         const { id, type, created, updated, text, photos, event, version, status } = p;
         return {
@@ -151,9 +152,16 @@ export function communityView(state, user) {
       return p;
     });
 }
-function alert(p, people, title, actor) {
-  const recipients = [...new Set(people.filter((id) => id && id !== actor.id))];
-  if (recipients.length) (p.alerts ??= []).push({ id: randomUUID(), recipients, title, at: Date.now() });
+const dutyNames = { readers: 'Bài đọc 1', reader2: 'Bài đọc 2', psalm: 'Hát đáp ca' };
+function dutyLabel(slot) {
+  return [dutyNames[slot.field], slot.date.split('-').reverse().join('/'), slot.time, slot.title]
+    .filter(Boolean)
+    .join(' · ');
+}
+function alert(p, people, title, actor, body) {
+  const recipients = [...new Set(people.filter((id) => id && id !== actor?.id))];
+  if (recipients.length)
+    (p.alerts ??= []).push({ id: randomUUID(), recipients, title, body, at: Date.now() });
 }
 export function communityAlerts(posts, now = Date.now()) {
   return (posts || []).flatMap((p) =>
@@ -166,9 +174,7 @@ export function communityAlerts(posts, now = Date.now()) {
           postId: p.id,
           at: a.at,
           title: a.title,
-          body: p.slot
-            ? p.slot.date.split('-').reverse().join('/') + ' · ' + p.slot.title
-            : 'Mở bảng tin nội bộ để xem bài viết.',
+          body: a.body || (p.slot ? dutyLabel(p.slot) : 'Mở bảng tin nội bộ để xem bài viết.'),
         })),
       ),
   );
@@ -187,17 +193,16 @@ export function changeCommunity(state, cmd, user) {
     const post = { id: randomUUID(), ...stamp(type), type, text, replies: [], status: 'open', version: 1 };
     if (type === 'post' || type === 'public') Object.assign(post, content(cmd, user));
     if (type === 'swap') {
-      post.tags = tagged(cmd.tags);
-      const slot = snapshot(state, cmd.massId, cmd.field, user);
+      const slot = snapshot(state, cmd.massId, cmd.field, user, cmd.dutyVersion);
+      post.tags = tagged(cmd.tags).filter((t) => t.id !== slot.account && t.id !== user.id);
       if (reserved(posts, slot)) throw error(409, 'Đã có yêu cầu đổi cho phần này.');
       post.slot = slot;
-      if (!post.tags.some((t) => t.id === slot.account))
-        alert(post, [slot.account], 'Điều hành đã đăng yêu cầu đổi lịch cho bạn', user);
+      alert(post, [slot.account], 'Điều hành đã đăng yêu cầu đổi lịch cho bạn', user);
     }
     alert(
       post,
       (post.tags || []).map((t) => t.id),
-      user.name + ' đã nhắc đến bạn',
+      user.name + (type === 'swap' ? ' nhờ bạn đổi lịch' : ' đã nhắc đến bạn'),
       user,
     );
     posts.unshift(post);
@@ -231,7 +236,7 @@ export function changeCommunity(state, cmd, user) {
   if (cmd.op === 'removePost') {
     if (!canEdit) throw denied();
     if (p.version !== cmd.version) throw error(409, 'Bài đã thay đổi. Vui lòng mở lại.');
-    if (p.status === 'approved') throw error(409, 'Lịch này đã được duyệt.');
+    if (p.status === 'approved') throw error(409, 'Lịch này đã đổi thành công.');
     posts.splice(posts.indexOf(p), 1);
     return;
   }
@@ -258,78 +263,70 @@ export function changeCommunity(state, cmd, user) {
   if (p.version !== cmd.version) throw error(409, 'Nội dung vừa thay đổi. Vui lòng mở lại.');
   if (cmd.op === 'closePost') {
     if (!canEdit && p.slot?.account !== user.id) throw denied();
-    if (p.slot) alert(p, [p.slot.account, p.helper?.id], 'Yêu cầu đổi lịch đã hủy · Giữ nguyên phân công', user);
+    if (p.slot)
+      alert(p, [p.slot.account, p.helper?.id], 'Yêu cầu đổi lịch đã hủy · Giữ nguyên phân công', user);
     p.status = 'closed';
     p.version++;
     return;
   }
   if (!p.slot) throw denied();
   const target = mass(state, p.slot.massId);
-  if (!currentSlot(target, p.slot) || !upcoming(target)) throw error(409, 'Lịch này đã thay đổi hoặc đã qua.');
-  switch (cmd.op) {
-    case 'volunteer': {
-      if (p.status !== 'open' || author || p.slot.account === user.id) throw denied();
-      if (cmd.massId) {
-        const exchange = snapshot(state, cmd.massId, cmd.field, user);
-        if (exchange.account !== user.id || exchange.massId === target.id)
-          throw error(400, 'Chỉ có thể đề nghị đổi bằng lịch khác của chính bạn.');
-        if (reserved(posts, exchange)) throw error(409, 'Phần này đang có một yêu cầu đổi lịch khác.');
-        p.exchange = exchange;
-      }
-      p.helper = { id: user.id, name: user.name };
-      p.status = 'pending';
-      alert(
-        p,
-        [
-          p.author,
-          p.slot.account,
-          ...activeMembers()
-            .filter((u) => u.team === 'board')
-            .map((u) => u.id),
-        ],
-        user.name + ' đề nghị nhận lịch · Chờ duyệt',
-        user,
-      );
-      break;
-    }
-    case 'withdraw':
-      if (p.helper?.id !== user.id) throw denied();
-      alert(p, [p.author, p.slot.account], user.name + ' đã rút đề nghị nhận thay', user);
+  if (!currentSlot(target, p.slot) || !upcoming(target))
+    throw error(409, 'Lịch này đã thay đổi hoặc đã qua.');
+  if (author || p.slot.account === user.id) throw denied();
+  // Requests from the old approval flow require the original volunteer to confirm.
+  const legacy = p.status === 'pending';
+  if (legacy && p.helper?.id !== user.id) throw denied();
+  const owners = [p.author, p.slot.account];
+  if (cmd.op === 'decline') {
+    if (!legacy && !p.tags?.some((t) => t.id === user.id)) throw denied();
+    if (p.declined?.includes(user.id)) throw error(409, 'Bạn đã từ chối đổi lịch.');
+    (p.declined ??= []).push(user.id);
+    alert(p, owners, user.name + ' đã từ chối đổi lịch', user);
+    alert(p, [user.id], 'Bạn đã từ chối đổi lịch');
+    if (legacy) {
       delete p.helper;
       delete p.exchange;
       p.status = 'open';
-      break;
-    case 'reject':
-      if (!board) throw denied();
-      if (p.status !== 'pending') throw denied();
-      alert(p, [p.author, p.slot.account, p.helper.id], 'Đề nghị đổi lịch chưa được duyệt', user);
-      p.status = 'rejected';
-      break;
-    case 'approve': {
-      if (!board || p.status !== 'pending') throw denied();
-      const active = activeMembers();
-      const helper = active.find((u) => u.id === p.helper.id);
-      if (!helper || !active.some((a) => a.id === p.slot.account))
-        throw error(409, 'Một tài khoản đã ngừng hoạt động.');
-      if (p.exchange) {
-        const other = mass(state, p.exchange.massId);
-        if (!currentSlot(other, p.exchange) || !upcoming(other))
-          throw error(409, 'Lịch đổi đã thay đổi hoặc đã qua.');
-        other[p.exchange.field] = p.slot.name;
-        (other.links ??= {})[p.exchange.field] = p.slot.account;
-        other.version++;
-      }
-      target[p.slot.field] = helper.name;
-      (target.links ??= {})[p.slot.field] = helper.id;
-      target.version++;
-      alert(p, [p.author, p.slot.account], 'Đã duyệt đổi lịch · ' + helper.name + ' nhận thay', user);
-      p.status = 'approved';
-      p.approvedBy = user.name;
-      markChanged(state);
-      break;
+      p.version++;
     }
-    default:
-      throw denied();
+    // Other invitees can still answer the same open request without a refresh.
+    return;
   }
+  if (cmd.op !== 'volunteer') throw denied();
+  const active = activeMembers();
+  const helper = active.find((u) => u.id === user.id);
+  if (!helper || !active.some((u) => u.id === p.slot.account))
+    throw error(409, 'Một tài khoản đã ngừng hoạt động.');
+  let exchange = legacy ? p.exchange : undefined;
+  if (!legacy && cmd.massId) {
+    exchange = snapshot(state, cmd.massId, cmd.field, user, cmd.dutyVersion);
+    if (exchange.account !== user.id || exchange.massId === target.id)
+      throw error(400, 'Chỉ có thể đổi bằng lịch khác của chính bạn.');
+    if (reserved(posts, exchange)) throw error(409, 'Phần này đang có một yêu cầu đổi lịch khác.');
+  }
+  if (exchange) {
+    const other = mass(state, exchange.massId);
+    if (
+      exchange.account !== helper.id ||
+      other === target ||
+      !currentSlot(other, exchange) ||
+      !upcoming(other)
+    )
+      throw error(409, 'Lịch đổi đã thay đổi hoặc đã qua.');
+    other[exchange.field] = p.slot.name;
+    (other.links ??= {})[exchange.field] = p.slot.account;
+    other.version++;
+    p.exchange = exchange;
+  }
+  target[p.slot.field] = helper.name;
+  (target.links ??= {})[p.slot.field] = helper.id;
+  target.version++;
+  p.helper = { id: helper.id, name: helper.name };
+  p.status = 'approved';
   p.version++;
+  const details = dutyLabel(p.slot) + (exchange ? ' · Đổi với ' + dutyLabel(exchange) : '');
+  alert(p, owners, helper.name + (exchange ? ' đã đồng ý đổi lịch' : ' đã đồng ý nhận thay'), user, details);
+  alert(p, [helper.id], 'Đổi lịch thành công', null, details);
+  markChanged(state);
 }

@@ -182,7 +182,8 @@ function getCachedOrNewTls(ips) {
 
 export function handleRequest(req, res) {
   if (req.url === '/api/parish' || req.url === '/api/parish/events' || req.url === '/api/parish/album' ||
-      req.url === '/api/parish/photos' || req.url.startsWith('/api/parish/photos/')) {
+      req.url === '/api/parish/photos' || req.url.startsWith('/api/parish/photos/') ||
+      req.url.startsWith('/api/parish/readings/')) {
     parishApi(req, res);
     return;
   }
@@ -226,7 +227,8 @@ export function handleRequest(req, res) {
   const publicFile = /^(index\.html|styles\.css|sw\.js|manifest\.webmanifest|parish\/[a-z0-9-]+\.(?:css|js|svg|webp|woff2)|assets\/(?:icon-192|icon-512|icon-maskable-512|apple-touch-icon|logo-trimmed)\.png)$/.test(relative);
   const portfolioFile = /^portfolio\/(?:index\.html|portfolio\.(?:css|js)|catalog\.js|editor\.(?:js|css)|newsreader-(?:latin|vietnamese)-(?:normal|italic)\.woff2|album\/[a-z0-9-]+\.webp)$/.test(relative);
   const albumMusic = relative === 'portfolio/vi-ngoai-chua-ra-2.mp3';
-  if(!publicFile && !portfolioFile && !albumMusic && !mediaAccess(req)){
+  const readerFile = /^vendor\/pdfjs\/(?:pdf(?:-worker)?\.js|LICENSE)$/.test(relative);
+  if(!publicFile && !portfolioFile && !albumMusic && !readerFile && !mediaAccess(req)){
     res.writeHead(403,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'});
     res.end('Chỉ tài khoản Ban Truyền thông được sử dụng khu vực này.');
     return;

@@ -1,0 +1,183 @@
+/* Keep navigation clear of the notch and home indicator in standalone mode too. */
+@media (max-width: 1010px) {
+  #hubTop,
+  #entryScreen {
+    padding-left: calc(var(--pad) + env(safe-area-inset-left));
+    padding-right: calc(var(--pad) + env(safe-area-inset-right));
+  }
+  #hubTop {
+    min-height: calc(60px + env(safe-area-inset-top));
+    height: auto;
+  }
+  #sectionTitle {
+    line-height: 1.16;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  #railNav {
+    padding-top: max(20px, env(safe-area-inset-top));
+    padding-left: calc(12px + env(safe-area-inset-left));
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  #mobileBar {
+    padding-left: max(4px, env(safe-area-inset-left));
+    padding-right: max(4px, env(safe-area-inset-right));
+  }
+  #mobileBar button {
+    text-align: center;
+    line-height: 1.15;
+  }
+  #hubDialog {
+    max-height: calc(100dvh - env(safe-area-inset-top) - 10px);
+    overflow-wrap: anywhere;
+  }
+  #hubDialog:has(.reminders) .reminders,
+  #hubDialog .sheet:last-child {
+    padding-bottom: calc(18px + env(safe-area-inset-bottom));
+  }
+  #hubDialog :is(input, textarea, select):not([type='checkbox'], [type='radio'], [type='file']),
+  #entryScreen :is(input, select, textarea):not([type='checkbox'], [type='radio'], [type='file']),
+  .hub .tools-row #taskStatus {
+    font-size: 16px;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 44px;
+  }
+  #hubDialog select {
+    text-overflow: ellipsis;
+  }
+  #hubDialog :is(.bare, .tag-picker label, .tag-picker summary),
+  .hub .post .actions :is(button, .solid),
+  .hub .tabs button {
+    min-height: 44px;
+  }
+  .hub .reading-inline {
+    min-height: 36px;
+  }
+  #hubDialog .roles div {
+    grid-template-columns: minmax(108px, 35%) minmax(0, 1fr);
+  }
+  .hub .post .actions {
+    gap: 5px 12px;
+    padding-top: 10px;
+  }
+  .hub .post .actions .danger-link {
+    padding-inline: 8px;
+  }
+  .hub .swap-guide {
+    margin-bottom: 10px;
+  }
+  .hub .swap-layout {
+    gap: 12px;
+  }
+  .swap-layout aside,
+  .hub .swap-layout .shortcuts:first-child {
+    display: contents;
+  }
+  .swap-layout .shortcuts:first-child h3 {
+    display: none;
+  }
+  .hub .swap-layout .shortcuts :is(.soft, .white-btn) {
+    justify-content: center;
+  }
+  .swap-layout .shortcuts:last-child,
+  .swap-layout .shortcuts:first-child .white-btn {
+    order: 1;
+  }
+}
+@media (max-width: 680px) {
+  #hubTop #newsBtn {
+    margin-right: 0;
+  }
+  #hubTop :is(.bare, .lookup),
+  #hubTop #myAccount:not([hidden]) {
+    width: 40px;
+    height: 40px;
+  }
+  .hub .month-grid .date-cell {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-content: center;
+    justify-content: center;
+    column-gap: 3px;
+    min-height: clamp(46px, 13vw, 56px);
+    padding: 2px 0;
+  }
+  .month-grid .date-cell b {
+    margin-inline: calc((100% - 27px) / 2);
+  }
+  .month-grid .date-cell small {
+    font-size: 10px;
+    line-height: 10px;
+  }
+  .hub .calendar-controls {
+    margin-block: 10px;
+  }
+  .hub .forum-tabs {
+    gap: 0 15px;
+    margin-bottom: 10px;
+  }
+  .hub .tabs:has([data-team]) {
+    flex-wrap: wrap;
+    gap: 0 15px;
+  }
+  .hub .tools-row #taskStatus {
+    flex: 1 0 145px;
+  }
+  #hubDialog .tag-picker:not([open]) summary {
+    padding-block: 10px;
+    min-height: 0;
+  }
+  #hubDialog form footer {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  #hubDialog .sheet {
+    gap: 13px;
+  }
+  #hubDialog .notice {
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 359px) {
+  :root {
+    --pad: 10px;
+  }
+  #hubTop {
+    gap: 2px;
+  }
+  #sectionTitle {
+    font-size: 15px;
+  }
+  #mobileBar:has(#mediaMobile:not([hidden])) button {
+    font-size: 10px;
+    letter-spacing: -0.02em;
+  }
+  .hub .swap-layout .post {
+    padding: 12px;
+  }
+  .hub .post .actions {
+    column-gap: 8px;
+  }
+}
+@media (max-height: 500px) and (max-width: 1010px) and (orientation: landscape) {
+  #hubTop {
+    min-height: calc(48px + env(safe-area-inset-top));
+  }
+  #mobileBar {
+    padding-block: 2px calc(2px + env(safe-area-inset-bottom));
+  }
+  #mobileBar button {
+    min-height: 44px;
+    flex-direction: row;
+    gap: 6px;
+  }
+  #hubDialog {
+    max-width: calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right) - 20px);
+    margin: auto;
+    border-radius: 16px;
+  }
+  #hubDialog :is(header, footer) {
+    position: static;
+  }
+}

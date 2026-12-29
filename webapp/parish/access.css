@@ -242,7 +242,7 @@
 #hubDialog .reminders {
   gap: 12px;
 }
-#hubDialog .reminders button[data-id] {
+#hubDialog .reminders button:is([data-id], [data-post]) {
   display: grid;
   gap: 5px;
   text-align: left;
@@ -250,7 +250,7 @@
   border-radius: 10px;
   background: #f5f6f2;
 }
-#hubDialog .reminders button[data-id]:hover {
+#hubDialog .reminders button:is([data-id], [data-post]):hover {
   background: var(--rd-teal-soft);
 }
 #hubDialog .result-list h3 {
@@ -259,7 +259,7 @@
 #pushToggle {
   white-space: normal;
 }
-@media (max-width: 880px) {
+@media (max-width: 1010px) {
   #mobileBar {
     grid-template-columns: none;
     grid-auto-flow: column;

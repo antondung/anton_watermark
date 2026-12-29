@@ -1,0 +1,423 @@
+.hub .reading-inline {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: #91b7ae;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+}
+.hub .reading-inline:focus-visible {
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.hub .reading-inline:hover {
+  text-decoration-color: currentColor;
+}
+.hub .roles div {
+  align-items: center;
+}
+.hub .roles dt {
+  min-height: 26px;
+}
+.hub .scopes [data-action='reading-day'] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--primary);
+}
+.readings-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(290px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.readings-layout .panel {
+  min-width: 0;
+  padding: clamp(18px, 2.2vw, 32px);
+}
+.hub .scripture {
+  display: grid;
+  gap: 20px;
+}
+#dailyReadings {
+  display: grid;
+  gap: inherit;
+}
+.reading-date {
+  display: grid;
+  grid-template-columns: auto minmax(130px, 196px) auto 1fr;
+  align-items: center;
+  gap: 8px;
+}
+.hub .reading-date input {
+  font-size: 16px;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px;
+  color: var(--text);
+  text-align: center;
+}
+.hub .reading-date .bare {
+  border: 1px solid var(--border);
+  height: 44px;
+  width: 44px;
+}
+.reading-date .white-btn {
+  justify-self: end;
+}
+.reading-feature {
+  padding: clamp(20px, 3vw, 36px);
+  border-radius: 14px;
+  background:
+    linear-gradient(90deg, #fff2de 12%, #fff2ded9 49%, #fff2de12 100%),
+    #fff2de url('./parish.webp') right 53% / auto 136% no-repeat;
+}
+
+.hub .reading-feature h3 {
+  font: 650 clamp(23px, 2.1vw, 32px) / 1.27 var(--rd-serif);
+  letter-spacing: -0.03em;
+  max-width: 78%;
+  margin: 10px 0;
+  color: #173e3e;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.reading-source,
+.hub .reading-services h3,
+.reader-head,
+.reader-calendar,
+.hub .reader-index-item,
+.pdf-controls {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.reading-source {
+  font-size: 13px;
+  font-weight: 650;
+  color: #155a55;
+}
+.reading-feature p,
+.reading-feature strong {
+  line-height: 1.6;
+  color: #32494a;
+}
+.reading-feature .actions {
+  margin-top: 14px;
+  gap: 8px;
+}
+.hub .reading-feature {
+  padding: 22px;
+  min-height: 126px;
+}
+.readings-layout > *,
+#dailyReadings,
+#dailyReadings > *,
+.reader-article > *,
+#passageForm .sheet > * {
+  min-width: 0;
+}
+.reader-label {
+  display: grid;
+  gap: 7px;
+  font-weight: 620;
+  color: var(--primary);
+  font-size: 13px;
+}
+.hub .reader-label select {
+  width: 100%;
+  min-height: 44px;
+  font-size: 15px;
+  text-overflow: ellipsis;
+  color: var(--text);
+  font-weight: 500;
+}
+.hub .reading-services h3 {
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  color: #163e3e;
+}
+.hub .reading-services h4 {
+  margin: 6px 0 4px;
+  padding: 16px 12px 3px;
+  border-top: 1px solid var(--border);
+  color: #627673;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.reader-list {
+  margin-top: 16px;
+}
+.hub .reader-index-item {
+  width: 100%;
+  border-radius: 10px;
+  padding: 12px;
+  line-height: 1.45;
+  font-weight: 600;
+  min-height: 46px;
+}
+.reader-index-item span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.reader-index-item small {
+  display: block;
+  color: #586e6b;
+  font-size: 12px;
+  margin-top: 3px;
+  font-weight: 450;
+}
+.reader-index-item .glyph {
+  width: 17px;
+  height: 17px;
+  color: #577773;
+}
+.reader-index-item .glyph:last-child {
+  width: 15px;
+  height: 15px;
+}
+.hub .reader-index-item:hover {
+  background: #f4f6f3;
+}
+.hub .reader-index-item[aria-pressed='true'] {
+  background: #e5f1ee;
+  color: #0c5c57;
+}
+.reader-head,
+.reader-calendar,
+.pdf-controls {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.hub .reader-head h3 {
+  font: 650 24px/1.3 var(--rd-serif);
+  color: #174841;
+  letter-spacing: -0.025em;
+}
+.reader-mobile {
+  display: none;
+}
+.hub .reader-head .soft {
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 12px;
+}
+.reader-calendar {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+  margin-top: 16px;
+}
+.reader-article {
+  display: grid;
+  gap: 16px;
+  overflow-wrap: anywhere;
+}
+.reader-article h4 {
+  font-size: 17px;
+  line-height: 1.55;
+  white-space: pre-line;
+  margin: 0;
+  font-weight: 620;
+}
+.reader-article h4:only-child {
+  margin-bottom: 0;
+}
+.reader-article audio,
+.reader-article img,
+.reader-article canvas {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+}
+.reader-article img,
+.reader-article canvas {
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+#readerPdf {
+  display: grid;
+  gap: 10px;
+}
+.pdf-controls .white-btn {
+  padding-inline: 8px;
+}
+.hub .reader-note {
+  padding: 16px;
+  border-radius: 12px;
+  background: #f5f6f3;
+  color: #52645f;
+  line-height: 1.68;
+}
+.hub .reading-prose {
+  font: 460 clamp(18px, 1.4vw, 21px) / 1.87 var(--rd-serif);
+  color: #253c39;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  letter-spacing: 0;
+}
+.source-note,
+.reader-upload small {
+  display: block;
+  font-size: 13px;
+  color: #607572;
+  line-height: 1.6;
+}
+#readingBody .source-note {
+  margin-top: 20px;
+}
+#passageForm .reader-upload {
+  display: grid;
+  gap: 7px;
+  padding: 14px 16px;
+  background: #f6f8f6;
+  border-radius: 12px;
+}
+#passageForm input[type='file'] {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 5px 0;
+  font-size: 13px;
+  background: none;
+  border: none;
+  color: #566f69;
+  overflow: hidden;
+}
+#passageForm input::file-selector-button {
+  font: inherit;
+  font-weight: 600;
+  padding: 10px;
+  border-radius: 9px;
+  margin-right: 10px;
+  border: 1px solid #cbded6;
+  background: #fff;
+  color: #145e59;
+  cursor: pointer;
+}
+#passageForm .reader-clear {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+#passageForm .reader-clear input {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  min-height: 18px;
+}
+#passageForm textarea[name='text'] {
+  font: 17px/1.65 var(--rd-serif);
+}
+#passageForm .danger-link {
+  justify-self: start;
+}
+.hub .hymns .reading-inline {
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1040px) {
+  .hub .reading-inline {
+    min-height: 36px;
+  }
+  .reader-mobile.reader-label {
+    display: grid;
+  }
+  .reader-mobile.reader-calendar {
+    display: flex;
+    margin-top: 0;
+  }
+  .reading-services {
+    display: none;
+  }
+  .hub .reading-feature h3 {
+    font-size: 22px;
+  }
+  .hub .reading-feature {
+    min-height: 0;
+    padding: 16px;
+  }
+  .hub .reader-head h3 {
+    font-size: 21px;
+  }
+  .reader-article {
+    gap: 12px;
+  }
+}
+@media (max-width: 380px) {
+  .hub .reader-head .soft {
+    font-size: 12px;
+    padding-inline: 9px;
+  }
+  .hub .reading-feature h3 {
+    max-width: 94%;
+  }
+  .reader-head .glyph {
+    display: none;
+  }
+  .reading-source {
+    font-size: 12px;
+  }
+}
+@media (max-width: 1040px) {
+  .readings-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 15px;
+  }
+}
+@media (max-width: 680px) {
+  .hub .readings-layout .panel {
+    padding: 14px;
+  }
+  .hub .scripture {
+    gap: 15px;
+  }
+  .reading-date {
+    grid-template-columns: 40px minmax(0, 1fr) 40px auto;
+    gap: 5px;
+  }
+  .hub .reading-date .bare {
+    width: 40px;
+  }
+  .hub .reading-date .white-btn {
+    padding-inline: 10px;
+    min-height: 44px;
+    font-size: 13px;
+  }
+  .hub .reading-date input {
+    padding-inline: 4px;
+  }
+  .reading-feature {
+    padding: 19px 16px;
+    background-position: right -25px center;
+  }
+  .hub .reading-feature h3 {
+    max-width: 70%;
+    font-size: 23px;
+    line-height: 1.27;
+  }
+}
+@media (max-width: 355px) {
+  .reading-date {
+    grid-template-columns: 36px minmax(0, 1fr) 36px;
+  }
+  .hub .reading-date .bare {
+    width: 36px;
+  }
+  .hub .reading-date .white-btn {
+    grid-column: 1/-1;
+    width: 100%;
+    min-height: 36px;
+  }
+  .hub .reading-feature h3 {
+    max-width: 80%;
+  }
+}

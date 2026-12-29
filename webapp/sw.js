@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gxtt-watermark-pwa-v37';
+const CACHE_NAME = 'gxtt-watermark-pwa-v39';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -8,6 +8,8 @@ const CORE_ASSETS = [
   './parish/members.js',
   './parish/hub.js',
   './parish/views.js',
+  './parish/readings.js',
+  './parish/readings.css',
   './parish/forms.js',
   './parish/icons.svg',
   './parish/parish.webp',
@@ -23,6 +25,7 @@ const CORE_ASSETS = [
   './parish/admin.js',
   './parish/wall.js',
   './parish/wall.css',
+  './parish/mobile.css',
   './parish/entry.js',
   './styles.css',
   './manifest.webmanifest',

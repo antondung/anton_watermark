@@ -122,6 +122,7 @@ export function detail(r, write, user) {
       (f) => r[f] && r.links?.[f] && (write ? !r.links[f].startsWith('person-') : r.links[f] === user.id),
     );
   return `<div class="sheet"><p class="detail-date">${icon('calendar-days')}${longDate(r.date)}</p>${massInfo(r, true)}</div>
+ ${write ? `<div class="swap-detail">${action('read-section','Quản lý bài đọc và thánh ca','book-open','soft',`data-mass="${r.id}" data-section="readers"`)}</div>` : ''}
  ${canSwap ? `<div class="swap-detail">${action('compose', 'Đăng ký đổi lịch', 'calendar-clock', 'soft', `data-type="swap" data-mass="${r.id}"`)}</div>` : ''}
  <footer>${action('copy-text', 'Sao chép', 'copy', 'text-link')}${write ? action('duplicate', 'Nhân bản', 'calendar-plus', 'text-link', `data-id="${r.id}"`) : ''}
  <span class="flex-space"></span>${write ? action('edit-mass', 'Chỉnh sửa', 'pencil', 'solid', `data-id="${r.id}"`) : ''}</footer>`;

@@ -15,7 +15,7 @@ Mọi người xem được **Tổng quan**, **Lịch lễ** và **Bảng tin �
 | Thao tác | Chờ duyệt | Thành viên | Điều hành | Điều hành thuộc Truyền thông | Quản trị cao nhất |
 |---|---|---|---|---|---|
 | Xem công việc, đăng tin nội bộ, nhắc tên, bình luận, gửi thư ẩn danh, đăng ký đổi lịch | Không | Có | Có | Có | Có |
-| Quản lý công việc và lịch lễ, phân công, duyệt đổi lịch, xử lý hộp thư | Không | Không | Có | Có | Có |
+| Quản lý công việc và lịch lễ, phân công, xử lý hộp thư | Không | Không | Có | Có | Có |
 | Đăng và sửa tin công khai, sử dụng công cụ ảnh, video và AI | Không | Không | Không | Có | Có |
 | Quản lý hồ sơ, duyệt và phân quyền, khóa tài khoản, đặt lại mật khẩu cho người khác | Không | Không | Không | Không | Có |
 
@@ -54,13 +54,23 @@ Trang kiểm tra thay đổi mỗi 20 giây và khi quay lại cửa sổ. Nếu
 - Trong **Công việc → Giao cho thành viên**, tìm theo tên, tài khoản hoặc ban và chọn một hay nhiều người. Chỉ những người được chọn nhận thông báo. Tên nhập thủ công chỉ hiển thị trên công việc.
 - Trong **Lịch lễ → Phân công**, chọn tài khoản dưới từng vai trò để liên kết với **Lịch của tôi**. Mỗi ô có thể liên kết với một tài khoản. Sửa tên bằng tay sẽ chuyển ô về nhập thủ công.
 - Mở lễ sắp tới hoặc vào **Bảng tin → Nội bộ → Đổi lịch → Đăng ký đổi lịch**. Chọn đúng buổi và **Bài đọc 1**, **Bài đọc 2** hoặc **Hát đáp ca** đã gắn với tài khoản của mình. Điều hành có thể đăng thay. Nếu nhập tên tay, cần gắn tài khoản trước.
-- Thành viên khác bấm **Nhận thay / Đổi buổi**. Giữ lựa chọn mặc định để nhận thay một chiều hoặc chọn một phần của chính mình ở lễ khác để đổi hai chiều. Một phần chỉ được tham gia một yêu cầu đang mở. Người nhận có thể rút đề nghị trước khi duyệt.
-- **Ban Điều hành** kiểm tra và chọn **Duyệt đổi lịch** hoặc **Từ chối**. Phân công cũ giữ nguyên đến khi duyệt. Hệ thống kiểm tra lại giờ lễ và cả hai người, cập nhật phân công cùng lời nhắc khi duyệt và chặn yêu cầu nếu lịch đã thay đổi.
+- Nhắc tên để gửi lời nhờ trực tiếp hoặc để trống để tìm người nhận. Người được nhờ chọn **Đồng ý** hoặc **Từ chối**. Thành viên khác có thể chọn **Nhận thay / Đổi buổi**. Giữ lựa chọn mặc định để nhận thay hoặc chọn một phần của chính mình ở lễ khác để đổi hai chiều.
+- Người đầu tiên xác nhận hợp lệ sẽ nhận lịch ngay, không cần Ban Điều hành duyệt. Hệ thống kiểm tra lại giờ lễ, người được phân công và tình trạng yêu cầu. Một phần chỉ được tham gia một yêu cầu đang mở. Với đề nghị cũ từng chờ duyệt, người đã nhận cần xác nhận lại.
+- Khi đồng ý, người nhận thấy **Đổi lịch thành công**. Khi từ chối, họ thấy **Bạn đã từ chối đổi lịch** và yêu cầu vẫn mở cho người khác. Người đăng và người được phân công ban đầu đều được báo kết quả qua chuông và thiết bị đã bật thông báo.
+
+## Bài đọc Thánh lễ
+
+- Vào **Bài đọc** để chọn ngày hoặc bấm **Bài đọc** trong **Lịch lễ** để xem ngày đang chọn. Có thể mở từng phần qua tên **Bài đọc 1**, **Bài đọc 2**, **Hát đáp ca** trong phân công và yêu cầu đổi lịch.
+- Nhấn tên bài trong danh sách thánh ca để xem lời, bản nhạc và nghe bản thu ngay trên trang. Khách cũng xem được nội dung đã đăng. Mỗi lễ có bộ tài liệu riêng, kể cả các lễ cùng ngày.
+- Với tài khoản Điều hành, chọn ngày, lễ và mục cần sửa trong **Bài đọc**, rồi chọn **Thêm nội dung** hoặc **Chỉnh sửa**. Trên điện thoại, chọn mục từ danh sách **Bài đọc và thánh ca**. Nếu ngày đó chưa có lịch, thêm lễ trước. Có thể vào từ **Lịch lễ → Chi tiết → Quản lý bài đọc và thánh ca**.
+- Nhập văn bản hoặc chọn tệp TXT (UTF-8, tối đa 35.000 ký tự). Có thể đính kèm một ảnh JPG, PNG, WebP hoặc PDF (tối đa 8 MB), cùng một bản thu MP3, WAV, M4A hoặc OGG (tối đa 20 MB). Bấm **Lưu nội dung** để công bố. Tên thánh ca sẽ cập nhật cả trong lịch lễ. Để thay tệp, chọn tệp mới cùng loại. **Gỡ nội dung đã đăng** giữ tên thánh ca trong lịch.
+- Khi chưa có bản riêng, máy chủ thử lấy bài đọc, đáp ca và Tin Mừng theo ngày từ [Kinh Phụng Vụ](https://kpv.vn/liturgy/mass-readings). Nếu có nhiều lễ cùng ngày, bản chung chỉ hiện khi chọn xem. Khi KPV yêu cầu xác minh hoặc chưa có bản văn, Điều hành có thể đăng thủ công. Nội dung đã đăng được ưu tiên.
+- Khi triển khai, chuyển tiếp cả `/api/parish/readings/*`, cho phép yêu cầu tối đa 29 MB, giữ các tiêu đề Range và X-Parish-Actor. Sao lưu thư mục `readings/` cùng `parish.json`. Bản thử dùng `trial-readings/` và `trial.json`. Trình xem PDF dùng PDF.js 5.4.624 (bản legacy, giấy phép Apache 2.0 tại `webapp/vendor/pdfjs/LICENSE`), chỉ tải khi có bản PDF.
 
 ## Nhắc lịch qua chuông và thông báo đẩy
 
 - Khi lưu phân công **Bài đọc 1**, **Bài đọc 2** hoặc **Hát đáp ca**, tài khoản mới được chọn nhận thông báo ngay qua chuông và các thiết bị đã bật Web Push. Nếu đúng lúc có lời nhắc định kỳ, hai thông báo được gộp lại. Sửa ghi chú mà giữ nguyên người đọc không gửi lại. Tên nhập tay hoặc hồ sơ chưa liên kết chưa thể nhận thông báo.
-- Máy chủ kiểm tra lịch mỗi phút. Chuông và Web Push chỉ nhắc tài khoản đã liên kết, kể cả khi nhiều thành viên có cùng tên. Mỗi người nhận một lời nhắc cho các vai trò của mình trong cùng lễ ở mỗi mốc trước 6 ngày, trước 3 ngày và trong ngày lễ. Khi duyệt đổi lịch, lời nhắc chuyển sang người nhận thay. Công việc có thông báo khi giao, đồng thời được nhắc theo ba mốc trên nếu có thời hạn và chưa hoàn thành. Giờ mặc định là 06 giờ theo giờ Việt Nam. Nếu lễ sớm hơn 07 giờ thì lời nhắc trong ngày đến trước lễ một giờ, sớm nhất là đầu ngày.
+- Máy chủ kiểm tra lịch mỗi phút. Chuông và Web Push chỉ nhắc tài khoản đã liên kết, kể cả khi nhiều thành viên có cùng tên. Mỗi người nhận một lời nhắc cho các vai trò của mình trong cùng lễ ở mỗi mốc trước 6 ngày, trước 3 ngày và trong ngày lễ. Khi có người xác nhận đổi lịch, lời nhắc chuyển sang người nhận thay. Công việc có thông báo khi giao, đồng thời được nhắc theo ba mốc trên nếu có thời hạn và chưa hoàn thành. Giờ mặc định là 06 giờ theo giờ Việt Nam. Nếu lễ sớm hơn 07 giờ thì lời nhắc trong ngày đến trước lễ một giờ, sớm nhất là đầu ngày.
 - Chuông trên web lưu lịch sử 30 ngày. Để nhận thêm trên từng thiết bị, đăng nhập, bấm **chuông → Bật thông báo trên thiết bị** rồi cho phép thông báo. Mở cùng mục để tắt. Đăng xuất sẽ hủy nhận tin trên trình duyệt đó. Mở một thông báo để xem chi tiết lễ.
 - Dùng HTTPS hoặc địa chỉ cục bộ. Trên iPhone, thêm vào Màn hình chính rồi mở ứng dụng từ đó. Cần giữ tiến trình Node hoạt động và cho phép kết nối ra dịch vụ Web Push của trình duyệt. Nếu máy chủ chạy lại trong ngày nhắc, hệ thống kiểm tra lại các mốc còn hiệu lực. Lời nhắc trong ngày dừng khi đến giờ lễ đã nhập.
 - Khóa VAPID được tạo một lần. Sao lưu riêng tệp `reminders.json` cùng dữ liệu ứng dụng, tránh để lộ khóa và địa chỉ đăng ký thiết bị. Bản thử dùng `trial-reminders.json`. Có thể cấu hình `PARISH_PUSH_SUBJECT` bằng địa chỉ HTTPS hoặc mailto của quản trị viên.
