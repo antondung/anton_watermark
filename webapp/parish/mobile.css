@@ -139,7 +139,41 @@
     overflow-wrap: anywhere;
   }
 }
+@media (max-width: 410px) {
+  #hubTop.home {
+    gap: 2px;
+  }
+  #hubTop.home .guest-actions {
+    gap: 6px;
+  }
+  #hubTop.home #signIn {
+    box-shadow: none;
+    padding-inline: 2px;
+  }
+  #hubTop.home > .brand-name {
+    font-size: 11.5px;
+  }
+}
 @media (max-width: 359px) {
+  #hubTop.home {
+    gap: 0;
+  }
+  #hubTop.home .bare:first-child {
+    width: 36px;
+  }
+  #hubTop.home .brand-name strong {
+    font-size: 15px;
+  }
+  #hubTop.home > .brand-name {
+    font-size: 11px;
+    letter-spacing: -0.045em;
+  }
+  #hubTop.home .lookup {
+    width: 32px;
+  }
+  #hubTop.home #signUp {
+    padding-inline: 6px;
+  }
   :root {
     --pad: 10px;
   }

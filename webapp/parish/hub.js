@@ -61,7 +61,7 @@ import {
   prepareEditor,
   savePassage,
 } from './readings.js?build=44';
-import { formTask, formMass, formData, detail, textMass, resultRows, suggestMusicians } from './forms.js';
+import { formTask, formMass, formData, detail, textMass, resultRows, bindAssignments } from './forms.js';
 
 const $ = (id) => document.getElementById(id);
 const pages = {
@@ -610,6 +610,7 @@ function route(page, record = true) {
   if (page === 'home' && s.page !== 'home') s.day = defaultDay();
   if (page === 'masses' && s.page !== 'masses' && s.page !== 'readings') s.day = focusDate(s, s.day, true);
   s.page = page;
+  $('hubTop').classList.toggle('home', page === 'home');
   $('sectionTitle').textContent = pages[page] || studios[page];
   const info = publicPages[page] || publicPages.home;
   document.title = publicPages[page]?.title || $('sectionTitle').textContent + ' · Giới trẻ Thượng Thụy';
@@ -678,7 +679,7 @@ function editMass(r, copy = false) {
     formMass(initial, s.page === 'readings' ? s.readingDay : s.day, people),
     copy ? undefined : r,
   );
-  suggestMusicians($('massForm'), people);
+  bindAssignments($('massForm'), people);
 }
 function searchResults(q) {
   const found = [...s.tasks, ...s.masses].filter((r) => filterItem(r, q)).slice(0, 50);
@@ -949,14 +950,6 @@ function handleAction(b) {
     case 'remove-task':
       // Use the version the user saw, even if a background refresh changed the task.
       return removeTask(dialog.open && editing?.id === id ? editing : r);
-    case 'pick-musician': {
-      if (!canEditMass(s.user) || b.form?.id !== 'massForm') return;
-      const select = b.form.elements.link_service;
-      select.value = b.dataset.account;
-      select.dispatchEvent(new Event('change', { bubbles: true }));
-      select.focus({ preventScroll: true });
-      break;
-    }
     case 'new-mass':
       editMass();
       break;
@@ -1279,6 +1272,8 @@ async function submit(event) {
 export function startParish({ enterWorkflow, showToast }) {
   openStudio = enterWorkflow;
   notify = showToast;
+  const brand = document.querySelector('#brandHomeTrigger .brand-name');
+  if (brand) $('sectionTitle').after(brand.cloneNode(true));
   document
     .querySelectorAll('[data-symbol]')
     .forEach((b) => b.insertAdjacentHTML('afterbegin', icon(b.dataset.symbol)));
@@ -1313,23 +1308,6 @@ export function startParish({ enterWorkflow, showToast }) {
   });
   dialog.onsubmit = submit;
   main.onsubmit = submit;
-  dialog.onkeydown = (event) => {
-    if (event.isComposing || event.target.form?.id !== 'massForm') return;
-    const input = event.target.form.elements.service;
-    const choices = [...dialog.querySelectorAll('#musicChoices .music-choice')];
-    if (!choices.length) return;
-    const index = choices.indexOf(event.target);
-    if (event.target !== input && index < 0) return;
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      event.preventDefault();
-      const next = index + (event.key === 'ArrowDown' ? 1 : -1);
-      (choices[next] || input).focus();
-    } else if (event.key === 'Enter' && event.target === input && input.value.trim()) {
-      event.preventDefault();
-      if (choices.length === 1) choices[0].click();
-      else choices[0].focus();
-    }
-  };
   dialog.oncancel = (e) => {
     if (busy) e.preventDefault();
   };
@@ -1407,12 +1385,6 @@ export function startParish({ enterWorkflow, showToast }) {
         : owner.dataset.manual || '';
       return;
     }
-    const field = e.target.dataset.link;
-    if (field && e.target.form?.id === 'massForm') {
-      if (e.target.value || field === 'service')
-        e.target.form.elements[field].value = e.target.selectedOptions[0]?.dataset.name || '';
-      if (field === 'service') suggestMusicians(e.target.form, massCandidates(s));
-    }
   };
   dialog.oninput = (e) => {
     tagInput(e.target);
@@ -1430,10 +1402,6 @@ export function startParish({ enterWorkflow, showToast }) {
         .querySelectorAll('.assignee-options label')
         .forEach((l) => (l.hidden = !findText(l.textContent, e.target.value)));
     }
-    if (e.target.form?.elements['link_' + e.target.name])
-      e.target.form.elements['link_' + e.target.name].value = '';
-    if (e.target.form?.id === 'massForm' && e.target.name === 'service')
-      suggestMusicians(e.target.form, massCandidates(s));
     if (e.target.id === 'query') searchResults(e.target.value.trim());
   };
   main.onchange = (e) => {

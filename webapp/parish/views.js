@@ -45,7 +45,7 @@ export const shortDate = (d) =>
   d
     ? d.slice(8) + '/' + d.slice(5, 7) + (d.slice(0, 4) === today().slice(0, 4) ? '' : '/' + d.slice(0, 4))
     : 'Chưa hẹn';
-const plain = (s) =>
+export const plain = (s) =>
   s
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')

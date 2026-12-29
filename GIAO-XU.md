@@ -39,7 +39,7 @@ Trang kiểm tra thay đổi mỗi 20 giây và khi quay lại cửa sổ. Nếu
 
 - Bấm ngày trên lịch tháng hoặc dùng **Danh sách** để xem tên bài, số bài, lời dẫn và tác giả theo sáu phần. Dùng **Ctrl + K** để tìm cả năm, kể cả khi gõ tiếng Việt không dấu.
 - Lễ mới mặc định lúc **20:00** tại **Nhà Thờ Giáo Xứ Thượng Thụy**. Lịch cũ chỉ được điền những ô giờ hoặc địa điểm còn trống. Chọn đúng mẫu rồi bấm **Phân công** để sửa riêng từng lễ. Xóa nội dung ô giờ hoặc địa điểm và lưu để dùng lại mặc định. Kiểm tra riêng các lễ sáng và những ngày có nhiều mẫu lễ.
-- Trong ô **Đàn**, chọn một gợi ý từ nhóm **Thành viên đàn** hoặc gõ tên, kể cả không dấu, hay `@tài_khoản` để tìm. Danh sách bên dưới cho phép chọn cả người ngoài nhóm đàn. Chọn hồ sơ để liên kết với lịch, hoặc gõ tên thủ công nếu chỉ muốn hiển thị tên.
+- Trong các ô **Phân công phục vụ**, gõ tên có dấu, không dấu hoặc `@tài_khoản` rồi chạm vào đúng người bên dưới. Gõ `ha` để tìm các tên có chữ Hà. Mỗi ô gợi ý tối đa 6 người khi nhập, ô **Đàn** ưu tiên thành viên đàn trong các kết quả khớp tương đương. Có thể dùng phím mũi tên và Enter để chọn. Khi sửa tên, hãy chọn lại hồ sơ để gắn lịch. Tên nhập tay chỉ dùng để hiển thị.
 - Mở **Chi tiết** để sao chép nội dung. **Nhân bản** tạo bản sao sang tuần sau để chỉnh trước khi lưu. Lễ mới vào tab rút gọn nếu ngày là Chúa nhật hoặc được đánh dấu lễ trọng.
 - Theo trang Tra cứu của Excel, từ 28/11 đến 31/12/2027 cần đối chiếu thêm lịch riêng của Hà Nội. Các dòng có dấu * hiển thị cảnh báo. Một số mục đáp ca và tung hô là gợi ý theo tài liệu gốc.
 

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createServer } from 'node:http';
+import { createServer, get as httpGet } from 'node:http';
 import { once } from 'node:events';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -70,4 +70,28 @@ test('public pages are crawlable without a session or JavaScript', async (t) => 
   assert.equal(api.headers.get('x-robots-tag'), 'noindex');
   const token = 'google4992ad6ad32ec7b5.html';
   assert.equal(await (await get('/' + token)).text(), readFileSync(new URL('../webapp/' + token, import.meta.url), 'utf8'));
+});
+
+test('public HTTP links upgrade to HTTPS without looping or relaxing API checks', async (t) => {
+  const { handleRequest } = await import('../server.mjs');
+  const server = createServer(handleRequest).listen(0, '127.0.0.1');
+  t.after(() => server.close());
+  await once(server, 'listening');
+  const host = new URL(site).host;
+  const get = (path, headers, method = 'GET') => new Promise((resolve, reject) => {
+    httpGet({ hostname: '127.0.0.1', port: server.address().port, path, method, headers }, (res) => {
+      res.resume();
+      resolve(res);
+    }).on('error', reject);
+  });
+  for (const path of ['/', '/lich-le?ref=google&day=1', '/portfolio/', '//example.org/path']) {
+    const r = await get(path, { host, 'x-forwarded-proto': 'http' });
+    assert.equal(r.statusCode, 308);
+    assert.equal(r.headers.location, site + path);
+  }
+  assert.equal((await get('/', { host: host + ':80' }, 'HEAD')).statusCode, 308);
+  assert.equal((await get('/', { host, 'x-forwarded-proto': 'https' })).statusCode, 200);
+  assert.equal((await get('/', { host: 'localhost' })).statusCode, 200);
+  assert.equal((await get('/api/parish', { host })).statusCode, 403);
+  assert.equal((await get('/api/parish', { host }, 'POST')).statusCode, 403);
 });

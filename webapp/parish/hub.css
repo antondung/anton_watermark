@@ -102,10 +102,20 @@ body {
 .identity img {
   border-radius: 50%;
 }
-.identity strong {
+.brand-name {
+  color: #194e4c;
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.4;
+  letter-spacing: -0.025em;
+}
+.brand-name strong {
   display: block;
-  font: 700 19px/1.35 var(--rd-serif);
+  font: 700 18px/1.35 var(--rd-serif);
   letter-spacing: -0.03em;
+}
+#hubTop > .brand-name {
+  display: none;
 }
 #railNav nav {
   padding-bottom: 25px;
@@ -1523,6 +1533,16 @@ body:has(#hubDialog[open]) {
   }
 }
 @media (max-width: 1320px) {
+  #railNav .identity {
+    margin-inline: 0;
+    gap: 7px;
+  }
+  .brand-name {
+    font-size: 12px;
+  }
+  .brand-name strong {
+    font-size: 17px;
+  }
   :root {
     --rail: 218px;
     --pad: 24px;
@@ -1569,11 +1589,12 @@ body:has(#hubDialog[open]) {
     gap: 9px;
     font-size: 13.5px;
   }
-  .identity strong {
+  .brand-name strong {
     font-size: 16px;
   }
-  #railNav .identity {
-    margin-left: 4px;
+  .identity img {
+    width: 39px;
+    height: 39px;
   }
   .hub .welcome {
     padding: 25px;
@@ -1635,6 +1656,19 @@ body:has(#hubDialog[open]) {
   }
 }
 @media (max-width: 1010px) {
+  #hubTop.home #sectionTitle {
+    display: none;
+  }
+  #hubTop.home > .brand-name {
+    display: block;
+    min-width: 0;
+  }
+  #railNav .brand-name {
+    font-size: 13px;
+  }
+  #railNav .brand-name strong {
+    font-size: 18px;
+  }
   #workspaceView .container {
     grid-template-columns: minmax(0, 1fr);
   }

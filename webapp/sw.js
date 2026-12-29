@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gxtt-watermark-pwa-v45';
+const CACHE_NAME = 'gxtt-watermark-pwa-v46';
 const PUBLIC_ROUTES = ['/lich-le', '/bai-doc', '/bang-tin'];
 const CORE_ASSETS = [
   './',
@@ -27,7 +27,7 @@ const CORE_ASSETS = [
   './parish/admin.js',
   './parish/wall.js',
   './parish/wall.css',
-  './parish/mobile.css?build=48af8ef',
+  './parish/mobile.css?build=46',
   './parish/entry.js',
   './styles.css',
   './manifest.webmanifest',

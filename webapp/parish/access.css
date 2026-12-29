@@ -207,49 +207,53 @@
 #hubDialog .role-field {
   min-width: 0;
 }
-#musicChoices {
-  margin: 8px 0 4px;
-}
-#musicChoices > small {
+#hubDialog .role-field > [role="status"]:not(:empty) {
+  display: block;
+  margin: 4px 0 0 87px;
   color: var(--text-muted);
   font-size: 12px;
-}
-#musicChoices > div {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
-  gap: 6px;
-  margin-top: 5px;
-}
-#hubDialog .music-choice {
-  display: grid;
-  align-content: center;
-  gap: 2px;
-  min-height: 46px;
-  padding: 7px 10px;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.35;
   overflow-wrap: anywhere;
+}
+#hubDialog .role-choices {
+  margin: 5px 0 3px 87px;
+  max-height: min(235px, 35dvh);
+  overflow-y: auto;
   border: 1px solid var(--border);
   border-radius: 10px;
-  color: var(--primary);
-  background: var(--surface-soft);
+  background: var(--surface);
+  box-shadow: 0 4px 12px #192a240d;
 }
-#hubDialog .music-choice small {
+#hubDialog .role-choices [role="option"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  min-height: 46px;
+  padding: 8px 12px;
+  gap: 2px 10px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  color: var(--primary);
+  cursor: pointer;
+}
+#hubDialog .role-choices [role="option"] + [role="option"] {
+  border-top: 1px solid var(--border);
+}
+#hubDialog .role-choices small {
   font-size: 12px;
   font-weight: 450;
   color: var(--text-muted);
 }
-#hubDialog .music-choice:is(:hover, :focus-visible) {
-  border-color: var(--primary);
-  background: var(--pale);
+#hubDialog .role-choices [role="option"]:is(:hover, [aria-selected="true"]) {
+  background: var(--rd-teal-soft);
 }
-#hubDialog .role-field select {
-  font-size: 12px;
-  color: #42615e;
-  background-color: var(--surface-soft);
-  min-height: 35px;
-  text-overflow: ellipsis;
+@media (max-width: 680px) {
+  #hubDialog .role-choices,
+  #hubDialog .role-field > [role="status"]:not(:empty) {
+    margin-left: 0;
+  }
 }
 #hubDialog .swap-detail {
   padding: 0 22px 21px;

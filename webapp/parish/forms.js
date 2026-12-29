@@ -9,7 +9,7 @@ import {
   action,
   icon,
   esc,
-  findText,
+  plain,
   shortDate,
   longDate,
   massInfo,
@@ -70,41 +70,116 @@ export function formTask(r = {}, filter = '', status = 'todo', user, accounts = 
  </div>${footer(r.id, r.id ? 'Lưu thay đổi' : 'Tạo công việc')}</form>`;
 }
 function assignment(r, key, label, accounts) {
-  const music = key === 'service';
-  const field = music
-    ? `<label>Đàn<input name="service" value="${esc(r.service)}" maxlength="300" placeholder="Tìm tên hoặc @tài khoản" autocomplete="off" aria-controls="musicChoices"></label>`
-    : text(label, key, r[key], 'Nhập tay nếu chưa có hồ sơ', 300);
-  const options = (list) => list.map((u) =>
-    `<option value="${u.id}" data-name="${esc(u.name)}" ${r.links?.[key] === u.id ? 'selected' : ''}>${esc(u.name)} · ${u.username ? '@' + esc(u.username) : 'Chưa liên kết'}</option>`
-  ).join('');
-  const musicians = music ? accounts.filter((u) => u.musician) : [];
-  const choices = musicians.length
-    ? `<optgroup label="Thành viên đàn">${options(musicians)}</optgroup><optgroup label="Thành viên khác">${options(accounts.filter((u) => !u.musician))}</optgroup>`
-    : options(accounts);
-  return `<div class="role-field">${field}
-    ${music ? '<div id="musicChoices" aria-live="polite" hidden></div>' : ''}
-    <select data-link="${key}" name="link_${key}" aria-label="Liên kết tài khoản ${label}"><option value="">Chọn thành viên</option>${choices}</select></div>`;
+  const selected = accounts.find((p) => p.id === r.links?.[key]);
+  return `<div class="role-field">
+    <label>${label}<input name="${key}" value="${esc(selected?.name ?? r[key])}" maxlength="300"
+      placeholder="Gõ tên hoặc @tài khoản" autocomplete="off" role="combobox" aria-autocomplete="list"
+      aria-expanded="false" aria-controls="choices_${key}" aria-describedby="status_${key}"></label>
+    <input type="hidden" name="link_${key}" value="${esc(selected?.id)}">
+    <div id="choices_${key}" class="role-choices" role="listbox" aria-label="Gợi ý cho ${label}" hidden></div>
+    <small id="status_${key}" role="status"></small>
+  </div>`;
 }
-export function suggestMusicians(form, people) {
-  const box = form.querySelector('#musicChoices');
-  const query = form.elements.service.value.trim();
-  const linked = form.elements.link_service.value;
-  const matches = linked ? [] : people.filter((u) =>
-    query ? findText(u.name + (u.username ? ' @' + u.username : ''), query) : u.musician
-  );
-  matches.sort((a, b) => Number(b.musician) - Number(a.musician) || a.name.localeCompare(b.name, 'vi'));
-  box.hidden = !matches.length && (!query || !!linked);
-  if (box.hidden) {
-    box.replaceChildren();
-    return;
+
+// Match at word boundaries so "ha" finds Hà ahead of Hạnh and skips Thanh.
+export function assignmentMatches(people, value, key) {
+  const term = plain(value.trim()).replace(/\s+/g, ' ');
+  if (!term || term === '@') return [];
+  const query = term.replace(/^@/, '');
+  const matches = [];
+  for (const person of people) {
+    const name = ' ' + plain(person.name).replace(/\s+/g, ' ') + ' ';
+    const username = plain(person.username || '');
+    let rank;
+    if (!term.startsWith('@') && name.includes(' ' + term + ' ')) rank = 0;
+    else if (!term.startsWith('@') && name.includes(' ' + term)) rank = 1;
+    else if (username.startsWith(query)) rank = 2;
+    else continue;
+    matches.push({ person, rank });
   }
-  const title = !matches.length
-    ? 'Không tìm thấy thành viên. Tên nhập tay sẽ không nhận thông báo.'
-    : query ? 'Chọn người để gắn tên' : 'Gợi ý từ Thành viên đàn';
-  box.innerHTML = `<small>${title}</small><div>${matches.slice(0, 6).map((u) =>
-    action('pick-musician', `<span>${esc(u.name)}</span><small>${u.username ? '@' + esc(u.username) : 'Chưa liên kết'}</small>`,
-      '', 'music-choice', `data-account="${u.id}"`)
-  ).join('')}</div>`;
+  return matches.sort((a, b) => a.rank - b.rank ||
+    (key === 'service' && Number(!!b.person.musician) - Number(!!a.person.musician)) ||
+    a.person.name.localeCompare(b.person.name, 'vi')
+  ).slice(0, 6).map((match) => match.person);
+}
+
+export function bindAssignments(form, people) {
+  for (const [key] of roles) {
+    const input = form.elements[key];
+    const link = form.elements['link_' + key];
+    const list = form.querySelector('#choices_' + key);
+    const status = form.querySelector('#status_' + key);
+    let matches = [];
+    let active = -1;
+    function close() {
+      active = -1;
+      matches = [];
+      list.hidden = true;
+      list.replaceChildren();
+      input.setAttribute('aria-expanded', 'false');
+      input.removeAttribute('aria-activedescendant');
+      const person = link.value && people.find((p) => p.id === link.value);
+      status.textContent = person
+        ? (person.username ? 'Đã gắn @' + person.username : 'Đã gắn hồ sơ · Chưa liên kết tài khoản')
+        : input.value.trim() ? 'Tên nhập tay · Chưa gắn hồ sơ' : '';
+    }
+    function search() {
+      close();
+      if (link.value || !input.value.trim()) return;
+      matches = assignmentMatches(people, input.value, key);
+      if (!matches.length) {
+        status.textContent = 'Chưa có kết quả. Tên nhập tay sẽ không nhận thông báo.';
+        return;
+      }
+      status.textContent = '';
+      list.innerHTML = matches.map((p, i) =>
+        `<div role="option" id="${list.id}_${i}" data-index="${i}" aria-selected="false">
+          <span>${esc(p.name)}</span><small>${p.username ? '@' + esc(p.username) : 'Chưa liên kết'}</small>
+        </div>`
+      ).join('');
+      list.scrollTop = 0;
+      list.hidden = false;
+      input.setAttribute('aria-expanded', 'true');
+    }
+    function pick(index) {
+      const p = matches[index];
+      if (!p) return;
+      input.value = p.name;
+      link.value = p.id;
+      close();
+    }
+    close();
+    input.oninput = () => {
+      link.value = '';
+      search();
+    };
+    input.onfocus = search;
+    input.onblur = close;
+    // Keep focus on the input until the selection click, including touch taps.
+    list.onmousedown = (event) => event.preventDefault();
+    list.onclick = (event) => pick(event.target.closest('[role=option]')?.dataset.index);
+    input.onkeydown = (event) => {
+      if (event.isComposing) return;
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        if (list.hidden) search();
+        if (!matches.length) return;
+        event.preventDefault();
+        list.children[active]?.setAttribute('aria-selected', 'false');
+        const last = matches.length - 1;
+        active = event.key === 'ArrowDown' ? (active + 1) % matches.length : active <= 0 ? last : active - 1;
+        const option = list.children[active];
+        option.setAttribute('aria-selected', 'true');
+        input.setAttribute('aria-activedescendant', option.id);
+        option.scrollIntoView({ block: 'nearest' });
+      } else if (event.key === 'Escape' && !list.hidden) {
+        event.preventDefault();
+        close();
+      } else if (event.key === 'Enter' && !list.hidden) {
+        event.preventDefault();
+        if (active !== -1 || matches.length === 1) pick(active === -1 ? 0 : active);
+      }
+    };
+  }
 }
 export const formMass = (r = {}, day = today(), accounts = []) => `<form id="massForm">
 <div class="sheet">
@@ -112,7 +187,7 @@ export const formMass = (r = {}, day = today(), accounts = []) => `<form id="mas
  <div class="pair">${date(r.date || day, true)}<label>Giờ lễ<input name="time" type="time" value="${r.time || ''}"></label></div>
  ${text('Địa điểm', 'place', r.place ?? '', 'Nhà thờ hoặc nhà nguyện', 300)}
  <label>Phân loại<select name="solemn"><option value="">Theo ngày trong tuần</option><option value="yes" ${r.solemn ? 'selected' : ''}>Lễ trọng (kể cả lễ vọng)</option></select></label>
- <fieldset class="assignment"><legend>${icon('users-round')}Phân công phục vụ</legend><small class="link-hint">Chọn tên có @tài khoản cho Đàn, Bài đọc 1, Bài đọc 2 và Hát đáp ca để gửi thông báo khi lưu. Tên nhập tay chỉ hiển thị. Hồ sơ chưa gắn sẽ nhận lịch khi được liên kết.</small>
+ <fieldset class="assignment"><legend>${icon('users-round')}Phân công phục vụ</legend><small class="link-hint">Gõ tên có dấu hoặc không dấu rồi chọn người bên dưới. Chọn tên có @tài khoản để gửi thông báo cho Đàn, Bài đọc 1, Bài đọc 2 và Hát đáp ca. Tên nhập tay chỉ hiển thị.</small>
  ${roles.map(([key, label]) => assignment(r, key, label, accounts)).join('')}</fieldset>
  <fieldset class="song-entries"><legend>${icon('list-music')}Thánh ca</legend>
  ${parts.map((label, i) => `<label>${label}<textarea name="song" rows="3" maxlength="500" placeholder="Tên bài hát">${esc(r.songs?.[i])}</textarea></label>`).join('')}</fieldset>

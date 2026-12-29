@@ -7,13 +7,14 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { handleVideoAI } from './video-ai/api.mjs';
 import { parishApi, startReminders, upcomingMasses } from './parish.mjs';
-import { pageAt, pageHead, publicLinks, publicPages } from './webapp/parish/public.js';
+import { pageAt, pageHead, publicLinks, publicPages, siteOrigin } from './webapp/parish/public.js';
 import { esc, longDate } from './webapp/parish/views.js';
 import { mediaAccess } from './parish-auth.mjs';
 import { sweepAbandoned, webAIInfo } from './video-ai/jobs.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const webRoot = path.join(__dirname, 'webapp');
+const siteHost = new URL(siteOrigin).hostname;
 const httpPort = Number(process.env.PORT || 3456);
 const httpsPort = Number(process.env.HTTPS_PORT || 3443);
 
@@ -205,6 +206,14 @@ function renderPublic(html, page) {
 }
 
 export function handleRequest(req, res) {
+  // Upgrade public links before loading the app. Keep local previews and API access checks intact.
+  const host = req.headers.host?.toLowerCase().replace(/:(80|443)$/, '');
+  const protocol = req.headers['x-forwarded-proto'] || (req.socket.encrypted ? 'https' : 'http');
+  if (host === siteHost && protocol === 'http' && (req.method === 'GET' || req.method === 'HEAD') &&
+      req.url.startsWith('/') && !req.url.startsWith('/api/')) {
+    res.writeHead(308, { Location: siteOrigin + req.url });
+    return res.end();
+  }
   if (req.url.startsWith('/api/')) res.setHeader('X-Robots-Tag', 'noindex');
   if (req.url === '/api/parish' || req.url === '/api/parish/events' || req.url === '/api/parish/album' ||
       req.url === '/api/parish/photos' || req.url.startsWith('/api/parish/photos/') ||
