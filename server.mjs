@@ -228,7 +228,8 @@ export function handleRequest(req, res) {
   const portfolioFile = /^portfolio\/(?:index\.html|portfolio\.(?:css|js)|catalog\.js|editor\.(?:js|css)|newsreader-(?:latin|vietnamese)-(?:normal|italic)\.woff2|album\/[a-z0-9-]+\.webp)$/.test(relative);
   const albumMusic = relative === 'portfolio/vi-ngoai-chua-ra-2.mp3';
   const readerFile = /^vendor\/pdfjs\/(?:pdf(?:-worker)?\.js|LICENSE)$/.test(relative);
-  if(!publicFile && !portfolioFile && !albumMusic && !readerFile && !mediaAccess(req)){
+  const searchConsoleFile = relative === 'google4992ad6ad32ec7b5.html';
+  if(!publicFile && !portfolioFile && !albumMusic && !readerFile && !searchConsoleFile && !mediaAccess(req)){
     res.writeHead(403,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'});
     res.end('Chỉ tài khoản Ban Truyền thông được sử dụng khu vực này.');
     return;
