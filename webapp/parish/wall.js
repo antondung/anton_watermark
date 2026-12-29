@@ -55,7 +55,7 @@ export const tagged = (tags) =>
     ? `<div class="mentions">${tags.map((t) => `<span>@${esc(t.name)}</span>`).join('')}</div>`
     : '';
 export function tagPicker(s, selected = [], swap = false) {
-  const people = s.tagPeople.filter((u) => u.id !== s.user.id);
+  const people = s.tagPeople.filter((u) => u.id !== s.user.id || selected.some((t) => t.id === u.id));
   if (!people.length) return '<small>Chưa có thành viên khác để nhắc tên.</small>';
   return `<details class="tag-picker" ${selected.length ? 'open' : ''}><summary>@ ${swap ? 'Nhờ thành viên đổi lịch' : 'Nhắc tên thành viên'} <span>${selected.length || ''}</span></summary>
  <input type="search" placeholder="Tìm theo tên thành viên" aria-label="Tìm người để nhắc tên" data-tag-search>

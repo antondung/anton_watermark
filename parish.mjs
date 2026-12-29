@@ -138,7 +138,10 @@ function change(state, command, user) {
     }
   }
   if (op === 'create') state.items.unshift({ ...next, id: randomUUID(), version: 1 });
-  else if (op === 'delete') state.items.splice(i, 1);
+  else if (op === 'delete') {
+    state.items.splice(i, 1);
+    if (state.readingMentions) delete state.readingMentions[id];
+  }
   else state.items[i] = { ...saved, ...next, version: version + 1 };
   markChanged(state);
 }
@@ -210,8 +213,8 @@ export async function parishApi(req, res) {
   try {
     const ctx = connection(req, res);
     if (req.url.startsWith('/api/parish/readings/')) {
-      const {readingRequest} = await import('./parish-readings.mjs');
-      return await readingRequest(req,res,ctx,read,respond);
+      const { readingRequest } = await import('./parish-readings.mjs');
+      return await readingRequest(req, res, ctx, read, respond, schedule);
     }
     if (req.url.startsWith('/api/parish/photos')) {
       const { user } = await authorize(ctx, null);
@@ -282,6 +285,13 @@ export async function parishApi(req, res) {
               return row;
             }
             const { links: raw, readingAt, choir, ...row } = r;
+            // The calendar and files are public. Only board accounts can manage the recipient list.
+            const mentions = state.readingMentions?.[r.id];
+            if (mentions && user?.team === 'board') {
+              row.readingTags = Object.fromEntries(
+                Object.entries(mentions).map(([key, tags]) => [key, tags.map((tag) => tag.recipient)]),
+              );
+            }
             if (!raw) return row;
             const { choir: oldChoir, ...links } = raw;
             if (user?.team === 'board') return { ...row, links };
@@ -310,7 +320,7 @@ export async function parishApi(req, res) {
   }
 }
 function schedule(state) {
-  dispatchReminders(state.items, Date.now(), undefined, communityAlerts(state.posts)).catch(() =>
+  dispatchReminders(state.items, Date.now(), undefined, communityAlerts(state.posts), state.readingMentions).catch(() =>
     console.error('Không thể xử lý nhắc lịch.'),
   );
 }

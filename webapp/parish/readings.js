@@ -1,4 +1,5 @@
 import { action, canEditMass, esc, icon, longDate, parts, songKeys, shortDate } from './views.js';
+import { tagged, tagPicker } from './wall.js';
 
 const sections = {
   readers: 'Bài đọc 1',
@@ -26,6 +27,25 @@ const ready = (p) => !!(p?.sheet || p?.text || p?.audio);
 const label = (m) => (m.time ? m.time + ' · ' : '') + m.title + (m.place ? ' · ' + m.place : '');
 const itemLabel = (m, k) => sections[k] + (ready(m?.passages?.[k]) ? ' · Đã đăng' : '');
 const selected = (a, b) => (a === b ? 'selected' : '');
+function recipients(s, m, key) {
+  const ids = m?.readingTags?.[key] || [];
+  return s.tagPeople.filter((person) => ids.includes(person.id));
+}
+function readingPicker(s, m, key) {
+  return `<div class="reading-picker">
+    ${tagPicker(s, recipients(s, m, key))}
+    <small>Chọn tối đa 20 người. Khi lưu, người mới được nhắc sẽ nhận thông báo mở đúng phần này. Phân công phục vụ vẫn giữ nguyên.</small>
+  </div>`;
+}
+export function readingTagForm(s, m, key) {
+  return `<form id="readingTagForm" data-section="${key}">
+    <div class="sheet">
+      <div class="duty"><strong>${sections[key]} · ${esc(label(m))}</strong><span>${longDate(m.date)}</span></div>
+      ${readingPicker(s, m, key)}
+    </div>
+    <footer>${action('close', 'Hủy', '', 'white-btn')}<button type="submit" class="solid">Lưu nhắc tên</button></footer>
+  </form>`;
+}
 export function dailyServices(s) {
   const m = selectedMass(s);
   const options = Object.entries(sections)
@@ -60,7 +80,11 @@ export function dailyReadings(s) {
    )
      .map((k) => `<option value="${k}" ${selected(k, key)}>${esc(itemLabel(m, k))}</option>`)
      .join('')}</select></label>
-   <div class="reader-head"><h3>${sections[key]}</h3>${board && m ? action('edit-reading', entry ? 'Chỉnh sửa' : 'Thêm nội dung', 'pencil', 'soft') : ''}</div>
+   <div class="reader-head"><h3>${sections[key]}</h3>${board && m ? `<div class="reader-tools">
+     ${action('tag-reading', '@ Nhắc tên', '', 'white-btn')}
+     ${action('edit-reading', entry ? 'Chỉnh sửa' : 'Thêm nội dung', 'pencil', 'soft')}
+   </div>` : ''}</div>
+   ${board && m ? tagged(recipients(s, m, key)) : ''}
    <article class="reader-article">
     ${title ? `<h4>${esc(title)}</h4>` : ''}
     ${entry?.audio ? `<audio controls preload="metadata" src="${fileURL(entry.audio)}" aria-label="Nghe ${sections[key]}"></audio>` : ''}
@@ -211,7 +235,7 @@ function upload(field, label, accept, limit, existing) {
   return `<div class="reader-upload"><label>${label}<input type="file" name="${field}" accept="${accept}"></label>
  <small>${limit}</small>${existing ? `<label class="reader-clear"><input name="clear_${field}" type="checkbox"> Gỡ tệp “${esc(existing.name)}”</label>` : ''}</div>`;
 }
-export function passageForm(m, key) {
+export function passageForm(m, key, s) {
   const entry = m.passages?.[key],
     song = songKeys.includes(key);
   return `<form id="passageForm" data-section="${key}">
@@ -221,6 +245,7 @@ export function passageForm(m, key) {
  <label class="reader-import">Nhập từ tệp văn bản (.txt)<input type="file" accept=".txt,text/plain" id="importText" ${entry?.text ? 'disabled' : ''}></label>
  ${upload('sheet', 'Bản đọc hoặc bản nhạc', '.pdf,.png,.jpg,.jpeg,.webp', 'PDF, JPG, PNG, WebP · tối đa 8 MB', entry?.sheet)}
  ${upload('audio', 'Bản thu', '.mp3,.wav,.m4a,.ogg', 'MP3, WAV, M4A, OGG · tối đa 20 MB', entry?.audio)}
+ ${readingPicker(s, m, key)}
  <small>Sau khi lưu, mọi người đều có thể xem. Chỉ đăng nội dung bạn có quyền chia sẻ. Tệp mới thay thế tệp cũ cùng loại.</small>
  ${entry ? action('remove-reading', 'Gỡ nội dung đã đăng', '', 'danger-link') : ''}
  </div>
@@ -262,6 +287,9 @@ export async function prepareEditor(form, m, onError) {
 }
 export async function savePassage(form, m, user, remove) {
   const data = new FormData(form);
+  if (form.id === 'readingTagForm') data.set('mode', 'tags');
+  if (form.querySelector('.tag-picker')) data.set('syncTags', 'yes');
+  if (!remove && data.getAll('tags').length > 20) throw new Error('Chọn tối đa 20 người.');
   if (remove) data.set('remove', 'yes');
   data.set('version', String(m.version));
   const res = await fetch(api + m.id + '/' + form.dataset.section, {
@@ -273,4 +301,5 @@ export async function savePassage(form, m, user, remove) {
     const result = await res.json().catch(() => ({}));
     throw new Error(result.error || 'Không lưu được. Hãy kiểm tra dung lượng tệp và kết nối.');
   }
+  return res.json();
 }

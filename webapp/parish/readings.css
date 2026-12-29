@@ -203,10 +203,51 @@
 .reader-mobile {
   display: none;
 }
-.hub .reader-head .soft {
+.reader-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.hub .reader-head :is(.soft, .white-btn) {
   gap: 6px;
   min-height: 44px;
   padding: 8px 12px;
+}
+.hub .reader-tools .white-btn {
+  color: var(--primary);
+}
+.hub .scripture .mentions {
+  margin-top: -6px;
+  overflow-wrap: anywhere;
+}
+.reading-picker {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+}
+.reading-picker > small {
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+#hubDialog .reading-picker .tag-picker[open] summary {
+  min-height: 0;
+  margin-bottom: 10px;
+}
+#readingTagForm .tag-picker > div {
+  max-height: min(40dvh, 300px);
+}
+.reading-picker .tag-picker > div {
+  margin-top: 8px;
+}
+@media (max-width: 540px) {
+  .reader-tools {
+    width: 100%;
+  }
+  .hub .reader-tools button {
+    flex: 1 0 auto;
+  }
 }
 .reader-calendar {
   border-top: 1px solid var(--border);
@@ -353,7 +394,7 @@
   }
 }
 @media (max-width: 380px) {
-  .hub .reader-head .soft {
+  .hub .reader-head :is(.soft, .white-btn) {
     font-size: 12px;
     padding-inline: 9px;
   }

@@ -1,5 +1,7 @@
 import { wallHeader, publicPage, attachment, tagPicker, tagged } from './wall.js';
-import { esc, icon, action, empty, shortDate, teams, states, readingLink } from './views.js';
+import {
+  esc, icon, action, empty, shortDate, teams, states, readingLink, taskActions, canManageTasks,
+} from './views.js';
 export const slots = { readers: 'Bài đọc 1', reader2: 'Bài đọc 2', psalm: 'Hát đáp ca' };
 export const isInbox = (type) => ['complaint', 'proposal'].includes(type);
 const kinds = { post: 'Bài viết', swap: 'Đổi lịch', proposal: 'Đề xuất', complaint: 'Khiếu nại' };
@@ -49,10 +51,11 @@ export function confirmSwap(p) {
 const end = (title, disabled = false) =>
   `<footer>${action('close', 'Hủy', '', 'white-btn')}<button type="submit" class="solid" ${disabled ? 'disabled' : ''}>${title}</button></footer>`;
 
-export function taskDetail(r) {
+export function taskDetail(r, user) {
   return `<div class="sheet task-info"><div class="tags">${r.teams.map((id) => `<span class="team ${id}">${teams[id][0]}</span>`).join(' ')}</div><p>${states[r.status]} · ${shortDate(r.date)}</p>
  <div><b>Người phụ trách</b><p>${esc(r.owner || 'Chưa phân công')}</p></div>
- <div><b>Ghi chú</b><p>${esc(r.note || 'Chưa có ghi chú')}</p></div></div>`;
+ <div><b>Ghi chú</b><p>${esc(r.note || 'Chưa có ghi chú')}</p></div></div>
+ ${canManageTasks(user) ? '<footer>' + taskActions(r) + '</footer>' : ''}`;
 }
 export const signInPrompt = () =>
   empty(
@@ -217,11 +220,19 @@ export function thread(p, s) {
   return `<div class="sheet thread"><div><b>${esc(p.name || 'Ẩn danh')}</b><p>${esc(p.text)}</p>${p.slot ? swapSummary(p) : ''}</div><div id="threadMessages">${messages(p)}</div></div>
  ${open(p) && s.user?.verified ? `<form id="replyForm">${['post', 'swap'].includes(p.type) ? tagPicker(s) : p.type === 'public' ? '<p class="public-reply">Bình luận và tên của bạn sẽ hiển thị công khai.</p>' : ''}<footer><textarea rows="2" name="text" required maxlength="1500" placeholder="Viết phản hồi…" aria-label="Phản hồi"></textarea><button class="solid" type="submit">Gửi</button></footer></form>` : open(p) ? '<footer>Chỉ thành viên đã duyệt mới có thể bình luận.</footer>' : '<footer>Trao đổi đã đóng</footer>'}`;
 }
+function noticeButton(n) {
+  const attrs = n.readingKey
+    ? `data-action="read-section" data-id="${n.massId}" data-mass="${n.massId}" data-section="${n.readingKey}"`
+    : n.postId
+      ? `data-action="jump-post" data-post="${n.postId}"`
+      : `data-action="${n.taskId ? 'view-task' : 'view-mass'}" data-id="${n.taskId || n.massId}"`;
+  return `<button ${attrs}><small>${fmt(n.at)}</small><strong>${esc(n.title)}</strong>${esc(n.body)}</button>`;
+}
 export function reminders(s) {
   return `<div class="sheet reminders"><h3>Phân công của bạn</h3><p>Bạn nhận thông báo khi được nhắc tên, giao việc, phân công đọc sách hoặc hát đáp ca. Lời nhắc được gửi trước 6 ngày, 3 ngày và sáng ngày lễ hoặc ngày đến hạn, lúc 6 giờ theo giờ Việt Nam. Với lễ trước 7 giờ, lời nhắc trong ngày đến trước lễ một giờ.</p>
  ${action('push', 'Bật thông báo trên thiết bị', 'bell', 'soft', 'id="pushToggle"')}
  <small id="pushStatus" role="status"></small>
- ${s.notifications.map((n) => `<button data-action="${n.postId ? 'jump-post' : n.taskId ? 'view-task' : 'view-mass'}" ${n.postId ? 'data-post="' + n.postId + '"' : 'data-id="' + (n.taskId || n.massId) + '"'}><small>${fmt(n.at)}</small><strong>${esc(n.title)}</strong>${esc(n.body)}</button>`).join('') || '<p>Chưa có nhắc lịch.</p>'}</div>`;
+ ${s.notifications.map(noticeButton).join('') || '<p>Chưa có nhắc lịch.</p>'}</div>`;
 }
 export async function device() {
   if (!('Notification' in window) || !('PushManager' in window) || !navigator.serviceWorker) return null;

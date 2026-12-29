@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gxtt-watermark-pwa-v40';
+const CACHE_NAME = 'gxtt-watermark-pwa-v42';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -8,8 +8,8 @@ const CORE_ASSETS = [
   './parish/members.js',
   './parish/hub.js',
   './parish/views.js',
-  './parish/readings.js?build=48af8ef',
-  './parish/readings.css?build=48af8ef',
+  './parish/readings.js?build=42',
+  './parish/readings.css?build=42',
   './parish/forms.js',
   './parish/icons.svg',
   './parish/parish.webp',
@@ -156,16 +156,17 @@ self.addEventListener('push', (event) => {
       body: m.body,
       tag: 'gxtt-' + m.id,
       icon: './assets/icon-192.png',
-      data: { massId: m.massId, taskId: m.taskId, postId: m.postId },
+      data: { massId: m.massId, taskId: m.taskId, postId: m.postId, readingKey: m.readingKey, day: m.day },
     }),
   );
 });
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const link = new URL('./#masses', self.location);
-  const { taskId, massId, postId } = event.notification.data;
-  link.hash =
-    (postId ? 'community/' : taskId ? 'tasks/' : 'masses/') + encodeURIComponent(postId || taskId || massId);
+  const { taskId, massId, postId, readingKey, day } = event.notification.data;
+  link.hash = readingKey
+    ? 'readings/' + [day, massId, readingKey].map(encodeURIComponent).join('/')
+    : (postId ? 'community/' : taskId ? 'tasks/' : 'masses/') + encodeURIComponent(postId || taskId || massId);
   event.waitUntil(
     (async () => {
       const tabs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
@@ -174,7 +175,8 @@ self.addEventListener('notificationclick', (event) => {
       );
       if (!tab) return self.clients.openWindow(link.href);
       tab.postMessage({
-        type: postId ? 'show-post' : taskId ? 'show-task' : 'show-mass',
+        type: readingKey ? 'show-reading' : postId ? 'show-post' : taskId ? 'show-task' : 'show-mass',
+        readingKey,
         id: postId || taskId || massId,
       });
       return tab.focus();

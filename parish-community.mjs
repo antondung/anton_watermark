@@ -26,7 +26,7 @@ export function memberTags(user) {
       : { id, name },
   );
 }
-function tagged(ids = []) {
+export function tagged(ids = []) {
   if (!Array.isArray(ids) || ids.length > 20) throw error(400, 'Chọn tối đa 20 người.');
   const people = memberTags();
   return [...new Set(ids)].map((id) => {

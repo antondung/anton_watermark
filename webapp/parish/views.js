@@ -90,6 +90,15 @@ const deadline = (r) =>
 const taskCheck = (r) =>
   `<button data-action="check" data-id="${r.id}" class="check" role="checkbox" aria-checked="${r.status === 'done'}" aria-label="Hoàn thành ${esc(r.title)}"><span>${r.status === 'done' ? icon('check') : ''}</span></button>`;
 const teamTags = (r) => `<span class="tags">${r.teams.map(badge).join('')}</span>`;
+export const canManageTasks = (user) => user?.team === 'board';
+export function taskActions(r) {
+  const attrs = (verb) =>
+    `data-id="${r.id}" aria-label="${verb} công việc ${esc(r.title)}" title="${verb} công việc"`;
+  return `<span class="task-actions">
+    ${action('edit-task', '<span>Sửa</span>', 'pencil', 'text-link', attrs('Sửa'))}
+    ${action('remove-task', '<span>Xóa</span>', 'trash-2', 'danger-link', attrs('Xóa'))}
+  </span>`;
+}
 function taskRow(r, brief, write) {
   return `<div class="task-row ${r.status === 'done' ? 'finished' : ''}">
  ${write ? taskCheck(r) : '<span class="readonly-dot ' + r.status + '">' + icon(r.status === 'done' ? 'circle-check' : 'clipboard-list') + '</span>'}
@@ -97,7 +106,7 @@ function taskRow(r, brief, write) {
  <span class="task-name"><strong>${esc(r.title)}</strong><small>${esc(r.owner || 'Chưa phân người')}</small></span>
  ${teamTags(r)}
  ${brief ? '' : `<span class="state ${r.status}">${states[r.status]}</span>`}${deadline(r)}
- </button></div>`;
+ </button>${write ? taskActions(r) : ''}</div>`;
 }
 export function taskList(list, brief = false, write = false) {
   if (!list.length)
@@ -106,7 +115,7 @@ export function taskList(list, brief = false, write = false) {
       brief ? 'Chưa có công việc cần làm' : 'Chưa có công việc phù hợp',
       write ? addTask() : '',
     );
-  return `<div class="task-list ${brief ? 'brief' : ''}"><div class="list-head"><span>Công việc</span><span>Ban phụ trách</span>${brief ? '' : '<span>Trạng thái</span>'}<span>Thời hạn</span></div>${list.map((r) => taskRow(r, brief, write)).join('')}</div>`;
+  return `<div class="task-list ${brief ? 'brief' : ''} ${write ? 'manageable' : ''}"><div class="list-head"><span>Công việc</span><span>Ban phụ trách</span>${brief ? '' : '<span>Trạng thái</span>'}<span>Thời hạn</span>${write ? '<span>Thao tác</span>' : ''}</div>${list.map((r) => taskRow(r, brief, write)).join('')}</div>`;
 }
 export const chooseDate = (d, body, active, cls = '') =>
   `<button class="date-cell ${cls}" data-action="day" data-day="${d}" aria-pressed="${d === active}" aria-label="${longDate(d)}" ${d === today() ? 'aria-current="date"' : ''}>${body}</button>`;
@@ -178,7 +187,7 @@ export function overview(state) {
     count = state.masses.filter((m) => m.date === today() && m.time).length;
   const selected = state.masses.find((m) => m.date === state.day);
   const side = state.user?.verified
-    ? `<section class="panel"><div class="panel-heading"><h2>${icon('square-check-big')}Công việc sắp tới</h2>${go('tasks', 'Xem tất cả')}</div>${taskList(open.slice(0, 5), true, write)}</section>`
+    ? `<section class="panel"><div class="panel-heading"><h2>${icon('square-check-big')}Công việc sắp tới</h2>${go('tasks', 'Xem tất cả')}</div>${taskList(open.slice(0, 5), true, canManageTasks(state.user))}</section>`
     : selected
       ? `<section class="panel guest-songs"><div class="panel-heading"><h2>${icon('list-music')}Thánh ca ngày ${shortDate(state.day)}</h2></div><div><strong>${esc(selected.title)}</strong>${songList(selected)}</div></section>`
       : '';
@@ -206,7 +215,7 @@ const viewChoice = (mode, items) =>
 const search = (query, placeholder) =>
   `<label class="filter-input">${icon('search')}<input id="filterQuery" value="${esc(query)}" placeholder="${placeholder}" aria-label="${placeholder}" type="search"></label>`;
 export function taskResults(s) {
-  const write = canEditMass(s.user);
+  const write = canManageTasks(s.user);
   const list = s.tasks.filter(
     (r) =>
       (!s.filter || r.teams.includes(s.filter)) && (!s.status || s.status === r.status) && filterItem(r, s.q),
@@ -221,9 +230,10 @@ export function taskResults(s) {
    .map(
      (
        r,
-     ) => `<button class="panel ticket" draggable="${write}" data-action="${write ? 'edit-task' : 'view-task'}" data-id="${r.id}">
+     ) => `<article class="panel task-card"><button class="ticket" draggable="${write}" data-action="${write ? 'edit-task' : 'view-task'}" data-id="${r.id}">
  ${teamTags(r)}<strong>${esc(r.title)}</strong>${r.note ? `<small>${esc(r.note)}</small>` : ''}
- <div><span>${esc(r.owner || 'Chưa phân người')}</span>${deadline(r)}</div></button>`,
+ <span class="ticket-meta"><span>${esc(r.owner || 'Chưa phân người')}</span>${deadline(r)}</span></button>
+ ${write ? taskActions(r) : ''}</article>`,
    )
    .join('')}
  ${!items.length ? '<p class="void">Chưa có công việc</p>' : ''}</section>`;
@@ -232,7 +242,7 @@ export function taskResults(s) {
 }
 export function tasksPage(s) {
   const done = s.tasks.filter((x) => x.status === 'done').length;
-  return `<div class="page-heading"><div><h2>Phân công công việc</h2><p>Đã hoàn thành ${done} trong số ${s.tasks.length} công việc</p></div>${canEditMass(s.user) ? addTask() : ''}</div>
+  return `<div class="page-heading"><div><h2>Phân công công việc</h2><p>Đã hoàn thành ${done} trong số ${s.tasks.length} công việc</p></div>${canManageTasks(s.user) ? addTask() : ''}</div>
  <div class="tabs">${Object.entries({ '': ['Tất cả'], ...teams })
    .map(([id, [label]]) => action('team', label, '', '', `data-team="${id}" aria-pressed="${s.filter === id}"`))
    .join('')}</div>

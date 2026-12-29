@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { createReadStream, mkdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { authorize } from './parish-auth.mjs';
+import { tagged } from './parish-community.mjs';
 import { folder, preview, parishFile, store, denied, error, trim } from './parish-records.mjs';
 
 const directory = join(folder, preview ? 'trial-readings' : 'readings');
@@ -100,7 +101,27 @@ function serve(req, res, state, id) {
   stream.pipe(res);
 }
 
-export async function readingRequest(req, res, ctx, read, respond) {
+function updateMentions(state, massId, key, ids, user) {
+  const mentions = (state.readingMentions ??= {});
+  const byPart = (mentions[massId] ??= {});
+  const previous = new Map((byPart[key] || []).map((tag) => [tag.recipient, tag]));
+  const next = [];
+  let added = 0;
+  for (const { id } of tagged(ids)) {
+    if (previous.has(id)) {
+      next.push(previous.get(id));
+    } else if (id !== user.id) {
+      next.push({ id: randomUUID(), recipient: id, by: user.name, at: Date.now() });
+      added++;
+    }
+  }
+  if (next.length) byPart[key] = next;
+  else delete byPart[key];
+  if (!Object.keys(byPart).length) delete mentions[massId];
+  return added;
+}
+
+export async function readingRequest(req, res, ctx, read, respond, schedule) {
   const route = req.url.slice('/api/parish/readings/'.length);
   const file = /^file\/([a-f0-9-]{36})$/.exec(route);
   if (file && ['GET', 'HEAD'].includes(req.method)) return serve(req, res, read(), file[1]);
@@ -116,29 +137,45 @@ export async function readingRequest(req, res, ctx, read, respond) {
   const requireBoard = async () => {
     const { user } = await authorize(ctx, { op: 'savePassage', actor: req.headers['x-parish-actor'] });
     if (!user?.verified || user.team !== 'board') throw denied();
+    return user;
   };
   await requireBoard();
   const form = await getForm(req);
+  const tagsOnly = form.get('mode') === 'tags';
   const remove = form.get('remove') === 'yes';
+  if (tagsOnly && remove) throw error(400, 'Yêu cầu không hợp lệ.');
   const title = remove ? '' : trim(form.get('title') || '', 500);
   const text = remove ? '' : trim(form.get('text') || '', 35000).replace(/\r\n?/g, '\n');
   const incoming = {};
   if (text) incoming.text = { data: Buffer.from(text), type: 'text/plain; charset=utf-8' };
   for (const field of ['sheet', 'audio']) {
     const part = form.get(field);
-    if (remove || !part?.size) continue;
+    if (tagsOnly || remove || !part?.size) continue;
     const max = field === 'sheet' ? 8 : 20;
     if (part.size > max * MB) throw error(413, 'Tệp vượt quá ' + max + ' MB.');
     const data = Buffer.from(await part.arrayBuffer());
     incoming[field] = { data, type: fileType(data, field), name: part.name.slice(-160) };
   }
   // Recheck permissions after upload, then perform the version check and commit without yielding.
-  await requireBoard();
+  const user = await requireBoard();
   const state = read();
   const mass = state.items.find((m) => m.kind === 'mass' && m.id === massId);
   if (!mass) throw error(404, 'Lễ này đã bị xóa.');
   if (form.get('version') !== String(mass.version))
     throw error(409, 'Lễ vừa thay đổi. Hãy giữ lại nội dung, đóng và mở lại trước khi lưu.');
+  // A client without a tag picker must not accidentally clear another editor's mentions.
+  const syncTags = remove || tagsOnly || form.has('syncTags');
+  const added = syncTags ? updateMentions(state, massId, key, remove ? [] : form.getAll('tags'), user) : 0;
+  function save() {
+    mass.version++;
+    state.revision++;
+    store(parishFile, state);
+  }
+  if (tagsOnly) {
+    save();
+    schedule(state);
+    return respond(200, { version: mass.version, added });
+  }
   const pages = (mass.passages ??= {});
   const old = pages[key] || {};
   const entry = { title };
@@ -159,13 +196,12 @@ export async function readingRequest(req, res, ctx, read, respond) {
     else pages[key] = entry;
     const slot = hymns.indexOf(key);
     if (slot >= 0 && !remove) mass.songs[slot] = title;
-    mass.version++;
-    state.revision++;
-    store(parishFile, state);
+    save();
   } catch (e) {
     discardFiles({ created });
     throw e;
   }
   discardFiles({ old }, { entry });
-  respond(200, { version: mass.version });
+  if (syncTags) schedule(state);
+  respond(200, { version: mass.version, added });
 }

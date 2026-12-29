@@ -28,6 +28,7 @@ import {
   action,
   groups,
   canEditMass,
+  canManageTasks,
   focusDate,
   isMajor,
   icon,
@@ -54,9 +55,10 @@ import {
   mountReader,
   stopReader,
   passageForm,
+  readingTagForm,
   prepareEditor,
   savePassage,
-} from './readings.js?build=48af8ef';
+} from './readings.js?build=42';
 import { formTask, formMass, formData, detail, textMass, resultRows } from './forms.js';
 
 const $ = (id) => document.getElementById(id);
@@ -356,7 +358,7 @@ async function openBell() {
     'Thông báo',
     reminders(s) +
       '<div class="result-list">' +
-      (alerts().length ? '<h3>Việc quá hạn của bạn</h3>' + resultRows(alerts(), canEditMass(s.user)) : '') +
+      (alerts().length ? '<h3>Việc quá hạn của bạn</h3>' + resultRows(alerts(), canManageTasks(s.user)) : '') +
       '</div>',
   );
   const b = $('pushToggle');
@@ -521,12 +523,26 @@ function followLocation() {
     s.readingMass = /^[a-z0-9-]{1,64}$/.test(massId || '') && massId !== 'day' ? massId : '';
     s.readingSection = sectionKey(part);
     s.showDailySource = false;
+    // An older push notification may still refer to the original date of a rescheduled Mass.
+    if (s.ready && s.readingMass) {
+      const mass = current(s.readingMass);
+      if (mass?.kind !== 'mass') {
+        s.readingMass = '';
+        history.replaceState({}, '', '#masses');
+        route('masses', false);
+        return notify('Lễ này không còn trong lịch.');
+      }
+      if (mass.date !== s.readingDay) {
+        s.readingDay = mass.date;
+        history.replaceState({}, '', readingHash());
+      }
+    }
   }
   if (page === 'community' && id && s.ready) return jumpPost(id, false);
   if (page === 'tasks' && id && s.ready && s.user) {
     route('tasks', false);
-    const task = s.tasks.find((t) => t.id === id && t.assignees?.includes(s.user.id));
-    if (task) modal(task.title, taskDetail(task), task);
+    const task = s.tasks.find((t) => t.id === id && (canManageTasks(s.user) || t.assignees?.includes(s.user.id)));
+    if (task) modal(task.title, taskDetail(task, s.user), task);
     return;
   }
   if (page === 'masses' && id && s.ready) return showMass(id);
@@ -633,6 +649,14 @@ function editTask(r, status) {
     r,
   );
 }
+async function removeTask(task) {
+  if (!canManageTasks(s.user) || task?.kind !== 'task') return;
+  const assignment = task.owner ? ' đang giao cho ' + task.owner : '';
+  const question = 'Xóa công việc “' + task.title + '”' + assignment + '?';
+  if (!confirm(question + '\n\nCông việc sẽ bị xóa khỏi tất cả các ban và các lời nhắc sẽ dừng lại.')) return;
+  const removed = await mutate({ op: 'delete', id: task.id, version: task.version }, 'Đã xóa công việc.');
+  if (removed && location.hash === '#tasks/' + task.id) history.replaceState({}, '', '#tasks');
+}
 function editMass(r, copy = false) {
   let initial = r;
   if (copy) initial = { ...r, date: move(r.date, 7), id: undefined, solemn: false };
@@ -646,7 +670,7 @@ function searchResults(q) {
   const found = [...s.tasks, ...s.masses].filter((r) => filterItem(r, q)).slice(0, 50);
   const tools = (!!s.user?.media ? studioButtons : []).filter((b) => filterItem({ title: b.textContent }, q));
   $('searchList').innerHTML =
-    (found.length || !tools.length ? resultRows(found, canEditMass(s.user)) : '') +
+    (found.length || !tools.length ? resultRows(found, canManageTasks(s.user)) : '') +
     tools
       .map((b) =>
         action('studio', esc(b.textContent), b.dataset.symbol, '', `data-mode="${b.dataset.enterMode}"`),
@@ -662,9 +686,11 @@ function handleAction(b) {
   }
   const p = s.posts.find((post) => post.id === b.dataset.post);
   if (b.dataset.post && !p) return notify('Không tìm thấy bài viết.');
-  if (a === 'view-task' || (a === 'edit-task' && !canEditMass(s.user))) return modal(r.title, taskDetail(r), r);
+  if (a === 'view-task' || (a === 'edit-task' && !canManageTasks(s.user)))
+    return modal(r.title, taskDetail(r, s.user), r);
+  if (['new-task', 'edit-task', 'check', 'remove-task'].includes(a) && !canManageTasks(s.user)) return;
   if (
-    ['new-task', 'check', 'new-mass', 'edit-mass', 'duplicate', 'remove', 'new-user', 'edit-user'].includes(a) &&
+    ['new-mass', 'edit-mass', 'duplicate', 'remove', 'new-user', 'edit-user'].includes(a) &&
     !canEditMass(s.user)
   )
     return;
@@ -825,17 +851,26 @@ function handleAction(b) {
     case 'daily-source':
       openReadings(s.readingDay, selectedMass(s)?.id, s.readingSection, true);
       break;
+    case 'tag-reading': {
+      const mass = selectedMass(s);
+      if (!mass || !canEditMass(s.user)) return;
+      modal('Nhắc tên thành viên', readingTagForm(s, mass, s.readingSection), mass);
+      const picker = $('readingTagForm').querySelector('.tag-picker');
+      if (picker) picker.open = true;
+      else $('readingTagForm').querySelector('[type="submit"]').disabled = true;
+      break;
+    }
     case 'edit-reading': {
       const mass = selectedMass(s);
       if (!mass || !canEditMass(s.user)) return;
-      modal('Bài đọc và thánh ca', passageForm(mass, s.readingSection), mass);
+      modal('Bài đọc và thánh ca', passageForm(mass, s.readingSection, s), mass);
       prepareEditor($('passageForm'), mass, showError);
       break;
     }
     case 'remove-reading':
       if (
         $('passageForm') &&
-        confirm('Gỡ bản văn, bản nhạc và bản thu của phần này? Tên bài hát trong lịch lễ vẫn được giữ.')
+        confirm('Gỡ bản văn, bản nhạc, bản thu và các lượt nhắc tên của phần này? Tên bài hát trong lịch lễ vẫn được giữ.')
       )
         publishReading($('passageForm'), true);
       break;
@@ -897,6 +932,9 @@ function handleAction(b) {
     case 'edit-task':
       editTask(r);
       break;
+    case 'remove-task':
+      // Use the version the user saw, even if a background refresh changed the task.
+      return removeTask(dialog.open && editing?.id === id ? editing : r);
     case 'new-mass':
       editMass();
       break;
@@ -921,6 +959,7 @@ function handleAction(b) {
       break;
     }
     case 'remove':
+      if (editing.kind === 'task') return removeTask(editing);
       if (confirm('Xóa “' + editing.title + '”?'))
         mutate({ op: 'delete', id: editing.id, version: editing.version }, 'Đã xóa.');
       break;
@@ -969,7 +1008,7 @@ function manualCopy(text) {
   dialog.querySelector('textarea').select();
 }
 function changeStatus(r, status) {
-  if (canEditMass(s.user) && r.status !== status)
+  if (canManageTasks(s.user) && r.status !== status)
     mutate(
       { op: 'update', id: r.id, version: r.version, item: { ...r, status } },
       status === 'done' ? 'Đã hoàn thành công việc.' : 'Đã cập nhật trạng thái.',
@@ -1035,11 +1074,12 @@ async function publishReading(form, remove = false) {
   submit.textContent = 'Đang lưu…';
   dialog.inert = true;
   try {
-    await savePassage(form, mass, s.user, remove);
+    const { added } = await savePassage(form, mass, s.user, remove);
     s.readingMass = mass.id;
     history.replaceState({}, '', readingHash());
     dialog.close();
-    notify(remove ? 'Đã gỡ nội dung.' : 'Đã lưu nội dung cho lễ này.');
+    const message = form.id === 'readingTagForm' ? 'Đã lưu nhắc tên.' : 'Đã lưu nội dung cho lễ này.';
+    notify(remove ? 'Đã gỡ nội dung.' : added ? 'Đã lưu và nhắc tên ' + added + ' thành viên.' : message);
   } catch (err) {
     showError(err.message || 'Không lưu được. Hãy kiểm tra kết nối.');
     return;
@@ -1054,7 +1094,7 @@ async function submit(event) {
   event.preventDefault();
   const form = event.target;
   if (busy) return;
-  if (form.id === 'passageForm') return publishReading(form);
+  if (form.id === 'passageForm' || form.id === 'readingTagForm') return publishReading(form);
   if (form.id === 'chooseProfile') {
     const u = editing,
       person = s.directory.find((p) => p.id === form.elements.person.value);
@@ -1383,7 +1423,7 @@ export function startParish({ enterWorkflow, showToast }) {
   };
   main.addEventListener('dragstart', (e) => {
     const item = e.target.closest('.ticket');
-    if (!item || !canEditMass(s.user)) return;
+    if (!item || !canManageTasks(s.user)) return;
     e.dataTransfer.setData('application/x-parish-task', item.dataset.id);
   });
   main.addEventListener('dragover', (e) => {
@@ -1419,6 +1459,14 @@ export function startParish({ enterWorkflow, showToast }) {
   });
   window.addEventListener('popstate', followLocation);
   navigator.serviceWorker?.addEventListener('message', (e) => {
+    if (e.data?.type === 'show-reading' && e.data.id) {
+      refresh().then(() => {
+        const mass = current(e.data.id);
+        if (mass?.kind === 'mass') openReadings(mass.date, mass.id, e.data.readingKey);
+        else notify('Lễ này không còn trong lịch.');
+      });
+      return;
+    }
     if (e.data?.type === 'show-post' && e.data.id) {
       refresh().then(() => jumpPost(e.data.id));
       return;

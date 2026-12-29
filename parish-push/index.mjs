@@ -200,18 +200,41 @@ export function watchReminders(res, user) {
     if (!connections.size) streams.delete(user.id);
   });
 }
+const readingNames = {
+  readers: 'Bài đọc 1', reader2: 'Bài đọc 2', psalm: 'Đáp ca', gospel: 'Tin Mừng',
+  entrance: 'Nhập lễ', alleluia: 'Alleluia', offertory: 'Dâng lễ', communion: 'Hiệp lễ', closing: 'Kết lễ',
+};
+function readingAlerts(mentions, present, now) {
+  const result = [];
+  for (const [massId, sections] of Object.entries(mentions || {})) {
+    const mass = present.get(massId);
+    if (!mass) continue;
+    for (const [readingKey, list] of Object.entries(sections)) {
+      for (const { id, recipient, by, at } of list) {
+        if (at < now - 30 * dayMs) continue;
+        result.push({
+          id, recipient, massId, readingKey, day: mass.date, at,
+          title: by + ' đã nhắc tên bạn trong ' + readingNames[readingKey],
+          body: [mass.date.split('-').reverse().join('/'), mass.time, mass.title].filter(Boolean).join(' · '),
+        });
+      }
+    }
+  }
+  return result;
+}
 let generation = 0;
-export async function dispatchReminders(items, now = Date.now(), deliver = send, alerts = []) {
+export async function dispatchReminders(items, now = Date.now(), deliver = send, alerts = [], mentions) {
   const current = ++generation;
   const data = db();
   const active = new Set(activeMembers().map((u) => u.id));
-  const events = [...due(items, now), ...alerts].filter((e) => active.has(e.recipient));
-  const currentAlerts = new Set(alerts.map((e) => e.id));
   const present = new Map(items.map((item) => [item.id, item]));
+  const messages = [...alerts, ...readingAlerts(mentions, present, now)];
+  const events = [...due(items, now), ...messages].filter((e) => active.has(e.recipient));
+  const currentAlerts = new Set(messages.map((e) => e.id));
   const changed = new Set();
   const recent = data.history.filter((e) => {
     if (!active.has(e.recipient) || e.at < now - 30 * dayMs) return false;
-    if (e.postId) return currentAlerts.has(e.id);
+    if (e.postId || e.readingKey) return currentAlerts.has(e.id);
     const item = present.get(e.taskId || e.massId);
     if (!item) return false;
     const fields = recipients(item).get(e.recipient);
@@ -247,7 +270,7 @@ export async function dispatchReminders(items, now = Date.now(), deliver = send,
       if (current !== generation) return;
       if (
         e.recipient !== device.owner ||
-        (e.postId && e.at < device.since) ||
+        ((e.postId || e.readingKey) && e.at < device.since) ||
         !data.devices.includes(device) ||
         device.delivered[e.id] ||
         device.retryAt > now

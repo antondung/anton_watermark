@@ -420,6 +420,53 @@ body {
 .hub .task-list.brief {
   --cols: minmax(0, 1fr) 27% 17%;
 }
+.task-list.manageable {
+  --action-width: 132px;
+}
+.task-list.manageable.brief {
+  --action-width: 84px;
+}
+.manageable .list-head {
+  position: relative;
+  padding-right: calc(var(--rowpad) + var(--action-width) + var(--gap));
+}
+.manageable .list-head span:nth-last-child(2) {
+  text-align: right;
+}
+.manageable .list-head span:last-child {
+  position: absolute;
+  right: var(--rowpad);
+  width: var(--action-width);
+  text-align: center;
+}
+.hub .task-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.task-row .task-actions {
+  width: var(--action-width);
+  margin-left: var(--gap);
+  flex: none;
+}
+.hub .task-actions button {
+  min-width: 40px;
+  min-height: 40px;
+  padding-inline: 8px;
+  gap: 5px;
+}
+.hub .task-actions .text-link:hover {
+  background: var(--rd-teal-soft);
+}
+.hub .task-actions .danger-link:hover {
+  background: #fff0ee;
+}
+@media (min-width: 681px) {
+  .brief .task-actions button span {
+    display: none;
+  }
+}
 .list-head,
 .hub .row-open {
   display: grid;
@@ -917,13 +964,18 @@ body {
   border-radius: 13px;
   overflow-wrap: anywhere;
 }
-.ticket:hover,
+.task-card:hover,
 .media-tools button:hover {
   box-shadow: 0 3px 12px #16423d12;
   border-color: #b8cac7;
 }
-.ticket + .ticket {
+.task-card + .task-card {
   margin-top: 12px;
+}
+.task-card .task-actions {
+  border-top: 1px solid var(--border);
+  margin: 0 14px;
+  padding: 3px 0;
 }
 .ticket strong,
 .ticket small {
@@ -938,7 +990,7 @@ body {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.ticket div {
+.ticket-meta {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1778,6 +1830,21 @@ body:has(#hubDialog[open]) {
   .task-row {
     align-items: flex-start;
     border-top: 1px solid #f0efeb;
+  }
+  .manageable .task-row {
+    flex-wrap: wrap;
+  }
+  .manageable .row-open {
+    padding-bottom: 4px;
+  }
+  .task-row .task-actions {
+    flex-basis: 100%;
+    margin: 0;
+    padding-bottom: 4px;
+  }
+  .hub .task-actions button {
+    min-height: 44px;
+    padding-inline: 10px;
   }
   .task-name small,
   .brief .task-name small {

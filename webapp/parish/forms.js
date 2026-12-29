@@ -1,5 +1,6 @@
 import {
   teams,
+  canManageTasks,
   groups,
   states,
   roles,
@@ -23,33 +24,29 @@ function footer(id, save) {
   return `<footer>${id ? action('remove', 'Xóa', 'trash-2', 'danger-link', `data-id="${id}"`) : ''}<span class="flex-space"></span>
  ${action('close', 'Hủy', '', 'white-btn')}<button class="solid" type="submit">${save}</button></footer>`;
 }
-export const formTask = (r = {}, filter = '', status = 'todo', user, accounts = []) => `<form id="taskForm">
+export function formTask(r = {}, filter = '', status = 'todo', user, accounts = []) {
+  if (!canManageTasks(user)) return '';
+  const available = accounts.filter((u) => !u.disabled);
+  const selected = available.filter((u) => r.assignees?.includes(u.id));
+  const missing = selected.length < (r.assignees?.length || 0);
+  const owner = missing ? selected.map((u) => u.name).join(', ') : r.owner;
+  return `<form id="taskForm">
 <div class="sheet">
  ${text('Tên công việc', 'title', r.title, 'Việc cần thực hiện', 150, true)}
- <fieldset class="team-select"><legend>Ban phụ trách ${user.team === 'board' ? '<small>Chọn một hoặc nhiều ban</small>' : ''}</legend>
- ${
-   user.team !== 'board'
-     ? (r.teams || [user.team])
-         .map(
-           (id) =>
-             `<label class="${id}"><input type="hidden" name="teams" value="${id}">${icon(teams[id][1])}${teams[id][0]}</label>`,
-         )
-         .join('')
-     : Object.entries(teams)
-         .map(
-           ([id, [name, symbol]]) =>
-             `<label class="${id}"><input type="checkbox" name="teams" value="${id}" ${(r.teams ?? [filter]).includes(id) ? 'checked' : ''}>${icon(symbol)}${name}${icon('check')}</label>`,
-         )
-         .join('')
- }</fieldset>
+ <fieldset class="team-select"><legend>Ban phụ trách <small>Chọn một hoặc nhiều ban</small></legend>
+ ${Object.entries(teams)
+   .map(
+     ([id, [name, symbol]]) =>
+       `<label class="${id}"><input type="checkbox" name="teams" value="${id}" ${(r.teams ?? [filter]).includes(id) ? 'checked' : ''}>${icon(symbol)}${name}${icon('check')}</label>`,
+   )
+   .join('')}</fieldset>
  <section class="assign-people">
  <b>Giao cho thành viên</b>
  <small>Có thể chọn nhiều người. Chỉ hồ sơ đã liên kết tài khoản mới nhận được thông báo.</small>
  ${
-   accounts.some((u) => !u.disabled)
+   available.length
      ? `<input id="findAssignee" type="search" placeholder="Tìm tên, tài khoản hoặc ban" aria-label="Tìm người phụ trách">
- <div class="assignee-options">${accounts
-   .filter((u) => !u.disabled)
+ <div class="assignee-options">${available
    .map(
      (u) =>
        `<label><input type="checkbox" name="assignees" value="${u.id}" ${r.assignees?.includes(u.id) ? 'checked' : ''}><span>${esc(u.name)} <small>${u.username ? '@' + esc(u.username) + ' · ' + groups[u.team][0] : esc(u.description) + ' · Chưa liên kết'}</small></span></label>`,
@@ -57,7 +54,8 @@ export const formTask = (r = {}, filter = '', status = 'todo', user, accounts = 
    .join('')}</div>`
      : ''
  }
- <label>Người phụ trách<input name="owner" maxlength="200" placeholder="Nhập thủ công nếu chưa có tài khoản" value="${esc(r.owner)}" ${r.assignees?.length ? 'readonly' : ''}></label>
+ ${missing ? `<p class="notice">Một số người từng được giao việc hiện không còn trong danh sách lựa chọn. Khi lưu, chỉ những người đang chọn được giữ lại. Phân công trước đây gồm ${esc(r.owner)}.</p>` : ''}
+ <label>Người phụ trách<input name="owner" maxlength="200" placeholder="Nhập thủ công nếu chưa có tài khoản" value="${esc(owner)}" ${selected.length ? 'readonly' : ''}></label>
  </section>
  <div class="pair">${date(r.date)}
  <label>Trạng thái<select name="status">${Object.entries(states)
@@ -67,7 +65,8 @@ export const formTask = (r = {}, filter = '', status = 'todo', user, accounts = 
    )
    .join('')}</select></label></div>
  ${note(r.note)}
- </div>${footer(user.team === 'board' || r.teams?.length === 1 ? r.id : null, r.id ? 'Lưu thay đổi' : 'Tạo công việc')}</form>`;
+ </div>${footer(r.id, r.id ? 'Lưu thay đổi' : 'Tạo công việc')}</form>`;
+}
 function assignment(r, key, label, accounts) {
   const field = text(label, key, r[key], 'Nhập tay nếu chưa có hồ sơ', 300);
 
