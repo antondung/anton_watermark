@@ -7,8 +7,11 @@ export function assignmentPeople(state) {
   const people = directory(state);
   const linked = new Map(people.filter((p) => p.accountId).map((p) => [p.accountId, p]));
   return [
-    ...users.map((u) => ({ id: u.id, name: linked.get(u.id)?.name || u.name })),
-    ...people.filter((p) => !p.accountId),
+    ...users.map((u) => {
+      const profile = linked.get(u.id);
+      return { id: u.id, name: profile?.name || u.name, musician: profile?.kind === 'music' };
+    }),
+    ...people.filter((p) => !p.accountId).map((p) => ({ id: p.id, name: p.name, musician: p.kind === 'music' })),
   ];
 }
 

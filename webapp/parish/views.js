@@ -133,6 +133,10 @@ export function focusDate(s, day, allowNext = false) {
   );
 }
 export const songKeys = ['entrance', 'psalm', 'alleluia', 'offertory', 'communion', 'closing'];
+export const hasPassage = (p) => !!(p?.sheet || p?.text || p?.audio);
+export function songLabel(mass, index) {
+  return mass.songs[index] || (hasPassage(mass.passages?.[songKeys[index]]) ? 'Đã đăng' : 'Đang cập nhật');
+}
 export function readingLink(day, key, label, massId) {
   return action(
     'read-section',
@@ -147,7 +151,7 @@ const roleList = (r) =>
 export function songList(r) {
   return `<ol class="hymns">${parts
     .map((name, i) => {
-      const [title, ...notes] = (r.songs[i] || 'Chưa chọn bài').split('\n');
+      const [title, ...notes] = songLabel(r, i).split('\n');
       return `<li><span>${name}</span><div><strong>${readingLink(r.date, songKeys[i], title, r.id)}</strong>${notes.length ? `<small>${esc(notes.join('\n'))}</small>` : ''}</div></li>`;
     })
     .join('')}</ol>`;

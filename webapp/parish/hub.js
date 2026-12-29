@@ -20,6 +20,7 @@ import {
   rosterList,
   profileForm,
   peopleForAssignment,
+  massCandidates,
   memberForm,
   accountView,
   passwordView,
@@ -58,8 +59,8 @@ import {
   readingTagForm,
   prepareEditor,
   savePassage,
-} from './readings.js?build=42';
-import { formTask, formMass, formData, detail, textMass, resultRows } from './forms.js';
+} from './readings.js?build=44';
+import { formTask, formMass, formData, detail, textMass, resultRows, suggestMusicians } from './forms.js';
 
 const $ = (id) => document.getElementById(id);
 const pages = {
@@ -194,6 +195,7 @@ function apply(result) {
   s.posts = result.posts || [];
   s.tagPeople = result.tagPeople || [];
   s.candidates = result.candidates || [];
+  s.massDefaults = result.massDefaults;
   s.notifications = result.notifications || [];
   s.publicKey = result.publicKey;
   s.pushKeys = result.pushKeys || [];
@@ -658,13 +660,15 @@ async function removeTask(task) {
   if (removed && location.hash === '#tasks/' + task.id) history.replaceState({}, '', '#tasks');
 }
 function editMass(r, copy = false) {
-  let initial = r;
+  let initial = r || s.massDefaults;
   if (copy) initial = { ...r, date: move(r.date, 7), id: undefined, solemn: false };
+  const people = massCandidates(s);
   modal(
     copy ? 'Nhân bản lịch lễ' : r ? 'Chỉnh sửa lịch lễ' : 'Thêm lịch lễ',
-    formMass(initial, s.page === 'readings' ? s.readingDay : s.day, peopleForAssignment(s)),
+    formMass(initial, s.page === 'readings' ? s.readingDay : s.day, people),
     copy ? undefined : r,
   );
+  suggestMusicians($('massForm'), people);
 }
 function searchResults(q) {
   const found = [...s.tasks, ...s.masses].filter((r) => filterItem(r, q)).slice(0, 50);
@@ -935,6 +939,14 @@ function handleAction(b) {
     case 'remove-task':
       // Use the version the user saw, even if a background refresh changed the task.
       return removeTask(dialog.open && editing?.id === id ? editing : r);
+    case 'pick-musician': {
+      if (!canEditMass(s.user) || b.form?.id !== 'massForm') return;
+      const select = b.form.elements.link_service;
+      select.value = b.dataset.account;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      select.focus({ preventScroll: true });
+      break;
+    }
     case 'new-mass':
       editMass();
       break;
@@ -1291,6 +1303,23 @@ export function startParish({ enterWorkflow, showToast }) {
   });
   dialog.onsubmit = submit;
   main.onsubmit = submit;
+  dialog.onkeydown = (event) => {
+    if (event.isComposing || event.target.form?.id !== 'massForm') return;
+    const input = event.target.form.elements.service;
+    const choices = [...dialog.querySelectorAll('#musicChoices .music-choice')];
+    if (!choices.length) return;
+    const index = choices.indexOf(event.target);
+    if (event.target !== input && index < 0) return;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const next = index + (event.key === 'ArrowDown' ? 1 : -1);
+      (choices[next] || input).focus();
+    } else if (event.key === 'Enter' && event.target === input && input.value.trim()) {
+      event.preventDefault();
+      if (choices.length === 1) choices[0].click();
+      else choices[0].focus();
+    }
+  };
   dialog.oncancel = (e) => {
     if (busy) e.preventDefault();
   };
@@ -1369,9 +1398,11 @@ export function startParish({ enterWorkflow, showToast }) {
       return;
     }
     const field = e.target.dataset.link;
-    if (field && e.target.value)
-      e.target.form.elements[field].value =
-        peopleForAssignment(s).find((u) => u.id === e.target.value)?.name || '';
+    if (field && e.target.form?.id === 'massForm') {
+      if (e.target.value || field === 'service')
+        e.target.form.elements[field].value = e.target.selectedOptions[0]?.dataset.name || '';
+      if (field === 'service') suggestMusicians(e.target.form, massCandidates(s));
+    }
   };
   dialog.oninput = (e) => {
     tagInput(e.target);
@@ -1391,6 +1422,8 @@ export function startParish({ enterWorkflow, showToast }) {
     }
     if (e.target.form?.elements['link_' + e.target.name])
       e.target.form.elements['link_' + e.target.name].value = '';
+    if (e.target.form?.id === 'massForm' && e.target.name === 'service')
+      suggestMusicians(e.target.form, massCandidates(s));
     if (e.target.id === 'query') searchResults(e.target.value.trim());
   };
   main.onchange = (e) => {

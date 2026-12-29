@@ -36,11 +36,14 @@ const notes = (p) => [p.note, ...Object.keys(p.positions).map((t) => titleFor(p,
 const roleLabel = (p) =>
   p.kind === 'music' ? 'Thành viên đàn' : p.kind === 'adviser' ? 'Sơ đồng hành' : 'Thành viên';
 
+export function massCandidates(s) {
+  const accounts = new Map(s.tagPeople.map((u) => [u.id, u.username]));
+  return s.candidates.map((p) => ({ ...p, username: accounts.get(p.id) }));
+}
 export function peopleForAssignment(s) {
   if (!s.user?.primary)
-    return s.candidates.map((p) => ({
+    return massCandidates(s).map((p) => ({
       ...p,
-      ...s.tagPeople.find((u) => u.id === p.id),
       team: 'member',
       description: p.id.startsWith('person-') ? 'Chưa liên kết' : '',
     }));

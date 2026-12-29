@@ -38,7 +38,8 @@ Trang kiểm tra thay đổi mỗi 20 giây và khi quay lại cửa sổ. Nếu
 **Tất cả lễ** giữ 497 dòng của 365 ngày từ hai bản Lịch hát 2027 trùng khớp. Mỗi dòng là một mẫu lễ hoặc chỉ dẫn trong lịch. Các mẫu tùy chọn trong cùng ngày có thể có bài hát riêng. **Chúa nhật & lễ trọng** lấy 56 dòng Chúa nhật và 20 dòng lễ trọng kể cả lễ vọng, loại 24 dòng lễ kính của trang tính rút gọn. Con số trên mỗi tab tính theo tháng đang xem.
 
 - Bấm ngày trên lịch tháng hoặc dùng **Danh sách** để xem tên bài, số bài, lời dẫn và tác giả theo sáu phần. Dùng **Ctrl + K** để tìm cả năm, kể cả khi gõ tiếng Việt không dấu.
-- Chọn đúng mẫu, bấm **Phân công** để nhập giờ, địa điểm, người đàn, người đọc bài 1, người đọc bài 2, người hát đáp ca và người đọc lời nguyện. Có thể ghi nhiều tên vào mỗi ô. Giờ và người phục vụ ban đầu đều trống. Chỉ lễ có giờ mới được tính vào số lễ đã ấn định giờ trên trang tổng quan.
+- Lễ mới mặc định lúc **20:00** tại **Nhà Thờ Giáo Xứ Thượng Thụy**. Lịch cũ chỉ được điền những ô giờ hoặc địa điểm còn trống. Chọn đúng mẫu rồi bấm **Phân công** để sửa riêng từng lễ. Xóa nội dung ô giờ hoặc địa điểm và lưu để dùng lại mặc định. Kiểm tra riêng các lễ sáng và những ngày có nhiều mẫu lễ.
+- Trong ô **Đàn**, chọn một gợi ý từ nhóm **Thành viên đàn** hoặc gõ tên, kể cả không dấu, hay `@tài_khoản` để tìm. Danh sách bên dưới cho phép chọn cả người ngoài nhóm đàn. Chọn hồ sơ để liên kết với lịch, hoặc gõ tên thủ công nếu chỉ muốn hiển thị tên.
 - Mở **Chi tiết** để sao chép nội dung. **Nhân bản** tạo bản sao sang tuần sau để chỉnh trước khi lưu. Lễ mới vào tab rút gọn nếu ngày là Chúa nhật hoặc được đánh dấu lễ trọng.
 - Theo trang Tra cứu của Excel, từ 28/11 đến 31/12/2027 cần đối chiếu thêm lịch riêng của Hà Nội. Các dòng có dấu * hiển thị cảnh báo. Một số mục đáp ca và tung hô là gợi ý theo tài liệu gốc.
 
@@ -71,7 +72,7 @@ Trang kiểm tra thay đổi mỗi 20 giây và khi quay lại cửa sổ. Nếu
 
 ## Nhắc lịch qua chuông và thông báo đẩy
 
-- Khi lưu phân công **Bài đọc 1**, **Bài đọc 2** hoặc **Hát đáp ca**, tài khoản mới được chọn nhận thông báo ngay qua chuông và các thiết bị đã bật Web Push. Nếu đúng lúc có lời nhắc định kỳ, hai thông báo được gộp lại. Sửa ghi chú mà giữ nguyên người đọc không gửi lại. Tên nhập tay hoặc hồ sơ chưa liên kết chưa thể nhận thông báo.
+- Khi lưu phân công **Đàn**, **Bài đọc 1**, **Bài đọc 2** hoặc **Hát đáp ca**, tài khoản mới được chọn nhận thông báo ngay qua chuông và các thiết bị đã bật Web Push. Nếu đúng lúc có lời nhắc định kỳ, hai thông báo được gộp lại. Sửa ghi chú mà giữ nguyên người phục vụ không gửi lại. Tên nhập tay hoặc hồ sơ chưa liên kết chưa thể nhận thông báo.
 - Máy chủ kiểm tra lịch mỗi phút. Chuông và Web Push chỉ nhắc tài khoản đã liên kết, kể cả khi nhiều thành viên có cùng tên. Mỗi người nhận một lời nhắc cho các vai trò của mình trong cùng lễ ở mỗi mốc trước 6 ngày, trước 3 ngày và trong ngày lễ. Khi có người xác nhận đổi lịch, lời nhắc chuyển sang người nhận thay. Công việc có thông báo khi giao, đồng thời được nhắc theo ba mốc trên nếu có thời hạn và chưa hoàn thành. Giờ mặc định là 06 giờ theo giờ Việt Nam. Nếu lễ sớm hơn 07 giờ thì lời nhắc trong ngày đến trước lễ một giờ, sớm nhất là đầu ngày.
 - Chuông trên web lưu lịch sử 30 ngày. Để nhận thêm trên từng thiết bị, đăng nhập, bấm **chuông → Bật thông báo trên thiết bị** rồi cho phép thông báo. Mở cùng mục để tắt. Đăng xuất sẽ hủy nhận tin trên trình duyệt đó. Mở một thông báo để xem chi tiết lễ.
 - Dùng HTTPS hoặc địa chỉ cục bộ. Trên iPhone, thêm vào Màn hình chính rồi mở ứng dụng từ đó. Cần giữ tiến trình Node hoạt động và cho phép kết nối ra dịch vụ Web Push của trình duyệt. Nếu máy chủ chạy lại trong ngày nhắc, hệ thống kiểm tra lại các mốc còn hiệu lực. Lời nhắc trong ngày dừng khi đến giờ lễ đã nhập.

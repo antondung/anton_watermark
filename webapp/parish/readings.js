@@ -1,4 +1,4 @@
-import { action, canEditMass, esc, icon, longDate, parts, songKeys, shortDate } from './views.js';
+import { action, canEditMass, esc, hasPassage, icon, longDate, parts, songKeys, shortDate } from './views.js';
 import { tagged, tagPicker } from './wall.js';
 
 const sections = {
@@ -23,9 +23,8 @@ export function selectedMass(s) {
 }
 const titleFor = (m, key) =>
   songKeys.includes(key) ? m?.songs[songKeys.indexOf(key)] || '' : m?.passages?.[key]?.title || '';
-const ready = (p) => !!(p?.sheet || p?.text || p?.audio);
 const label = (m) => (m.time ? m.time + ' · ' : '') + m.title + (m.place ? ' · ' + m.place : '');
-const itemLabel = (m, k) => sections[k] + (ready(m?.passages?.[k]) ? ' · Đã đăng' : '');
+const itemLabel = (m, k) => sections[k] + (hasPassage(m?.passages?.[k]) ? ' · Đã đăng' : '');
 const selected = (a, b) => (a === b ? 'selected' : '');
 function recipients(s, m, key) {
   const ids = m?.readingTags?.[key] || [];
@@ -53,7 +52,7 @@ export function dailyServices(s) {
       const title = titleFor(m, key).split('\n')[0];
       const page = m?.passages?.[key];
       return `${i === 4 ? '<h4>Thánh ca</h4>' : ''}<button type="button" data-action="read-section" data-section="${key}" aria-pressed="${key === s.readingSection}" class="reader-index-item">
-     ${icon(i < 4 && key !== 'psalm' ? 'book-open' : 'music-2')}<span>${name}${title ? '<small>' + esc(title) + '</small>' : ''}</span>${page?.audio ? icon('audio-lines') : ready(page) ? icon('file-text') : icon('chevron-right')}</button>`;
+     ${icon(i < 4 && key !== 'psalm' ? 'book-open' : 'music-2')}<span>${name}${title ? '<small>' + esc(title) + '</small>' : ''}</span>${page?.audio ? icon('audio-lines') : hasPassage(page) ? icon('file-text') : icon('chevron-right')}</button>`;
     })
     .join('');
   return `<h3>${icon('book-open-text')} Bài đọc và thánh ca</h3><div class="reader-list">${options}</div>
@@ -90,7 +89,7 @@ export function dailyReadings(s) {
     ${entry?.audio ? `<audio controls preload="metadata" src="${fileURL(entry.audio)}" aria-label="Nghe ${sections[key]}"></audio>` : ''}
     <div id="readingBody" aria-live="polite"></div>
     ${entry?.sheet ? (entry.sheet.type === 'application/pdf' ? `<div id="readerPdf" aria-label="Bản PDF"><p>Đang mở bản PDF…</p></div>` : `<img src="${fileURL(entry.sheet)}" alt="Bản ${sections[key]}">`) : ''}
-    ${ready(entry) ? '<small class="source-note">Nội dung do Ban Điều hành đăng</small>' : ''}
+    ${hasPassage(entry) ? '<small class="source-note">Nội dung do Ban Điều hành đăng</small>' : ''}
    </article>
    <div class="reader-calendar reader-mobile">${m ? action('view-mass', 'Chi tiết lễ', 'calendar-days', 'text-link', `data-id="${m.id}"`) : ''}${action('reading-calendar', 'Lịch tháng', 'calendar-days', 'text-link')}</div>`;
 }
@@ -177,12 +176,13 @@ export async function mountReader(s) {
     key = s.readingSection,
     entry = m?.passages?.[key];
   if (entry?.sheet?.type === 'application/pdf') showPdf(document.getElementById('readerPdf'), entry.sheet);
-  if (ready(entry) && !entry.text) {
+  if (hasPassage(entry) && !entry.text) {
     body.hidden = true;
     return;
   }
-  const empty =
-    key === 'reader2' ? 'Chưa có Bài đọc 2. Một số lễ chỉ có một bài đọc.' : 'Chưa có nội dung cho phần này.';
+  const pending = () => {
+    body.innerHTML = `<p class="reader-note reading-pending">${icon('clock-3')}Đang cập nhật</p>`;
+  };
   const note = (message) => {
     body.innerHTML = `<p class="reader-note">${esc(message)}</p>`;
   };
@@ -198,13 +198,10 @@ export async function mountReader(s) {
     }
     return;
   }
-  if (!fromSource.includes(key)) {
-    note(m ? 'Chưa có lời bài hát, bản nhạc hoặc bản thu.' : 'Chưa có lễ để xem thánh ca ngày này.');
-    return;
-  }
+  if (!fromSource.includes(key)) return pending();
   const multiple = masses(s).length > 1;
   if (multiple && !s.showDailySource) {
-    note('Lễ này chưa có bản văn riêng. Có nhiều lễ trong ngày, hãy đối chiếu tên lễ khi đọc bản chung.');
+    pending();
     body.insertAdjacentHTML(
       'beforeend',
       action('daily-source', 'Xem bản chung trong ngày', 'book-open', 'text-link'),
@@ -212,23 +209,15 @@ export async function mountReader(s) {
     return;
   }
   const controller = (source = new AbortController());
-  note('Đang tải bản văn trong ngày từ KPV…');
+  note('Đang tải bản văn…');
   try {
     const res = await fetch(api + 'kpv/' + s.readingDay, { signal: controller.signal, cache: 'no-store' });
-    if (res.status === 404) return note(empty);
-    if (!res.ok) throw Error();
+    if (!res.ok) return pending();
     const { sections } = await res.json();
-    if (!sections) throw Error();
-    if (!sections[key]) return note(empty);
+    if (!sections?.[key]?.trim()) return pending();
     display(sections[key], 'Bản văn trong ngày · Nhóm Phiên Dịch Các Giờ Kinh Phụng Vụ (KPV)');
   } catch {
-    if (!controller.signal.aborted)
-      note(
-        'Chưa nhận được bản văn từ KPV. ' +
-          (m
-            ? 'Ban Điều hành có thể đăng nội dung trực tiếp cho lễ này.'
-            : 'Ban Điều hành có thể thêm lịch lễ và đăng bản văn tại đây.'),
-      );
+    if (!controller.signal.aborted) pending();
   }
 }
 function upload(field, label, accept, limit, existing) {

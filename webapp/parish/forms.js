@@ -5,9 +5,11 @@ import {
   states,
   roles,
   parts,
+  songLabel,
   action,
   icon,
   esc,
+  findText,
   shortDate,
   longDate,
   massInfo,
@@ -68,15 +70,41 @@ export function formTask(r = {}, filter = '', status = 'todo', user, accounts = 
  </div>${footer(r.id, r.id ? 'Lưu thay đổi' : 'Tạo công việc')}</form>`;
 }
 function assignment(r, key, label, accounts) {
-  const field = text(label, key, r[key], 'Nhập tay nếu chưa có hồ sơ', 300);
-
-  return `<div class="role-field">${field}<select data-link="${key}" name="link_${key}" aria-label="Liên kết tài khoản ${label}"><option value="">Chọn thành viên</option>${accounts
-    .filter((a) => !a.disabled)
-    .map(
-      (u) =>
-        `<option value="${u.id}" ${r.links?.[key] === u.id ? 'selected' : ''}>${esc(u.name)} · ${u.username ? '@' + esc(u.username) : 'Chưa liên kết'}</option>`,
-    )
-    .join('')}</select></div>`;
+  const music = key === 'service';
+  const field = music
+    ? `<label>Đàn<input name="service" value="${esc(r.service)}" maxlength="300" placeholder="Tìm tên hoặc @tài khoản" autocomplete="off" aria-controls="musicChoices"></label>`
+    : text(label, key, r[key], 'Nhập tay nếu chưa có hồ sơ', 300);
+  const options = (list) => list.map((u) =>
+    `<option value="${u.id}" data-name="${esc(u.name)}" ${r.links?.[key] === u.id ? 'selected' : ''}>${esc(u.name)} · ${u.username ? '@' + esc(u.username) : 'Chưa liên kết'}</option>`
+  ).join('');
+  const musicians = music ? accounts.filter((u) => u.musician) : [];
+  const choices = musicians.length
+    ? `<optgroup label="Thành viên đàn">${options(musicians)}</optgroup><optgroup label="Thành viên khác">${options(accounts.filter((u) => !u.musician))}</optgroup>`
+    : options(accounts);
+  return `<div class="role-field">${field}
+    ${music ? '<div id="musicChoices" aria-live="polite" hidden></div>' : ''}
+    <select data-link="${key}" name="link_${key}" aria-label="Liên kết tài khoản ${label}"><option value="">Chọn thành viên</option>${choices}</select></div>`;
+}
+export function suggestMusicians(form, people) {
+  const box = form.querySelector('#musicChoices');
+  const query = form.elements.service.value.trim();
+  const linked = form.elements.link_service.value;
+  const matches = linked ? [] : people.filter((u) =>
+    query ? findText(u.name + (u.username ? ' @' + u.username : ''), query) : u.musician
+  );
+  matches.sort((a, b) => Number(b.musician) - Number(a.musician) || a.name.localeCompare(b.name, 'vi'));
+  box.hidden = !matches.length && (!query || !!linked);
+  if (box.hidden) {
+    box.replaceChildren();
+    return;
+  }
+  const title = !matches.length
+    ? 'Không tìm thấy thành viên. Tên nhập tay sẽ không nhận thông báo.'
+    : query ? 'Chọn người để gắn tên' : 'Gợi ý từ Thành viên đàn';
+  box.innerHTML = `<small>${title}</small><div>${matches.slice(0, 6).map((u) =>
+    action('pick-musician', `<span>${esc(u.name)}</span><small>${u.username ? '@' + esc(u.username) : 'Chưa liên kết'}</small>`,
+      '', 'music-choice', `data-account="${u.id}"`)
+  ).join('')}</div>`;
 }
 export const formMass = (r = {}, day = today(), accounts = []) => `<form id="massForm">
 <div class="sheet">
@@ -84,7 +112,7 @@ export const formMass = (r = {}, day = today(), accounts = []) => `<form id="mas
  <div class="pair">${date(r.date || day, true)}<label>Giờ lễ<input name="time" type="time" value="${r.time || ''}"></label></div>
  ${text('Địa điểm', 'place', r.place ?? '', 'Nhà thờ hoặc nhà nguyện', 300)}
  <label>Phân loại<select name="solemn"><option value="">Theo ngày trong tuần</option><option value="yes" ${r.solemn ? 'selected' : ''}>Lễ trọng (kể cả lễ vọng)</option></select></label>
- <fieldset class="assignment"><legend>${icon('users-round')}Phân công phục vụ</legend><small class="link-hint">Chọn tên có @tài khoản cho Bài đọc 1, Bài đọc 2 và Hát đáp ca để gửi thông báo ngay khi lưu. Tên nhập tay chỉ hiển thị. Hồ sơ chưa gắn sẽ nhận lịch khi được liên kết.</small>
+ <fieldset class="assignment"><legend>${icon('users-round')}Phân công phục vụ</legend><small class="link-hint">Chọn tên có @tài khoản cho Đàn, Bài đọc 1, Bài đọc 2 và Hát đáp ca để gửi thông báo khi lưu. Tên nhập tay chỉ hiển thị. Hồ sơ chưa gắn sẽ nhận lịch khi được liên kết.</small>
  ${roles.map(([key, label]) => assignment(r, key, label, accounts)).join('')}</fieldset>
  <fieldset class="song-entries"><legend>${icon('list-music')}Thánh ca</legend>
  ${parts.map((label, i) => `<label>${label}<textarea name="song" rows="3" maxlength="500" placeholder="Tên bài hát">${esc(r.songs?.[i])}</textarea></label>`).join('')}</fieldset>
@@ -135,7 +163,7 @@ export function textMass(r) {
     ...roles.map(([key, label]) => label + ' – ' + (r[key] || 'Chưa phân công')),
     '',
     'Thánh ca',
-    ...parts.map((name, i) => name + ' – ' + (r.songs[i] || 'Chưa chọn bài')),
+    ...parts.map((name, i) => name + ' – ' + songLabel(r, i)),
     '',
     r.note,
   ]

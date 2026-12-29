@@ -296,6 +296,18 @@
   color: #52645f;
   line-height: 1.68;
 }
+.hub .reading-pending {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 550;
+}
+.reading-pending .glyph {
+  color: var(--primary);
+}
+#readingBody .reading-pending + .text-link {
+  margin-top: 12px;
+}
 .hub .reading-prose {
   font: 460 clamp(18px, 1.4vw, 21px) / 1.87 var(--rd-serif);
   color: #253c39;

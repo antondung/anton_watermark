@@ -207,6 +207,43 @@
 #hubDialog .role-field {
   min-width: 0;
 }
+#musicChoices {
+  margin: 8px 0 4px;
+}
+#musicChoices > small {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+#musicChoices > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 6px;
+  margin-top: 5px;
+}
+#hubDialog .music-choice {
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  min-height: 46px;
+  padding: 7px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--primary);
+  background: var(--surface-soft);
+}
+#hubDialog .music-choice small {
+  font-size: 12px;
+  font-weight: 450;
+  color: var(--text-muted);
+}
+#hubDialog .music-choice:is(:hover, :focus-visible) {
+  border-color: var(--primary);
+  background: var(--pale);
+}
 #hubDialog .role-field select {
   font-size: 12px;
   color: #42615e;

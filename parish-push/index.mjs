@@ -11,6 +11,7 @@ export const labels = {
   psalm: 'Hát đáp ca',
   prayer: 'Lời nguyện',
 };
+export const instantDuties = ['service', 'readers', 'reader2', 'psalm'];
 const dayMs = 86400000;
 const shift = 7 * 3600000;
 const localDay = (ms) => new Date(ms + shift).toISOString().slice(0, 10);
@@ -102,13 +103,18 @@ function noticeId(item, recipient, fields, days) {
   const key =
     days === 'assigned' && item.kind === 'mass'
       ? fields
-          .filter((f) => ['readers', 'reader2', 'psalm'].includes(f))
+          .filter((f) => instantDuties.includes(f) && (f !== 'service' || item.readingAt?.service))
           .map((f) => f + '-' + item.readingAt?.[f])
           .join(',')
       : item.kind === 'task'
         ? item.assignedAt?.[recipient]
         : fields.join(',');
   return [item.id, item.date, days, recipient, key].join(':');
+}
+function dutyTitle(fields) {
+  if (fields.includes('service'))
+    return fields.length > 1 ? 'Bạn được phân công phục vụ' : 'Bạn được phân công đàn';
+  return fields.includes('psalm') ? 'Bạn được phân công hát đáp ca' : 'Bạn được phân công đọc sách';
 }
 // One personal notification per item and milestone, grouping duties held by the same person.
 export function due(items, now) {
@@ -134,9 +140,7 @@ export function due(items, now) {
       const prefix = !milestone
         ? task
           ? 'Bạn được giao việc'
-          : fields.includes('psalm')
-            ? 'Bạn được phân công hát đáp ca'
-            : 'Bạn được phân công đọc sách'
+          : dutyTitle(fields)
         : days
           ? 'Còn ' + days + ' ngày'
           : task

@@ -17,6 +17,7 @@ import {
   deviceSettings,
   deviceOps,
   labels,
+  instantDuties,
   watchReminders,
 } from './parish-push/index.mjs';
 import { randomUUID } from 'node:crypto';
@@ -25,6 +26,7 @@ import { join } from 'node:path';
 import { authorize, folder, preview, connection, denied, store, error, trim } from './parish-auth.mjs';
 
 const catalog = join(folder, 'calendar-2027.json');
+const massDefaults = { time: '20:00', place: 'Nhà Thờ Giáo Xứ Thượng Thụy' };
 const load = (path) => JSON.parse(readFileSync(path, 'utf8'));
 export function validateItem(data) {
   if (!data || !['task', 'mass'].includes(data.kind)) throw error(400, 'Loại dữ liệu không hợp lệ.');
@@ -58,12 +60,13 @@ export function validateItem(data) {
       owner: data.assignees?.length ? '' : trim(data.owner ?? '', 200),
     });
   } else {
-    if (data.time == null) data.time = '';
-    if (data.time !== '' && (typeof data.time !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(data.time)))
+    const time = trim(data.time ?? '', 5) || massDefaults.time;
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))
       throw error(400, 'Chọn giờ lễ hợp lệ.');
-    item.time = data.time;
+    item.time = time;
+    item.place = trim(data.place ?? '', 300) || massDefaults.place;
     item.solemn = data.solemn === true;
-    for (const field of ['place', 'service', 'readers', 'reader2', 'psalm', 'prayer'])
+    for (const field of ['service', 'readers', 'reader2', 'psalm', 'prayer'])
       item[field] = trim(data[field] ?? '', 300);
     if (!Array.isArray(data.songs) || data.songs.length !== 6) throw error(400, 'Cần đủ sáu mục thánh ca.');
     item.songs = data.songs.map((s) => trim(s, 500));
@@ -71,6 +74,25 @@ export function validateItem(data) {
   return item;
 }
 
+function fillMassDefaults(state) {
+  const timed = new Set();
+  for (const mass of state.items) {
+    if (mass.kind !== 'mass') continue;
+    if (!mass.time) {
+      mass.time = massDefaults.time;
+      timed.add(mass.id);
+    }
+    if (!mass.place?.trim()) mass.place = massDefaults.place;
+  }
+  // Keep open swaps tied to the same Mass when its previously empty time is filled.
+  for (const post of state.posts || []) {
+    if (!['open', 'pending'].includes(post.status)) continue;
+    for (const slot of [post.slot, post.exchange]) {
+      if (slot && !slot.time && timed.has(slot.massId)) slot.time = massDefaults.time;
+    }
+  }
+  state.massDefaultsApplied = true;
+}
 function read() {
   let state;
   if (existsSync(file)) state = load(file);
@@ -79,10 +101,7 @@ function read() {
     const items = preview && existsSync(old) ? load(old).items.filter((i) => !i.sample) : [];
     state = { revision: 0, items };
   }
-  if (anonymizeInbox(state)) {
-    state.revision++;
-    store(file, state);
-  }
+  let changed = anonymizeInbox(state);
   if (!state.calendar2027 && existsSync(catalog)) {
     const rows = load(catalog);
     if (rows.length !== 497) throw new Error('Incomplete 2027 calendar');
@@ -96,6 +115,13 @@ function read() {
       })),
     );
     state.calendar2027 = true;
+    changed = true;
+  }
+  if (!state.massDefaultsApplied) {
+    fillMassDefaults(state);
+    changed = true;
+  }
+  if (changed) {
     state.revision++;
     store(file, state);
   }
@@ -191,7 +217,7 @@ function trackReadings(items) {
     const now = Date.now();
     for (const mass of items) {
       if (mass.kind !== 'mass') continue;
-      for (const field of ['readers', 'reader2', 'psalm']) {
+      for (const field of instantDuties) {
         const account = mass.links?.[field];
         if (previous.get(mass.id)?.[field] === account) continue;
         // Swaps have their own immediate receipt. Scheduled reminders still follow the new links.
@@ -304,9 +330,7 @@ export async function parishApi(req, res) {
     respond(200, {
       ...auth,
       ...(user?.primary ? { directory: directory(state), accounts: accountList() } : {}),
-      ...(user?.team === 'board'
-        ? { candidates: assignmentPeople(state).map(({ id, name }) => ({ id, name })) }
-        : {}),
+      ...(user?.team === 'board' ? { candidates: assignmentPeople(state), massDefaults } : {}),
       ...(user?.verified ? { tagPeople: memberTags(user) } : {}),
       revision,
       items,

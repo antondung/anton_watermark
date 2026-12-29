@@ -229,7 +229,7 @@ function noticeButton(n) {
   return `<button ${attrs}><small>${fmt(n.at)}</small><strong>${esc(n.title)}</strong>${esc(n.body)}</button>`;
 }
 export function reminders(s) {
-  return `<div class="sheet reminders"><h3>Phân công của bạn</h3><p>Bạn nhận thông báo khi được nhắc tên, giao việc, phân công đọc sách hoặc hát đáp ca. Lời nhắc được gửi trước 6 ngày, 3 ngày và sáng ngày lễ hoặc ngày đến hạn, lúc 6 giờ theo giờ Việt Nam. Với lễ trước 7 giờ, lời nhắc trong ngày đến trước lễ một giờ.</p>
+  return `<div class="sheet reminders"><h3>Phân công của bạn</h3><p>Bạn nhận thông báo khi được nhắc tên, giao việc hoặc phân công đàn, đọc sách, hát đáp ca. Lời nhắc được gửi trước 6 ngày, 3 ngày và sáng ngày lễ hoặc ngày đến hạn, lúc 6 giờ theo giờ Việt Nam. Với lễ trước 7 giờ, lời nhắc trong ngày đến trước lễ một giờ.</p>
  ${action('push', 'Bật thông báo trên thiết bị', 'bell', 'soft', 'id="pushToggle"')}
  <small id="pushStatus" role="status"></small>
  ${s.notifications.map(noticeButton).join('') || '<p>Chưa có nhắc lịch.</p>'}</div>`;
