@@ -10,6 +10,7 @@ import {
   thread,
   messages,
   reminders,
+  pushAdvice,
   device,
   subscribe,
   taskDetail,
@@ -98,6 +99,7 @@ const s = {
   accountFilter: 'all',
   accountQuery: '',
   posts: [],
+  fanpagePosts: [],
   notifications: [],
   publicKey: null,
   pushKeys: [],
@@ -275,6 +277,22 @@ function statusError(err) {
   }
   draw();
 }
+let feedRequest = 0, feedChecked = 0;
+async function refreshFanpage(force = false) {
+  if (s.page !== 'community' || s.wall !== 'public' || (!force && Date.now() - feedChecked < 15000)) return;
+  feedChecked = Date.now();
+  const current = ++feedRequest;
+  try {
+    const response = await fetch('/api/parish/fanpage', { cache: 'no-store' });
+    if (!response.ok) return;
+    const { posts } = await response.json();
+    if (current !== feedRequest || !Array.isArray(posts) || JSON.stringify(posts) === JSON.stringify(s.fanpagePosts)) return;
+    s.fanpagePosts = posts;
+    if (s.page === 'community' && s.wall === 'public') draw();
+  } catch {
+    // The local wall is usable even if the separate Facebook feed is offline.
+  }
+}
 async function refresh() {
   if (busy) return;
   const call = ++serial;
@@ -354,7 +372,7 @@ function updateBell(seen = false) {
   } catch {}
   $('newsBtn').classList.toggle('unread', !!ids && ids !== last && !seen);
 }
-let pushManager, subscription;
+let pushManager, subscription, pushCheck = 0;
 const enabled = () => subscription && s.pushKeys.includes(subscription.toJSON().keys?.p256dh);
 async function openBell() {
   if (!s.user) return;
@@ -366,27 +384,41 @@ async function openBell() {
       (alerts().length ? '<h3>Việc quá hạn của bạn</h3>' + resultRows(alerts(), canManageTasks(s.user)) : '') +
       '</div>',
   );
+  await checkPush();
+}
+function pushHelp(reason) {
+  const installed = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  $('pushStatus').textContent = pushAdvice(reason, navigator.userAgent, installed) + ' Bạn vẫn nhận thông báo ở chuông trên web.';
+  $('pushHelp').hidden = false;
+  $('pushToggle').hidden = reason !== 'dismissed';
+  $('copySite').hidden = ['denied', 'dismissed', 'delay'].includes(reason);
+}
+async function checkPush() {
   const b = $('pushToggle');
-  b.disabled = true;
+  if (!b || !dialog.open) return;
+  const check = ++pushCheck;
+  b.hidden = $('pushHelp').hidden = true;
+  $('pushStatus').textContent = 'Đang kiểm tra thông báo trên thiết bị…';
+  if (!window.isSecureContext) return pushHelp('insecure');
+  if (window.Notification?.permission === 'denied') return pushHelp('denied');
   try {
-    pushManager = await device();
-    subscription = await pushManager?.getSubscription();
-    if (!pushManager) throw Error();
-    if (enabled()) b.textContent = 'Tắt thông báo trên thiết bị';
-    b.disabled = false;
-    if (b.isConnected)
-      $('pushStatus').textContent = enabled()
-        ? 'Đang nhận thông báo đẩy trên thiết bị này.'
-        : 'Bật để nhận nhắc lịch cả khi đã đóng trang.';
-  } catch {
-    if (b.isConnected)
-      $('pushStatus').textContent =
-        'Cần trình duyệt hỗ trợ thông báo trên HTTPS hoặc localhost. Trên iPhone, thêm trang vào Màn hình chính và mở từ đó.';
+    const info = await device();
+    if (!b.isConnected || check !== pushCheck) return;
+    if (!info) return pushHelp('unsupported');
+    pushManager = info.manager;
+    subscription = info.subscription;
+    b.textContent = enabled() ? 'Tắt thông báo trên thiết bị' : 'Bật thông báo trên thiết bị';
+    b.hidden = b.disabled = false;
+    $('pushStatus').textContent = enabled()
+      ? 'Đang nhận thông báo đẩy trên thiết bị này.'
+      : 'Bật để nhận nhắc lịch cả khi đã đóng trang.';
+  } catch (err) {
+    if (b.isConnected && check === pushCheck) pushHelp(err.name === 'TimeoutError' ? 'delay' : 'unsupported');
   }
 }
 async function togglePush() {
   const b = $('pushToggle');
-  if (!b || b.disabled || !pushManager) return;
+  if (!b || b.hidden || b.disabled || !pushManager) return;
   b.disabled = true;
   try {
     if (enabled()) {
@@ -399,14 +431,14 @@ async function togglePush() {
       await mutate({ op: 'subscribe', subscription: sub.toJSON() }, 'Đã bật thông báo trên thiết bị.');
     }
   } catch (err) {
-    if (b.isConnected) showError(err.message || 'Chưa thể đăng ký thông báo trên thiết bị này.');
+    if (b.isConnected) pushHelp(window.Notification?.permission === 'denied' ? 'denied' :
+      err.name === 'NotAllowedError' ? 'dismissed' : 'unsupported');
   } finally {
     b.disabled = false;
   }
 }
 async function signOut() {
-  const manager = await device().catch(() => null);
-  const sub = await manager?.getSubscription().catch(() => null);
+  const sub = (await device(1500).catch(() => null))?.subscription;
   if (await mutate({ op: 'logout', endpoint: sub?.endpoint }, 'Đã đăng xuất.'))
     await sub?.unsubscribe().catch(() => {});
 }
@@ -477,6 +509,12 @@ function draw() {
   if (!s.user && Object.hasOwn(publicPages, s.page) && (s.page !== 'community' || s.wall === 'public'))
     main.insertAdjacentHTML('beforeend', publicLinks(s.page));
   if (s.page === 'readings') mountReader(s);
+  if (s.page === 'community' && s.wall === 'public') {
+    refreshFanpage();
+    main.querySelectorAll('.fb-images img').forEach(img => {
+      img.onerror = () => img.remove();
+    });
+  }
   if (focus && $('filterQuery')) {
     $('filterQuery').focus({ preventScroll: true });
     $('filterQuery').setSelectionRange(...focus);
@@ -712,6 +750,15 @@ function handleAction(b) {
   )
     return;
   switch (a) {
+    case 'fanpage':
+      if (s.user?.primary) {
+        const owner = s.user.id;
+        import('./fanpage.js').then(({ manageFanpage }) => {
+          if (s.user?.primary && s.user.id === owner)
+            manageFanpage(owner, dialog, modal, showError, () => refreshFanpage(true));
+        }).catch(() => notify('Không mở được kết nối Fanpage. Hãy tải lại trang.'));
+      }
+      break;
     case 'access':
       if (mode !== s.access) route(mode === 'register' ? 'register' : 'auth');
       break;
@@ -790,6 +837,15 @@ function handleAction(b) {
       };
       if (confirm(question[a])) mutate({ op: a, post: p.id, version: p.version }, 'Đã cập nhật bảng tin.');
       break;
+    }
+    case 'retry-push':
+      return checkPush();
+    case 'copy-site': {
+      const url = siteOrigin + '/';
+      if (!navigator.clipboard) return manualCopy(url);
+      return navigator.clipboard.writeText(url).then(() => {
+        if (b.isConnected) b.textContent = 'Đã sao chép';
+      }, () => manualCopy(url));
     }
     case 'push':
       togglePush();
@@ -1271,7 +1327,7 @@ async function submit(event) {
     item.kind === 'mass' ? 'Đã lưu lịch lễ.' : 'Đã lưu công việc.',
   );
 }
-export function startParish({ enterWorkflow, showToast }) {
+export function startParish({ enterWorkflow, showToast, workers }) {
   openStudio = enterWorkflow;
   notify = showToast;
   const brand = document.querySelector('#brandHomeTrigger .brand-name');
@@ -1471,7 +1527,7 @@ export function startParish({ enterWorkflow, showToast }) {
     }
   });
   window.addEventListener('popstate', followLocation);
-  navigator.serviceWorker?.addEventListener('message', (e) => {
+  workers?.addEventListener('message', (e) => {
     if (e.data?.type === 'show-reading' && e.data.id) {
       refresh().then(() => {
         const mass = current(e.data.id);
@@ -1498,6 +1554,7 @@ export function startParish({ enterWorkflow, showToast }) {
   let lastDay = todayAtLaunch;
   const poll = () => {
     if (document.hidden || busy) return;
+    refreshFanpage();
     if (lastDay !== today()) {
       if (s.day === lastDay) s.day = today();
       lastDay = today();
@@ -1508,6 +1565,9 @@ export function startParish({ enterWorkflow, showToast }) {
   setInterval(poll, 20000);
   document.addEventListener('visibilitychange', poll);
   document.addEventListener('visibilitychange', watchInbox);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && !busy && $('pushToggle') && !$('pushToggle').disabled) checkPush();
+  });
   window.addEventListener('pagehide', () => inboxStream?.close());
   window.addEventListener('pageshow', (e) => {
     if (e.persisted) {

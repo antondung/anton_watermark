@@ -229,24 +229,67 @@ function noticeButton(n) {
   return `<button ${attrs}><small>${fmt(n.at)}</small><strong>${esc(n.title)}</strong>${esc(n.body)}</button>`;
 }
 export function reminders(s) {
-  return `<div class="sheet reminders"><h3>Phân công của bạn</h3><p>Bạn nhận thông báo khi được nhắc tên, giao việc hoặc phân công đàn, đọc sách, hát đáp ca. Lời nhắc được gửi trước 6 ngày, 3 ngày và sáng ngày lễ hoặc ngày đến hạn, lúc 6 giờ theo giờ Việt Nam. Với lễ trước 7 giờ, lời nhắc trong ngày đến trước lễ một giờ.</p>
- ${action('push', 'Bật thông báo trên thiết bị', 'bell', 'soft', 'id="pushToggle"')}
- <small id="pushStatus" role="status"></small>
+  return `<div class="sheet reminders"><h3>Phân công của bạn</h3>
+ <details><summary>Lịch nhắc và thông báo</summary>
+ <p>Chuông trên web báo khi bạn được nhắc tên, giao việc hoặc phân công. Lịch nhắc trước 6 ngày, 3 ngày và lúc 6 giờ sáng ngày lễ hoặc ngày đến hạn (giờ Việt Nam). Với lễ trước 7 giờ, web nhắc trước lễ một giờ.</p></details>
+ <div class="push-panel">
+ <small id="pushStatus" role="status">Đang kiểm tra thông báo trên thiết bị…</small>
+ ${action('push', 'Bật thông báo trên thiết bị', 'bell', 'soft', 'id="pushToggle" hidden')}
+ <div id="pushHelp" hidden>${action('retry-push', 'Kiểm tra lại', 'refresh-cw', 'white-btn')}
+ ${action('copy-site', 'Sao chép liên kết', '', 'text-link', 'id="copySite"')}</div>
+ </div>
  ${s.notifications.map(noticeButton).join('') || '<p>Chưa có nhắc lịch.</p>'}</div>`;
 }
-export async function device() {
-  if (!('Notification' in window) || !('PushManager' in window) || !navigator.serviceWorker) return null;
-  const reg = await navigator.serviceWorker.getRegistration();
-  if (reg?.active) return reg.pushManager;
-  const ready = await Promise.race([
-    navigator.serviceWorker.ready,
-    new Promise((resolve) => setTimeout(resolve, 4000)),
-  ]);
-  return ready?.pushManager || null;
+export function pushAdvice(reason, ua = navigator.userAgent, installed = false, touch = navigator.maxTouchPoints) {
+  const ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && touch > 1);
+  const android = /Android/i.test(ua);
+  const browser = ios ? 'Safari' : android ? 'Chrome' : 'Chrome hoặc Firefox';
+  if (reason === 'insecure') return 'Hãy mở liên kết HTTPS của website trong ' + browser + '.';
+  if (/Zalo|FBAN|FBAV|Instagram|Messenger|; wv\)/i.test(ua))
+    return 'Trình duyệt trong ứng dụng có thể chặn thông báo. Chọn Mở bằng trình duyệt hoặc sao chép liên kết sang ' +
+      browser + (ios ? ', thêm vào Màn hình chính rồi mở từ biểu tượng đó.' : ', đăng nhập và mở lại chuông.');
+  if (ios && !installed) return 'Trên iPhone hoặc iPad từ 16.4, mở trang bằng Safari, chọn Chia sẻ → Thêm vào Màn hình chính. Mở từ biểu tượng vừa thêm, đăng nhập và bật thông báo ở chuông.';
+  if (reason === 'denied') {
+    if (ios) return 'Trong Cài đặt → Thông báo, chọn ứng dụng Giới trẻ và bật Cho phép thông báo.';
+    if (android) return 'Cho phép thông báo cho trang trong trình duyệt. Trong Cài đặt Android → Ứng dụng, chọn trình duyệt đang dùng và bật Thông báo.';
+    return 'Hãy cho phép thông báo trong phần quyền của trang cạnh thanh địa chỉ và trong cài đặt hệ thống.';
+  }
+  if (reason === 'delay') return 'Dịch vụ thông báo chưa khởi động xong. Kiểm tra kết nối mạng rồi thử lại.';
+  if (reason === 'dismissed') return 'Chưa cấp quyền. Chọn Bật thông báo và nhấn Cho phép khi trình duyệt hỏi.';
+  if (ios) return 'Hãy kiểm tra phiên bản iOS hoặc iPadOS từ 16.4 và quyền thông báo của ứng dụng trên Màn hình chính.';
+  return 'Chưa dùng được thông báo đẩy tại đây. Mở liên kết trong cửa sổ thông thường của ' + browser +
+    (android ? ' đã cập nhật, kiểm tra quyền thông báo trong Android rồi thử lại.' : ' đã cập nhật rồi thử lại.');
+}
+async function resolveDevice() {
+  if (!window.isSecureContext || !navigator.serviceWorker) return null;
+  const sw = navigator.serviceWorker;
+  // Some browsers expose pushManager on the registration but no global PushManager.
+  let reg = await sw.getRegistration?.();
+  if (!reg) reg = await sw.register('/sw.js');
+  if (!reg.active) reg = await sw.ready;
+  const manager = reg?.pushManager;
+  if (!manager?.getSubscription || !manager.subscribe) return null;
+  return { manager, subscription: await manager.getSubscription() };
+}
+export async function device(timeout = 10000) {
+  let timer;
+  try {
+    return await Promise.race([
+      resolveDevice(),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new DOMException('Chưa sẵn sàng.', 'TimeoutError')), timeout);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 export async function subscribe(manager, key) {
-  if ((await Notification.requestPermission()) !== 'granted')
-    throw new Error('Bạn cần cho phép thông báo trong trình duyệt.');
   const bytes = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+  const api = window.Notification;
+  if (api?.requestPermission && api.permission !== 'granted') {
+    const permission = await api.requestPermission();
+    if (permission !== 'granted') throw new DOMException('Chưa cấp quyền.', 'NotAllowedError');
+  }
   return manager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes });
 }

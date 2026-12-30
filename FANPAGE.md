@@ -1,0 +1,38 @@
+# Kết nối Fanpage với Bảng tin công khai
+
+Website đọc bài một chiều từ [Fanpage Giới trẻ Thượng Thụy](https://www.facebook.com/profile.php?id=61576388163787) và ghép theo ngày đăng với bài do Ban Truyền thông viết trên web. Chỉ tài khoản quản trị cao nhất của website được cấu hình kết nối. Khách và thành viên không cần đăng nhập Facebook để đọc nội dung trên web.
+
+## 1. Kiểm tra quyền trên Facebook
+
+Dùng tài khoản Facebook của bạn có quyền quản lý Trang. Nếu cần kiểm tra, chuyển sang hồ sơ Trang, vào **Cài đặt & quyền riêng tư → Cài đặt → Thiết lập Trang → Quyền truy cập Trang**. Nếu không có quyền, nhờ người đang kiểm soát Trang cấp quyền phù hợp và chấp nhận lời mời bằng tài khoản của bạn. Với Trang thuộc doanh nghiệp, kiểm tra thêm quyền trong Meta Business Suite.
+
+[Hướng dẫn về quyền truy cập Trang của Meta](https://vi-vn.facebook.com/business/learn/lessons/facebook-creator-page-roles) giải thích từng cấp độ. Dùng chính tài khoản quản lý Trang để cấp quyền ứng dụng. Không chia sẻ mật khẩu Facebook, mã xác thực hay quyền kiểm soát toàn bộ Trang với người hỗ trợ.
+
+## 2. Lấy mã đọc bài cho đúng Trang
+
+1. Vào [Meta for Developers](https://developers.facebook.com/apps/). Tạo ứng dụng riêng cho nhóm hoặc chọn ứng dụng đang dùng với Pages API. Chọn trường hợp sử dụng hỗ trợ quản lý Trang và cấp quyền cho ứng dụng. Tài khoản thiết lập nên có vai trò quản trị hoặc phát triển ứng dụng. Xem [các cấp độ truy cập và xét duyệt của Meta](https://developers.facebook.com/docs/graph-api/overview/access-levels/) nếu bảng điều khiển yêu cầu xác minh hoặc App Review.
+2. Vào [Graph API Explorer](https://developers.facebook.com/tools/explorer/), chọn đúng ứng dụng vừa tạo và chọn **Get User Access Token**. Chọn `pages_show_list` để chọn Trang, `pages_read_engagement` để đọc bài của Trang và `pages_manage_metadata` nếu muốn nhận cập nhật qua Webhook. Đăng nhập, chọn đúng Fanpage và chấp thuận. Website không yêu cầu quyền đăng bài hoặc đọc tin nhắn.
+3. Trong menu **Get Token**, chọn Trang Giới trẻ Thượng Thụy để lấy **Page Access Token**. Kiểm tra bằng truy vấn `GET /me?fields=id,name`. Kết quả phải là Trang có ID `61576388163787`. [Hướng dẫn của Meta về mã Trang và Webhook](https://developers.facebook.com/docs/graph-api/webhooks/getting-started/webhooks-for-pages/) có các bước dùng Explorer.
+4. Để dùng lâu dài, hãy tạo mã Trang từ mã người dùng dài hạn theo [quy trình của Meta](https://developers.facebook.com/documentation/facebook-login/guides/access-tokens/get-long-lived). Khi có mã người dùng dài hạn, dùng mã đó trong Explorer để gọi `GET /me/accounts?fields=id,name,access_token` rồi lấy trường `access_token` đúng ID Trang. Mã thử ngắn hạn có thể hết hạn sau vài giờ.
+
+## 3. Kết nối trên website
+
+1. [Đăng nhập website](https://gioitrethuongthuy.duwn.id.vn/#auth) bằng tài khoản quản trị cao nhất rồi mở [Bảng tin → Công khai](https://gioitrethuongthuy.duwn.id.vn/bang-tin) và chọn **Kết nối Fanpage**.
+2. Nhập **Page Access Token**. Để bật Webhook, lấy thêm **App Secret** trong phần cài đặt cơ bản của cùng ứng dụng trên Meta và nhập vào ô tương ứng. Nếu chỉ đồng bộ định kỳ và Meta không bắt buộc App Secret Proof, có thể để trống.
+3. Bấm **Kết nối và đồng bộ**. Website kiểm tra đúng Trang và quyền đọc trước khi lưu. Kiểm tra tên Trang, số bài và thời điểm đồng bộ. Có thể bấm **Đồng bộ ngay** để thử lại. Bài hiện có trên Trang được kiểm tra ngay lần kết nối đầu tiên.
+4. Khi cần thay mã, chọn **Cập nhật mã kết nối**. Chỉ nhập mã trên website HTTPS chính thức. Không gửi các mã qua tin nhắn, ảnh chụp màn hình hoặc GitHub.
+
+## 4. Nhận cập nhật sớm qua Webhook
+
+1. Sau khi lưu App Secret, mở **Cập nhật tức thì qua Webhook**. Sao chép **Callback URL** và **Verify token** từ website.
+2. Trong ứng dụng Meta, mở **Webhooks**, chọn đối tượng **Page**, nhập hai giá trị trên, chọn **Verify and Save** rồi đăng ký trường **feed**. Địa chỉ nhận là `https://gioitrethuongthuy.duwn.id.vn/api/parish/fanpage/webhook`. Mã xác minh do website tạo, khác với mã truy cập Trang.
+3. Quay lại website và bấm **Bật cập nhật tức thì**. Nút này thực hiện bước [đăng ký ứng dụng với Trang](https://developers.facebook.com/docs/graph-api/reference/page/subscribed_apps/). Bảo đảm ứng dụng đáp ứng điều kiện hoạt động của Meta để nhận sự kiện thật.
+4. Kiểm tra bằng bài công khai tiếp theo. Website xác minh chữ ký rồi đọc lại bài từ Meta. Bảng tin đang mở thường kiểm tra cập nhật sau mỗi 20 giây. Nếu chậm nhận Webhook, máy chủ vẫn kiểm tra sau mỗi 5 phút.
+
+## Phạm vi và xử lý sự cố
+
+- Website đối chiếu tối đa 25 [bài đã đăng gần nhất](https://developers.facebook.com/docs/graph-api/reference/page/published_posts/). Chỉ hiển thị bài do chính Trang đăng và được Meta xác nhận công khai, chưa ẩn và không giới hạn đối tượng. Mỗi bài có thể hiện tối đa 4 ảnh xem trước. Video và Reels mở trên Facebook khi bấm vào bài gốc nếu Meta trả về bài đó.
+- Khi đồng bộ thành công, bài sửa được cập nhật theo ID. Bài ẩn, đã xóa hoặc ra khỏi danh sách sẽ biến mất khỏi web. Bài trên web, Bảng tin nội bộ, bình luận và lượt thích không được gửi sang Meta.
+- Nếu số bài hiển thị là 0, kiểm tra ID, phạm vi công khai của bài, quyền ứng dụng và hạn của mã. Nếu hết hạn, lấy lại mã và nhập trong **Cập nhật mã kết nối**. Khi mất kết nối tạm thời, máy chủ chỉ hiển thị bản đồng bộ gần nhất trong tối đa 30 phút.
+- **Ngắt kết nối** xóa cấu hình và bài đồng bộ trên website. Nếu dừng hẳn, gỡ đăng ký Webhook và thu hồi quyền ứng dụng bên Meta. Bài trên Facebook được giữ nguyên.
+- Người vận hành máy chủ cần giữ thư mục dữ liệu riêng `PARISH_DATA_DIR` qua các lần triển khai. Tệp `fanpage.json` chứa mã bí mật, cần bảo vệ như tệp tài khoản. Bản chạy thử dùng `trial-fanpage.json`. Bài từ Meta chỉ nằm trong bộ nhớ máy chủ và được tải lại khi khởi động.

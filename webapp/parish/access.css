@@ -297,8 +297,44 @@
 #hubDialog .result-list h3 {
   padding: 14px 20px;
 }
-#pushToggle {
+#hubDialog .reminders {
+  grid-template-columns: minmax(0, 1fr);
+}
+.reminders summary {
+  cursor: pointer;
+  color: var(--primary);
+  font-size: 14px;
+  font-weight: 600;
+}
+#hubDialog .push-panel {
+  background: var(--rd-teal-soft);
+  padding: 13px;
+  border-radius: 12px;
+}
+#hubDialog #pushStatus {
+  display: block;
+  color: #244945;
+  line-height: 1.55;
+}
+#hubDialog #pushHelp:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 10px;
+}
+#hubDialog .push-panel button {
+  min-height: 42px;
   white-space: normal;
+  max-width: 100%;
+}
+#hubDialog #pushToggle {
+  width: 100%;
+  background: var(--primary);
+  color: white;
+  margin-top: 10px;
+}
+#hubDialog .push-panel [hidden] {
+  display: none !important;
 }
 @media (max-width: 1010px) {
   #mobileBar {

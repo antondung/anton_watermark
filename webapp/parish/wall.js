@@ -9,10 +9,26 @@ const brandLinks = `<div class="networks"><a href="/portfolio/" target="_blank" 
 export function wallHeader(s) {
   const pub = s.wall === 'public';
   return `<div class="wall-header"><div class="switch wall-switch">${action('wall', 'Công khai', 'megaphone', '', `data-mode="public" aria-pressed="${pub}"`)}${action('wall', 'Nội bộ', 'lock-keyhole', '', `data-mode="internal" aria-pressed="${!pub}"`)}</div>
+ ${pub && s.user?.primary ? action('fanpage', 'Kết nối Fanpage', 'refresh-cw', 'white-btn') : ''}
  ${(pub ? s.user?.media : s.user?.verified) ? action('compose', pub ? 'Đăng tin' : 'Viết bài', 'plus', 'solid', `data-type="${pub ? 'public' : 'post'}"`) : ''}</div>`;
+}
+function fanpageCard(p) {
+  const date = new Date(p.created).toLocaleString('vi-VN', {
+    hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh',
+  });
+  return `<article class="panel post social-post fb-story">
+    <div class="post-meta"><img class="wall-avatar" src="./assets/icon-192.png" alt="">
+    <div class="post-author"><strong>Giới Trẻ Cecilia Giáo Xứ Thượng Thụy</strong><small>${date}</small></div>
+    <span>Facebook</span></div>
+    ${p.text ? `<p>${esc(p.text)}</p>` : ''}
+    <a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer">
+    ${p.images.length ? `<div class="fb-images">${p.images.map(src => `<img loading="lazy" referrerpolicy="no-referrer" src="${esc(src)}" alt="Ảnh trên Fanpage">`).join('')}</div>` : ''}
+    <span>${p.video ? 'Xem video' : 'Xem bài gốc'} trên Facebook ${icon('arrow-up-right')}</span></a>
+  </article>`;
 }
 export function publicPage(s, card) {
   const list = s.posts.filter((p) => p.type === 'public');
+  const timeline = list.concat(s.fanpagePosts || []).sort((a, b) => b.created - a.created);
   const events = list
     .filter(
       (p) => p.event && Date.parse(p.event.date + 'T' + (p.event.time || '23:59') + ':00+07:00') >= Date.now(),
@@ -24,7 +40,7 @@ export function publicPage(s, card) {
    <div class="identity-band"><img src="./assets/icon-192.png" width="80" height="80" alt=""><div><h1>Bảng tin Giới trẻ Thượng Thụy</h1><p>Giới trẻ Cecilia · Giáo xứ Thượng Thụy</p></div>${brandLinks}</div></section>
    <div class="wall-columns"><div class="wall-stream">
     <h3 class="stream-heading">Bài viết mới</h3>
-    ${list.map((p) => card(p, s.user)).join('') || `<section class="panel blank-wall">${empty('camera', 'Chưa có bài viết công khai', s.user?.media ? '<p>Chọn Đăng tin để chia sẻ bài viết, ảnh hoặc sự kiện đầu tiên.</p>' : '<p>Ghé Facebook hoặc TikTok để xem các hoạt động của giới trẻ.</p>')}</section>`}
+    ${timeline.map((p) => p.type === 'public' ? card(p, s.user) : fanpageCard(p)).join('') || `<section class="panel blank-wall">${empty('camera', 'Chưa có bài viết công khai', s.user?.media ? '<p>Chọn Đăng tin để chia sẻ bài viết, ảnh hoặc sự kiện đầu tiên.</p>' : '<p>Ghé Facebook hoặc TikTok để xem các hoạt động của giới trẻ.</p>')}</section>`}
    </div><aside class="wall-aside"><section class="panel"><h3>${icon('calendar-days')} Sự kiện sắp tới</h3>
     ${events.map(({ id, event: e }) => `<button class="wall-event" data-action="jump-post" data-post="${id}"><span>${e.date.slice(-2)}<small>Thg ${e.date.slice(5, 7)}</small></span><strong>${esc(e.title)}<small>${[e.time, esc(e.place)].filter(Boolean).join(' · ') || dateLabel(e.date)}</small></strong></button>`).join('') || '<p>Chưa có sự kiện sắp tới.</p>'}</section>
    ${pictures.length ? `<section class="panel"><h3>${icon('images')} Album ảnh</h3><div class="wall-album">${pictures.map(({ p, id, i }) => photoButton(p, id, i)).join('')}</div></section>` : ''}</aside></div>`;

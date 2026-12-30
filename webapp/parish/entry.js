@@ -26,8 +26,15 @@ el('btnCloseInstallModal').onclick = () => (el('installGuideModal').hidden = tru
 el('installGuideModal').onclick = (e) => {
   if (e.target === el('installGuideModal')) e.target.hidden = true;
 };
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+let workers;
+try {
+  workers = navigator.serviceWorker;
+  workers?.register('/sw.js').catch(() => {});
+} catch {
+  // A restricted embedded browser can deny even reading navigator.serviceWorker.
+}
 startParish({
+  workers,
   showToast,
   enterWorkflow: async (mode, stillAllowed) => {
     const app = await import('../app.js');

@@ -224,6 +224,15 @@ export function handleRequest(req, res) {
     return res.end();
   }
   if (req.url.startsWith('/api/')) res.setHeader('X-Robots-Tag', 'noindex');
+  if (/^\/api\/parish\/fanpage(?:[/?]|$)/.test(req.url)) {
+    import('./parish-fanpage.mjs')
+      .then(({ fanpageRequest }) => fanpageRequest(req, res))
+      .catch(() => {
+        if (!res.headersSent) res.writeHead(503, { 'Cache-Control': 'no-store' });
+        res.end();
+      });
+    return;
+  }
   if (req.url === '/api/parish' || req.url === '/api/parish/events' || req.url === '/api/parish/album' ||
       req.url === '/api/parish/photos' || req.url.startsWith('/api/parish/photos/') ||
       req.url.startsWith('/api/parish/readings/')) {
@@ -345,6 +354,8 @@ export function handleRequest(req, res) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   webAIInfo();
   startReminders();
+  import('./parish-fanpage.mjs').then(({ startFanpage }) => startFanpage())
+    .catch(() => console.error('Đồng bộ Fanpage tạm ngừng.'));
   sweepAbandoned().catch(() => {});
   setInterval(() => sweepAbandoned().catch(() => {}), 86400_000).unref();
   const ips = getLocalIPv4s();
