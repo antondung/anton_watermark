@@ -63,6 +63,20 @@
   grid-template-columns: minmax(0, 1fr);
   overflow: hidden;
 }
+.wall-stream .feed-footer {
+  display: grid;
+  justify-items: center;
+  padding: 4px 0 12px;
+}
+.feed-footer:empty { display: none; }
+.feed-footer .feed-end {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+.wall-stream .feed-footer .white-btn {
+  min-height: 44px;
+  padding-inline: 22px;
+}
 .wall-stream .story-copy p {
   font-size: 15px;
   line-height: 1.55;

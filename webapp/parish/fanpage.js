@@ -1,10 +1,17 @@
 import { esc, icon } from './views.js';
 
 const endpoint = '/api/parish/fanpage/settings';
+function progress(state) {
+  const { count, checked, lastSync, syncing, scanned, lastError } = state;
+  if (lastError) return lastError;
+  if (syncing) return `Đang đọc lịch sử Fanpage… Đã kiểm tra ${scanned} bài. Bạn có thể đóng cửa sổ này.`;
+  if (!lastSync) return '';
+  const when = new Date(lastSync).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+  return `Cập nhật lúc ${when}. Đang hiển thị ${count} bài công khai trong ${checked} bài đã kiểm tra.`;
+}
 function panel(state) {
-  const { connected, name, lastError, count, checked, lastSync, page, webhook, verified, verifyToken } =
+  const { connected, name, page, webhook, verified, verifyToken } =
     state;
-  const when = lastSync && new Date(lastSync).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
   return `<form id="fanpageForm" autocomplete="off"><div class="sheet">
     <section class="fb-summary">
       <strong>${connected ? esc(name) : 'Chưa kết nối'} · ID Trang trên Graph API ${esc(page)}</strong>
@@ -15,8 +22,7 @@ function panel(state) {
             : 'Tự kiểm tra mỗi 5 phút.'
           : 'Chỉ lấy bài công khai của Trang. Website không đăng bài ngược lên Facebook.'
       }</p>
-      ${when ? `<p>Lần đồng bộ gần nhất lúc ${when}. Hiện ${count} trong ${checked} bài đã kiểm tra.</p>` : ''}
-      ${lastError ? `<p role="alert">${esc(lastError)}</p>` : ''}
+      <p id="fbProgress" role="${state.lastError ? 'alert' : 'status'}">${esc(progress(state))}</p>
       ${connected ? '<button class="white-btn" type="submit" value="sync" formnovalidate>Đồng bộ ngay</button>' : ''}
     </section>
     <details ${connected ? '' : 'open'}><summary>${connected ? 'Cập nhật mã kết nối' : 'Cấp quyền đọc bài viết'}</summary>
@@ -42,7 +48,7 @@ function panel(state) {
     </details>`
         : '<p>Để cập nhật ngay khi có bài mới, lưu thêm App Secret của ứng dụng rồi thiết lập Webhook.</p>'
     }
-    <p>Web đối chiếu 25 bài mới nhất. Bài đã ẩn, đã gỡ hoặc ra khỏi danh sách này sẽ ngừng hiển thị.</p>
+    <p>Website lấy các bài công khai mà Meta cung cấp, bao gồm cả bài cũ. Bấm Đồng bộ ngay để đối chiếu lại toàn bộ lịch sử.</p>
     <p id="fbStatus" role="status"></p>
     </div>${connected ? '<footer><button type="submit" value="disconnect" class="danger-link" formnovalidate>Ngắt kết nối</button></footer>' : ''}</form>`;
 }
@@ -74,6 +80,23 @@ export function manageFanpage(actor, dialog, modal, showError, changed) {
       }
       modal('Kết nối Fanpage', panel(state));
       const next = dialog.querySelector('#fanpageForm');
+      if (state.syncing) {
+        const update = async () => {
+          if (!next.isConnected || !dialog.open) return;
+          try {
+            const response = await fetch(endpoint, { cache: 'no-store' });
+            if (!response.ok) return;
+            const info = await response.json();
+            if (!next.isConnected || !dialog.open) return;
+            next.querySelector('#fbProgress').textContent = progress(info);
+            if (info.syncing) setTimeout(update, 2500);
+            else changed();
+          } catch {
+            if (next.isConnected) next.querySelector('#fbProgress').textContent = 'Mở lại để kiểm tra tiến độ đồng bộ.';
+          }
+        };
+        setTimeout(update, 2500);
+      }
       next.querySelectorAll('input[readonly]').forEach((input) => (input.onclick = () => input.select()));
       next.onsubmit = (event) => {
         event.stopPropagation();

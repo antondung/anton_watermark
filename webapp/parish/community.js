@@ -120,7 +120,7 @@ export function communityPage(s) {
  ${list.map((p) => postCard(p, s.user)).join('') || `<section class="panel">${empty('speech', 'Chưa có nội dung trong mục này.')}</section>`}</div></div>`
   );
 }
-function postCard(p, u) {
+export function postCard(p, u) {
   const btn = (id, title, style = 'text-link') => action(id, title, '', style, `data-post="${p.id}"`);
   const pub = p.type === 'public',
     story = pub || p.type === 'post',

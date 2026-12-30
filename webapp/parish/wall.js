@@ -87,9 +87,32 @@ function fanpageCard(p) {
     </div>
   </article>`;
 }
+export const batchSize = 10;
+export function publicStories(s) {
+  const remote = s.fanpagePosts || [];
+  // Local entries older than the remote cursor may belong on a later page.
+  const oldest = s.feedNext && remote.length ? remote.at(-1).created : -Infinity;
+  const local = s.posts.filter((p) => p.type === 'public' && p.created >= oldest);
+  return local.concat(remote).sort((a, b) => b.created - a.created);
+}
+export function storyCards(items, s, card) {
+  return items.map((p) => p.type === 'public' ? card(p, s.user) : fanpageCard(p)).join('');
+}
+export function feedFooter(s, length) {
+  const more = s.feedNext || length > (s.wallLimit || batchSize);
+  const retry = s.feedError;
+  if (!more && !retry && s.feedReady !== false)
+    return length >= batchSize ? '<p class="feed-end">Bạn đã xem hết bài viết.</p>' : '';
+  return `<button type="button" class="white-btn" data-action="older-posts" ${s.feedBusy ? 'disabled' : ''}>
+    ${s.feedBusy ? 'Đang tải bài viết…' : retry ? 'Thử tải lại bài viết' : 'Xem thêm bài viết'}
+    ${icon(retry ? 'refresh-cw' : 'chevron-down')}</button>`;
+}
 export function publicPage(s, card) {
   const list = s.posts.filter((p) => p.type === 'public');
-  const timeline = list.concat(s.fanpagePosts || []).sort((a, b) => b.created - a.created);
+  const all = publicStories(s);
+  const timeline = all.slice(0, s.wallLimit || batchSize);
+  const focus = list.find((p) => p.id === s.focusPost);
+  if (focus && !timeline.includes(focus)) timeline.unshift(focus);
   const events = list
     .filter(
       (p) => p.event && Date.parse(p.event.date + 'T' + (p.event.time || '23:59') + ':00+07:00') >= Date.now(),
@@ -104,7 +127,8 @@ export function publicPage(s, card) {
    <div class="identity-band"><img src="./assets/icon-192.png" width="80" height="80" alt=""><div><h1>Bảng tin Giới trẻ Thượng Thụy</h1><p>Giới trẻ Cecilia · Giáo xứ Thượng Thụy</p></div>${brandLinks}</div></section>
    <div class="wall-columns"><div class="wall-stream">
     <h3 class="stream-heading">Bài viết mới</h3>
-    ${timeline.map((p) => p.type === 'public' ? card(p, s.user) : fanpageCard(p)).join('') || `<section class="panel blank-wall">${empty('camera', 'Chưa có bài viết công khai', noPosts ? `<p>${noPosts}</p>` : '')}</section>`}
+    ${storyCards(timeline, s, card) || (s.feedReady === false ? '' : `<section class="panel blank-wall">${empty('camera', 'Chưa có bài viết công khai', noPosts ? `<p>${noPosts}</p>` : '')}</section>`)}
+    <div class="feed-footer" aria-live="polite">${feedFooter(s, all.length)}</div>
    </div><aside class="wall-aside"><section class="panel"><h3>${icon('calendar-days')} Sự kiện sắp tới</h3>
     ${events.map(({ id, event: e }) => `<button class="wall-event" data-action="jump-post" data-post="${id}"><span>${e.date.slice(-2)}<small>Thg ${e.date.slice(5, 7)}</small></span><strong>${esc(e.title)}<small>${[e.time, esc(e.place)].filter(Boolean).join(' · ') || dateLabel(e.date)}</small></strong></button>`).join('') || '<p>Chưa có sự kiện sắp tới.</p>'}</section>
    ${pictures.length ? `<section class="panel"><h3>${icon('images')} Ảnh gần đây</h3><div class="wall-album">${pictures.map(({ p, src, i }) => photoButton(p, src, i)).join('')}</div></section>` : ''}</aside></div>`;

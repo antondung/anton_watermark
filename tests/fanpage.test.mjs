@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { createHmac, randomUUID } from 'node:crypto';
-import { mkdtempSync, rmSync, existsSync } from 'node:fs';
+import { mkdtempSync, rmSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
@@ -30,6 +30,7 @@ test('Only eligible Page posts, safe links and selected fields appear on the pub
   const { publicPosts } = await import('../parish-fanpage.mjs');
   const posts = publicPosts([post, post]);
   assert.equal(posts.length, 1);
+  assert.equal(publicPosts(Array.from({ length: 66 }, (_, i) => ({ ...post, id: id + '_' + i }))).length, 66);
   assert.equal(posts[0].text, 'A');
   assert.equal(posts[0].link, 'https://www.facebook.com/' + publicProfileId + '/posts/43/');
   const longId = '122217361202879605';
@@ -94,6 +95,32 @@ test('Public stories retain all safe photos beyond the five-tile preview and the
   assert.match(attachment({ id: 'local', photos: ['sample'] }), /src="\/api\/parish\/photos\/sample"/);
 });
 
+test('The public timeline merges ten at a time without revealing internal posts or skipping local links', async () => {
+  const { publicPage, publicStories, batchSize } = await import('../webapp/parish/wall.js');
+  const remote = Array.from({ length: 12 }, (_, i) => ({
+    id: 'fb-' + i, created: 100 - i, text: 'Photo', images: [], link: post.permalink_url,
+  }));
+  const s = {
+    wallLimit: batchSize, feedReady: true, feedNext: 'cursor', fanpagePosts: remote.slice(0, 10),
+    posts: [{ type: 'public', id: 'older', created: 50 }, { type: 'public', id: 'new', created: 101 },
+      { type: 'post', id: 'private', created: 102 }],
+  };
+  const render = () => publicPage(s, (p) => '<article>' + p.id + '</article>');
+  assert.equal(batchSize, 10);
+  assert.equal((render().match(/<article/g) || []).length, 10);
+  assert.equal(publicStories(s)[0].id, 'new');
+  assert.doesNotMatch(render(), /<article>older|<article>private/);
+  assert.match(render(), /Xem thêm bài viết/);
+  s.focusPost = 'older';
+  assert.match(render(), /<article>older/);
+  s.feedError = true;
+  assert.match(render(), /Thử tải lại bài viết/);
+  Object.assign(s, { wallLimit: 20, fanpagePosts: remote, feedNext: null, feedError: false });
+  assert.equal(publicStories(s).at(-1).id, 'older');
+  assert.equal((render().match(/<article/g) || []).length, 14);
+  assert.match(render(), /Bạn đã xem hết bài viết/);
+});
+
 test('Owner connects a single Page, verified hooks trigger a fresh snapshot, local posts stay separate', async (t) => {
   const { handleRequest } = await import('../server.mjs');
   const server = createServer(handleRequest).listen(0, '127.0.0.1');
@@ -136,7 +163,13 @@ test('Owner connects a single Page, verified hooks trigger a fresh snapshot, loc
   let me = 'other',
     data = [post],
     registered = false,
-    fail = false, rejectExpansion = false;
+    fail = false, rejectExpansion = false, history = false, failure = '';
+  const older = Array.from({ length: 48 }, (_, i) => ({
+    ...post, id: id + '_' + (100 + i), message: 'Item ' + i,
+    created_time: new Date(Date.UTC(2024, 0, 31) - Math.floor(i / 3) * 86400000).toISOString(),
+  }));
+  const graphNext = (cursor) => ({ next: 'https://graph.facebook.com/v27.0/' + id +
+    '/published_posts?after=' + cursor + '&access_token=' + token, cursors: { after: cursor } });
   t.mock.method(globalThis, 'fetch', async (url, opts) => {
     assert.equal(url.origin, 'https://graph.facebook.com');
     assert.equal(opts.headers.Authorization, 'Bearer ' + token);
@@ -158,7 +191,19 @@ test('Owner connects a single Page, verified hooks trigger a fresh snapshot, loc
       url.searchParams.get('appsecret_proof'),
       createHmac('sha256', secret).update(token).digest('hex'),
     );
-    return Response.json({ data, paging: { next: token } });
+    if (history) {
+      const after = url.searchParams.get('after');
+      if (!after) return Response.json({ data: older.slice(0, 20), paging: graphNext('page2') });
+      if (after === 'page2') {
+        if (failure === 'network') throw Error('offline');
+        if (failure === 'loop') return Response.json({ data: [], paging: graphNext(after) });
+        return Response.json({ data: [], paging: graphNext('page3') });
+      }
+      if (after === 'page3') return Response.json({ data: older.slice(19, 38), paging: graphNext('last') });
+      assert.equal(after, 'last');
+      return Response.json({ data: older.slice(38), paging: { cursors: { after: token } } });
+    }
+    return Response.json({ data, paging: { cursors: { after: token } } });
   });
   assert.equal((await manage('connect', { token, secret })).status, 422);
   me = publicProfileId;
@@ -195,6 +240,66 @@ test('Owner connects a single Page, verified hooks trigger a fresh snapshot, loc
   await new Promise((resolve) => setTimeout(resolve, 1800));
   assert.equal((await feed())[0].text, 'B');
   assert.equal((await (await request(api)).json()).posts.length, 0);
+  const archive = join(folder, 'trial-fanpage-posts.json');
+  const scan = async () => {
+    assert.ok((await manage('sync')).ok);
+    for (let i = 0; i < 100; i++) {
+      const info = await (await request(settings, { headers: { cookie } })).json();
+      if (!info.syncing) return info;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    assert.fail('Backfill did not finish');
+  };
+  const page = async (after = '') => (await request(base + '?after=' + encodeURIComponent(after))).json();
+  const all = async () => {
+    const seen = [];
+    let cursor = '';
+    do {
+      const part = await page(cursor);
+      assert.ok(part.posts.length <= 10);
+      assert.ok(!JSON.stringify(part).includes(token));
+      seen.push(...part.posts);
+      cursor = part.next;
+    } while (cursor && seen.length < 100);
+    return seen;
+  };
+  history = true;
+  assert.equal((await scan()).count, 48);
+  const first = await request(base);
+  const etag = first.headers.get('etag');
+  assert.ok(etag);
+  assert.equal((await request(base, { headers: { 'If-None-Match': etag } })).status, 304);
+  const head = await first.json();
+  assert.equal(head.posts.length, 10);
+  assert.equal(head.total, 48);
+  assert.equal(new Set((await all()).map((p) => p.id)).size, 48);
+  assert.equal((await request(base + '?after=bad')).status, 400);
+  const disk = readFileSync(archive, 'utf8');
+  assert.equal(JSON.parse(disk).posts.length, 48);
+  assert.ok(![token, secret, 'page2', 'paging'].some((value) => disk.includes(value)));
+  const restarted = await import('../parish-fanpage.mjs?restore');
+  let restored;
+  await restarted.fanpageRequest({ method: 'GET', url: '/api/parish/fanpage', headers: { host: 'localhost' },
+    socket: { remoteAddress: '127.0.0.1' } }, {
+    setHeader() {}, writeHead() {}, end(value) { restored = JSON.parse(value); },
+  });
+  assert.deepEqual(restored, head);
+  for (failure of ['network', 'loop']) {
+    assert.ok((await scan()).lastError);
+    assert.equal((await page()).total, 48);
+  }
+  failure = '';
+  older[40].message = 'Edited older post';
+  older[38].is_hidden = true;
+  older[41].privacy = { value: 'CUSTOM' };
+  older.splice(43, 1);
+  older.unshift({ ...post, id: id + '_99' });
+  assert.equal((await scan()).count, 46);
+  const updated = await all();
+  assert.ok(updated.some((p) => p.text === 'Edited older post'));
+  assert.ok(!updated.some((p) => ['Item 38', 'Item 41', 'Item 43'].includes(p.text)));
+  assert.deepEqual((await page(head.next)).posts.map((p) => p.id), updated.slice(11, 21).map((p) => p.id));
+  history = false;
   data = [];
   assert.ok((await manage('sync')).ok);
   assert.deepEqual(await feed(), []);
@@ -204,5 +309,6 @@ test('Owner connects a single Page, verified hooks trigger a fresh snapshot, loc
   assert.ok(!(await failed.text()).includes(token));
   assert.ok((await manage('disconnect')).ok);
   assert.equal(existsSync(join(folder, 'trial-fanpage.json')), false);
+  assert.equal(existsSync(archive), false);
   assert.equal((await request(check + config.verifyToken)).status, 404);
 });

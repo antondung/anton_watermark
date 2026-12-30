@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { authorize, connection, denied, error, folder, preview, store } from './parish-auth.mjs';
@@ -10,7 +10,10 @@ const publicProfileId = '61576388163787';
 const graph = 'https://graph.facebook.com/v27.0/';
 const base = '/api/parish/fanpage';
 const configFile = join(folder, preview ? 'trial-fanpage.json' : 'fanpage.json');
+const archiveFile = join(folder, preview ? 'trial-fanpage-posts.json' : 'fanpage-posts.json');
 const period = 5 * 60_000;
+const auditPeriod = 60 * 60_000;
+const pageSize = 10;
 const fields =
   'id,from{id},message,created_time,permalink_url,is_published,is_hidden,privacy,targeting,full_picture,attachments{media_type,media,subattachments{media}}';
 const galleryFields = fields.replace('subattachments{', 'subattachments.limit(100){');
@@ -39,7 +42,7 @@ function mediaURL(raw) {
 
 export function publicPosts(data) {
   const posts = new Map();
-  for (const p of data.slice(0, 25)) {
+  for (const p of data) {
     if (
       p?.from?.id !== pageId ||
       !p.id?.startsWith?.(pageId + '_') ||
@@ -97,7 +100,11 @@ export function publicPosts(data) {
       text: typeof p.message === 'string' ? p.message.slice(0, 64000) : '',
     });
   }
-  return [...posts.values()].sort((a, b) => b.created - a.created);
+  return [...posts.values()].sort(newestFirst);
+}
+
+function newestFirst(a, b) {
+  return b.created - a.created || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0);
 }
 
 async function api(config, path, params, post = false) {
@@ -124,27 +131,43 @@ async function api(config, path, params, post = false) {
   if (code === 190 || code === 102)
     throw error(422, 'Mã truy cập Trang đã hết hạn hoặc không hợp lệ. Hãy cấp lại mã.');
   if (data?.error || !data)
-    throw error(
+    throw Object.assign(error(
       502,
       'Meta từ chối yêu cầu' +
         (Number.isInteger(code) ? ' (mã ' + code + ')' : '') +
         '. Kiểm tra quyền của ứng dụng, mã Trang và App Secret.',
-    );
+    ), { graphCode: code });
   return data;
 }
-async function fetchPosts(config) {
-  const load = (fields) => api(config, pageId + '/published_posts', { fields, limit: '25' });
-  // Retain the original query if Graph rejects a larger nested response.
+// Never follow a URL from a Graph response, or save its query string. Carry only
+// pagination parameters into a new request to the same fixed Page and edge.
+function continuation(paging) {
+  if (!paging?.next) return null;
+  const next = {};
+  try {
+    const query = new URL(paging.next).searchParams;
+    for (const key of ['after', 'until', '__paging_token'])
+      if (query.get(key)) next[key] = query.get(key);
+  } catch {}
+  if (!Object.keys(next).length && typeof paging.cursors?.after === 'string')
+    next.after = paging.cursors.after;
+  if (!Object.values(next).some(Boolean)) throw error(502, 'Meta chưa trả đủ thông tin để đọc trang kế tiếp.');
+  return next;
+}
+
+async function readBatch(source, params) {
+  const load = (fields) => api(source, pageId + '/published_posts', { fields, limit: '20', ...params });
   const result = await load(galleryFields).catch((err) => {
-    if (err.status !== 502) throw err;
+    if (![1, 100, 2500].includes(err.graphCode)) throw err;
     return load(fields);
   });
   if (!Array.isArray(result.data)) throw error(502, 'Meta trả về danh sách không hợp lệ.');
-  return { posts: publicPosts(result.data), checked: result.data.length, at: Date.now() };
+  return { rows: result.data, next: continuation(result.paging) };
 }
 
 let config = null,
   snapshot,
+  scan,
   lastError = '',
   task,
   timer,
@@ -159,7 +182,105 @@ if (existsSync(configFile)) {
     lastError = 'Không đọc được cấu hình Fanpage. Hãy kết nối lại.';
   }
 }
-const feed = () => (config && snapshot && Date.now() - snapshot.at < 6 * period ? snapshot.posts : []);
+if (config && existsSync(archiveFile)) {
+  try {
+    const saved = JSON.parse(readFileSync(archiveFile, 'utf8'));
+    if (saved.page === pageId && Array.isArray(saved.posts) && saved.revision) snapshot = saved;
+  } catch {
+    lastError = 'Chưa đọc được kho bài viết. Đang lấy lại từ Fanpage.';
+  }
+}
+const available = () => config && snapshot?.at && Date.now() - snapshot.at < 6 * period;
+const feed = () => available() ? snapshot.posts : [];
+function publish(posts, checked, fullAt) {
+  const revision = createHash('sha256').update(JSON.stringify(posts)).digest('hex');
+  const next = { page: pageId, posts, checked, at: Date.now(), fullAt, revision };
+  store(archiveFile, next);
+  snapshot = next;
+  lastError = '';
+}
+function failed(err) {
+  lastError = err.status ? err.message : 'Không cập nhật được Fanpage.';
+  if (err.status === 422 && snapshot?.at) {
+    snapshot.at = snapshot.fullAt = 0;
+    try {
+      store(archiveFile, snapshot);
+    } catch {
+      lastError += ' Không lưu được trạng thái vào thư mục dữ liệu.';
+    }
+  }
+}
+
+// Build a complete replacement separately. Missing posts only count as removals
+// when Meta has actually reached the end, never after a failed or repeated page.
+async function backfill(job, next) {
+  const seen = new Set();
+  try {
+    while (next && scan === job) {
+      const key = JSON.stringify(next);
+      if (seen.has(key)) throw error(502, 'Meta trả lại cùng một trang. Sẽ thử đồng bộ lại sau.');
+      seen.add(key);
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      if (scan !== job) return;
+      const batch = await readBatch(job.source, next);
+      if (scan !== job) return;
+      job.checked += batch.rows.length;
+      for (const post of publicPosts(batch.rows))
+        if (!job.posts.has(post.id)) job.posts.set(post.id, post);
+      next = batch.next;
+    }
+    if (scan === job) publish([...job.posts.values()].sort(newestFirst), job.checked, Date.now());
+  } catch (err) {
+    if (scan === job) failed(err);
+  } finally {
+    if (scan === job) scan = null;
+  }
+}
+
+async function syncPosts(source, full, reconnect = false) {
+  const { rows, next } = await readBatch(source);
+  const head = publicPosts(rows);
+  if (reconnect) save(source);
+  scan = null;
+  if (!next) return publish(head, rows.length, Date.now());
+  // Keep a completed archive intact on disk if its previous sync was interrupted.
+  const old = snapshot?.at ? snapshot.posts : [];
+  const ids = new Set(rows.map((row) => 'fb-' + row?.id));
+  const overlap = old.some((p) => ids.has(p.id));
+  const audit = full || !overlap || !available() || !snapshot.fullAt || Date.now() - snapshot.fullAt >= auditPeriod;
+  const merged = head.concat(old.filter((p) => !ids.has(p.id))).sort(newestFirst);
+  if (!old.length || available())
+    publish(merged, Math.max(merged.length, snapshot?.checked || 0, rows.length), audit ? 0 : snapshot.fullAt);
+  if (!audit) return;
+  // Do not hold a login, settings request or server startup open for the archive.
+  scan = { source, checked: rows.length, posts: new Map(head.map((p) => [p.id, p])) };
+  void backfill(scan, next);
+}
+
+function readPage(url, req, res, send) {
+  if (!available()) return send(200, { posts: [] });
+  const { revision, posts } = snapshot;
+  const cursor = url.searchParams.get('after') || '';
+  let start = 0;
+  if (cursor) {
+    const match = /^(\d{1,15})\.(fb-\d+_\d+)$/.exec(cursor);
+    if (!match) throw error(400, 'Vị trí bài viết không hợp lệ.');
+    const position = { created: Number(match[1]), id: match[2] };
+    let end = posts.length;
+    while (start < end) {
+      const mid = Math.floor((start + end) / 2);
+      if (newestFirst(posts[mid], position) <= 0) start = mid + 1;
+      else end = mid;
+    }
+  }
+  const tag = '"' + revision + ':' + cursor + '"';
+  res.setHeader('ETag', tag);
+  if (req.headers['if-none-match'] === tag) return res.writeHead(304).end();
+  const batch = posts.slice(start, start + pageSize);
+  const last = batch.at(-1);
+  const next = start + batch.length < posts.length ? last.created + '.' + last.id : null;
+  return send(200, { posts: batch, next, total: posts.length });
+}
 function status() {
   return {
     page: pageId,
@@ -167,6 +288,9 @@ function status() {
     connected: !!config,
     lastError,
     lastSync: snapshot?.at,
+    syncing: !!scan,
+    scanned: scan?.checked,
+    lastFullSync: snapshot?.fullAt,
     count: feed().length,
     checked: snapshot?.checked,
     callback: siteOrigin + base + '/webhook',
@@ -181,6 +305,8 @@ function save(next) {
 }
 async function operate(cmd) {
   if (cmd.op === 'disconnect') {
+    scan = null;
+    rmSync(archiveFile, { force: true });
     rmSync(configFile, { force: true });
     clearTimeout(pending);
     pending = null;
@@ -206,11 +332,7 @@ async function operate(cmd) {
       next.verified = same && !!config.verified;
       next.subscribed = same && !!config.subscribed;
     }
-    const result = await fetchPosts(next);
-    save(next);
-    snapshot = result;
-    lastError = '';
-    return;
+    return syncPosts(next, true, true);
   }
   if (!config) throw error(409, 'Chưa kết nối Fanpage.');
   if (cmd.op === 'subscribe') {
@@ -221,12 +343,11 @@ async function operate(cmd) {
     return;
   }
   if (cmd.op !== 'sync') throw error(400, 'Thao tác không hợp lệ.');
+  if (scan) return;
   try {
-    snapshot = await fetchPosts(config);
-    lastError = '';
+    await syncPosts(config, cmd.full !== false);
   } catch (err) {
-    lastError = err.status ? err.message : 'Không cập nhật được Fanpage.';
-    if (err.status === 422) snapshot = null;
+    failed(err);
     throw err;
   }
 }
@@ -239,8 +360,8 @@ async function run(cmd) {
     task = null;
   }
 }
-function background() {
-  if (config && !task) run({ op: 'sync' }).catch(() => {});
+function background(full = false) {
+  if (config && !task && !scan) run({ op: 'sync', full }).catch(() => {});
 }
 export function startFanpage() {
   if (timer) return;
@@ -301,7 +422,7 @@ async function webhook(req, res, url) {
       () => {
         pending = null;
         lastSignal = Date.now();
-        background();
+        background(true);
       },
       Math.max(1500, lastSignal + 15000 - Date.now()),
     );
@@ -325,7 +446,7 @@ export async function fanpageRequest(req, res) {
       return await webhook(req, res, url);
     }
     const ctx = connection(req, res);
-    if (url.pathname === base && req.method === 'GET') return send(200, { posts: feed() });
+    if (url.pathname === base && req.method === 'GET') return readPage(url, req, res, send);
     if (url.pathname !== base + '/settings' || !['GET', 'POST'].includes(req.method)) throw denied();
     const { user } = await authorize(ctx, null);
     if (!user?.primary) throw denied();

@@ -1,8 +1,12 @@
-import { storyForm, storyCommand, addImages, tagInput, mountWall, openPhoto, togglePostText } from './wall.js';
+import {
+  storyForm, storyCommand, addImages, tagInput, mountWall, openPhoto, togglePostText,
+  batchSize, publicStories, storyCards, feedFooter,
+} from './wall.js';
 import { pageAt, publicLinks, publicPages, siteOrigin } from './public.js';
 import { accountsPage, accountRows, accountSettings, addProfileForm, profileData, grantOf } from './admin.js';
 import {
   communityPage,
+  postCard,
   confirmSwap,
   isInbox,
   compose,
@@ -102,6 +106,12 @@ const s = {
   accountQuery: '',
   posts: [],
   fanpagePosts: [],
+  wallLimit: batchSize,
+  feedReady: false,
+  feedNext: null,
+  feedBusy: false,
+  feedError: false,
+  focusPost: '',
   notifications: [],
   publicKey: null,
   pushKeys: [],
@@ -285,20 +295,114 @@ function statusError(err) {
   }
   draw();
 }
-let feedRequest = 0, feedChecked = 0;
+let feedRequest = 0, feedChecked = 0, feedTag = '', feedObserver;
+const onWall = () => s.page === 'community' && s.wall === 'public';
+function watchFeed() {
+  feedObserver?.disconnect();
+  const footer = main.querySelector('.feed-footer');
+  if (!onWall() || !footer) return;
+  footer.innerHTML = feedFooter(s, publicStories(s).length);
+  if (!s.feedReady || s.feedBusy || s.feedError || !footer.querySelector('button') || !window.IntersectionObserver) return;
+  feedObserver = new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting && entry.target.isConnected && !document.hidden && !dialog.open && !s.feedError)
+      loadOlder();
+  }, { rootMargin: '0px 0px 400px' });
+  feedObserver.observe(footer);
+}
+async function feedPage(after = '', tag = '') {
+  const url = '/api/parish/fanpage' + (after ? '?after=' + encodeURIComponent(after) : '');
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+  try {
+    const response = await fetch(url, {
+      cache: 'no-store', signal: controller.signal, headers: tag ? { 'If-None-Match': tag } : {},
+    });
+    if (response.status === 304) return null;
+    if (!response.ok) throw Error();
+    const { posts, next } = await response.json();
+    if (!Array.isArray(posts) || (next && (next === after || !posts.length))) throw Error();
+    return { posts, next: next || null, tag: response.headers.get('ETag') || '' };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+async function loadOlder() {
+  if (!onWall() || s.feedBusy) return;
+  if (!s.feedReady) return refreshFanpage(true);
+  const footer = main.querySelector('.feed-footer');
+  if (!footer) return;
+  const current = ++feedRequest;
+  s.feedBusy = true;
+  s.feedError = false;
+  watchFeed();
+  try {
+    const limit = s.wallLimit + batchSize;
+    let items = publicStories(s);
+    if (items.length < limit && s.feedNext) {
+      const page = await feedPage(s.feedNext);
+      if (current !== feedRequest) return;
+      const ids = new Set(s.fanpagePosts.map((p) => p.id));
+      s.fanpagePosts.push(...page.posts.filter((p) => !ids.has(p.id)));
+      s.feedNext = page.next;
+      items = publicStories(s);
+    }
+    s.wallLimit = limit;
+    if (!onWall()) return;
+    if (!footer.isConnected) return draw();
+    const added = items.slice(0, limit).filter((p) => !$('post-' + p.id));
+    footer.insertAdjacentHTML('beforebegin', storyCards(added, s, postCard));
+    mountWall(main);
+  } catch {
+    if (current === feedRequest) s.feedError = true;
+  } finally {
+    if (current === feedRequest) {
+      s.feedBusy = false;
+      watchFeed();
+    }
+  }
+}
 async function refreshFanpage(force = false) {
-  if (s.page !== 'community' || s.wall !== 'public' || (!force && Date.now() - feedChecked < 15000)) return;
+  if (!onWall() || (!force && (s.feedBusy || Date.now() - feedChecked < 15000))) return;
   feedChecked = Date.now();
   const current = ++feedRequest;
+  s.feedBusy = true;
+  if (!s.feedReady) watchFeed();
   try {
-    const response = await fetch('/api/parish/fanpage', { cache: 'no-store' });
-    if (!response.ok) return;
-    const { posts } = await response.json();
-    if (current !== feedRequest || !Array.isArray(posts) || JSON.stringify(posts) === JSON.stringify(s.fanpagePosts)) return;
-    s.fanpagePosts = posts;
-    if (s.page === 'community' && s.wall === 'public') draw();
+    const head = await feedPage('', force ? '' : feedTag);
+    if (!head || current !== feedRequest) return;
+    const posts = new Map(head.posts.map((p) => [p.id, p]));
+    let next = head.next;
+    // Refresh the already opened portion only when the server archive changed.
+    while (next && posts.size < s.wallLimit) {
+      if (!onWall()) {
+        feedChecked = 0;
+        return;
+      }
+      const page = await feedPage(next);
+      if (current !== feedRequest) return;
+      for (const p of page.posts) posts.set(p.id, p);
+      next = page.next;
+    }
+    if (current !== feedRequest) return;
+    feedTag = head.tag;
+    const updated = [...posts.values()];
+    const changed = !s.feedReady || JSON.stringify(updated) !== JSON.stringify(s.fanpagePosts);
+    s.feedReady = true;
+    s.feedError = false;
+    s.feedNext = next;
+    s.fanpagePosts = updated;
+    if (!onWall() || !changed) return;
+    const anchor = [...main.querySelectorAll('.wall-stream article')].find((el) => el.getBoundingClientRect().bottom > 80);
+    const top = anchor?.getBoundingClientRect().top;
+    draw();
+    if (top < 100 && $(anchor.id)) window.scrollBy(0, $(anchor.id).getBoundingClientRect().top - top);
   } catch {
-    // The local wall is usable even if the separate Facebook feed is offline.
+    if (current === feedRequest && !s.feedReady) s.feedError = true;
+  } finally {
+    if (current === feedRequest) {
+      s.feedBusy = false;
+      watchFeed();
+    }
   }
 }
 async function refresh() {
@@ -607,7 +711,8 @@ function draw() {
     main.insertAdjacentHTML('beforeend', publicLinks(s.page));
   if (s.page === 'readings') mountReader(s);
   mountWall(main);
-  if (s.page === 'community' && s.wall === 'public') refreshFanpage();
+  watchFeed();
+  if (onWall()) refreshFanpage();
   if (focus && $(active.id)) {
     $(active.id).focus({ preventScroll: true });
     $(active.id).setSelectionRange(...focus);
@@ -697,6 +802,7 @@ function jumpPost(id, record = true) {
     return;
   }
   s.wall = p.type === 'public' ? 'public' : 'internal';
+  s.focusPost = p.type === 'public' ? p.id : '';
   s.channel = p.type === 'swap' ? 'swap' : 'all';
   if (record) history.pushState({}, '', publicPages.community.path + '#community/' + id);
   route('community', false);
@@ -740,6 +846,7 @@ function route(page, record = true) {
   }
   if (dialog.open) dialog.close();
   if (s.page !== page) s.q = '';
+  if (page !== 'community') s.focusPost = '';
   if (page === 'home' && s.page !== 'home') s.day = defaultDay();
   if (page === 'masses' && s.page !== 'masses' && s.page !== 'readings') s.day = focusDate(s, s.day, true);
   s.page = page;
@@ -845,6 +952,8 @@ function handleAction(b) {
   )
     return;
   switch (a) {
+    case 'older-posts':
+      return loadOlder();
     case 'fanpage':
       if (s.user?.primary) {
         const owner = s.user.id;
@@ -859,6 +968,7 @@ function handleAction(b) {
       break;
     case 'wall':
       s.wall = mode;
+      s.focusPost = '';
       s.channel = 'all';
       history.replaceState({}, '', publicPages.community.path);
       draw();
