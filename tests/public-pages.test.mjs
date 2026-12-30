@@ -71,6 +71,12 @@ test('public pages are crawlable without a session or JavaScript', async (t) => 
   assert.equal(descriptions.size, routes.length);
   assert.equal((await get('/lich-le/?ref=test')).headers.get('location'), '/lich-le?ref=test');
   assert.equal((await get('/video.html')).status, 403);
+  // Board editors load the album modules without access to the media studio.
+  for (const module of ['portfolio', 'catalog', 'editor', 'preview', 'crop']) {
+    const response = await get('/portfolio/' + module + '.js', { method: 'HEAD' });
+    assert.equal(response.status, 200, module);
+    assert.match(response.headers.get('content-type'), /^text\/javascript/);
+  }
   const api = await get('/api/parish');
   assert.equal(api.status, 200);
   assert.equal(api.headers.get('x-robots-tag'), 'noindex');

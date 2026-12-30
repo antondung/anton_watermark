@@ -276,7 +276,7 @@ export function handleRequest(req, res) {
 
   const relative = path.relative(rootDir,fullPath).split(path.sep).join('/');
   const publicFile = /^(index\.html|styles\.css|sw\.js|manifest\.webmanifest|parish\/[a-z0-9-]+\.(?:css|js|svg|webp|woff2)|assets\/(?:icon-192|icon-512|icon-maskable-512|apple-touch-icon|logo-trimmed)\.png)$/.test(relative);
-  const portfolioFile = /^portfolio\/(?:index\.html|portfolio\.(?:css|js)|catalog\.js|crop\.js|editor\.(?:js|css)|newsreader-(?:latin|vietnamese)-(?:normal|italic)\.woff2|album\/[a-z0-9-]+\.webp)$/.test(relative);
+  const portfolioFile = /^portfolio\/(?:index\.html|portfolio\.(?:css|js)|catalog\.js|crop\.js|preview\.js|editor\.(?:js|css)|newsreader-(?:latin|vietnamese)-(?:normal|italic)\.woff2|album\/[a-z0-9-]+\.webp)$/.test(relative);
   const albumMusic = relative === 'portfolio/vi-ngoai-chua-ra-2.mp3';
   const readerFile = /^vendor\/pdfjs\/(?:pdf(?:-worker)?\.js|LICENSE)$/.test(relative);
   const searchFile = ['google4992ad6ad32ec7b5.html', 'sitemap.xml', 'robots.txt'].includes(relative);

@@ -9,6 +9,7 @@ import {
   batchLimit,
 } from './catalog.js';
 import { cropImage } from './crop.js';
+import { createPreview } from './preview.js';
 
 const dialog = document.createElement('dialog');
 dialog.id = 'album-editor';
@@ -109,6 +110,7 @@ const photoGroup = $('#photo-group'),
   newGroup = $('#new-group'),
   position = $('#position'),
   files = $('#new-files');
+const live = createPreview($('.editing-area'));
 let state,
   selected,
   onSave,
@@ -125,11 +127,45 @@ let photos = [],
   groups = [],
   filter = '',
   drafts = [],
+  activeDraft,
   editingEvent = null;
 const current = (spec) => ({ ...spec, ...state.entries[spec.key] });
 const visiblePhotos = () => photos.filter((p) => !filter || p.group === filter);
 const activeEvent = () => state.library.events.find((t) => t.id === filter);
 const allowLeave = () => !busy && (!dirty || confirm('Bỏ thay đổi chưa lưu ở mục này?'));
+function previewItem() {
+  if (mode === 'add' && activeDraft) {
+    const index = drafts.indexOf(activeDraft);
+    return {
+      key: 'new-' + index, url: activeDraft.url, gallery: true, index,
+      total: drafts.length + photos.length,
+      caption: activeDraft.input.value.trim() || groups.find((g) => g.id === newGroup.value)?.name || '',
+    };
+  }
+  if (mode !== 'edit') return null;
+  const item = { key: selected.key, url: preview.getAttribute('src'), caption: caption.value.trim() };
+  if (selected.title) Object.assign(item, { title: title.value.trim(), accent: accent.value.trim() });
+  if (selected.key.startsWith('home-')) {
+    item.cards = scenes.filter((s) => s.key.startsWith('home-')).map((s) => {
+      const card = current(s);
+      return s === selected ? { ...card, ...item } : { ...card, url: imageURL(card, true) };
+    });
+  } else if (selected.group != null) {
+    const visible = visiblePhotos();
+    Object.assign(item, { gallery: true, index: visible.indexOf(selected), total: visible.length });
+  } else if (selected.key === 'cover') {
+    item.groupShot = item.url === '/portfolio/album/img-3045.webp';
+  }
+  return item;
+}
+function refreshPreview() {
+  live.show(previewItem());
+}
+function focusDraft(draft) {
+  activeDraft = draft;
+  for (const d of drafts) d.input.closest('.draft').classList.toggle('active', d === draft);
+  refreshPreview();
+}
 function showStatus(text, error = false) {
   status.textContent = text;
   status.classList.toggle('error', error);
@@ -138,6 +174,7 @@ function showStatus(text, error = false) {
 function changed() {
   dirty = true;
   count();
+  refreshPreview();
   showStatus('');
 }
 function dropPreview() {
@@ -150,6 +187,7 @@ function dropPreview() {
   upload.value = '';
 }
 function releaseDrafts() {
+  activeDraft = null;
   for (const draft of drafts) URL.revokeObjectURL(draft.url);
   drafts = [];
   files.value = '';
@@ -251,6 +289,7 @@ function panel(next, spec = null) {
   mode = next;
   selected = spec;
   dirty = false;
+  if (mode !== 'edit') live.clear();
   dropPreview();
   releaseDrafts();
   showStatus('');
@@ -289,6 +328,7 @@ function select(spec) {
   }
   $('.image-fields').hidden = !(item.source || item.photos);
   if (item.source || item.photos) preview.src = imageURL(item);
+  else preview.removeAttribute('src');
   $('.title-fields').hidden = !spec.title;
   for (const input of [title, accent]) {
     input.disabled = !spec.title;
@@ -301,6 +341,7 @@ function select(spec) {
   caption.placeholder = spec.limit ? 'Nhập chú thích ảnh' : 'Không bắt buộc';
   caption.value = item.caption || '';
   count();
+  refreshPreview();
   $('.restore').disabled = !Object.keys(state.entries[spec.key] || {}).some(
     (k) => !['version', 'group'].includes(k),
   );
@@ -320,6 +361,7 @@ dialog.oncancel = (e) => {
 };
 dialog.onclose = () => {
   if (dialog.open) return;
+  live.clear();
   dropPreview();
   releaseDrafts();
   preview.removeAttribute('src');
@@ -359,6 +401,7 @@ target.onchange = () => {
 };
 for (const input of [title, accent, caption, $('#event-name'), $('#event-date')]) input.oninput = changed;
 photoGroup.onchange = changed;
+newGroup.onchange = refreshPreview;
 $('.pick').onclick = () => {
   picker.hidden = !picker.hidden;
   $('.pick').textContent = picker.hidden ? 'Chọn ảnh có sẵn' : 'Đóng kho ảnh';
@@ -414,7 +457,8 @@ $('.crop-button').onclick = async () => {
   const item = copy || current(selected);
   const src = previewURL || imageURL(item.original || item);
   const crop = cropChange ? cropChange.crop : previewURL ? null : item.crop;
-  const result = await cropImage(src, crop, (img, rect) => renderPair(img, selected.key === 'cover', rect));
+  const result = await cropImage(src, crop, (img, rect) => renderPair(img, selected.key === 'cover', rect), live.crop);
+  refreshPreview();
   if (!result) return;
   if (cropURL) URL.revokeObjectURL(cropURL);
   cropChange = result;
@@ -448,7 +492,7 @@ upload.onchange = async () => {
     previewURL = URL.createObjectURL(blobs[0]);
     preview.src = previewURL;
     if (!picker.hidden) $('.pick').click();
-    dirty = true;
+    changed();
     showStatus('Ảnh mới sẽ hiển thị công khai trên album khi bạn lưu.');
   } catch (e) {
     showStatus(e.name === 'Error' ? e.message : 'Không đọc được ảnh này.', true);
@@ -481,9 +525,11 @@ function addDraft(pair) {
   crop.className = 'draft-crop';
   crop.append(img, 'Cắt ảnh');
   crop.onclick = async () => {
+    focusDraft(draft);
     const src = URL.createObjectURL(pair[0]);
     try {
-      const result = await cropImage(src, draft.frame?.crop, (bitmap, rect) => renderPair(bitmap, false, rect));
+      const result = await cropImage(src, draft.frame?.crop, (bitmap, rect) => renderPair(bitmap, false, rect), live.crop);
+      refreshPreview();
       if (!result) return;
       draft.frame = result;
       URL.revokeObjectURL(draft.url);
@@ -500,6 +546,8 @@ function addDraft(pair) {
   input.maxLength = 160;
   input.placeholder = 'Mặc định dùng tên chủ đề';
   draft.input = input;
+  input.oninput = changed;
+  row.addEventListener('focusin', () => focusDraft(draft));
   label.append(input);
   const remove = document.createElement('button');
   remove.type = 'button';
@@ -510,6 +558,7 @@ function addDraft(pair) {
     drafts.splice(drafts.indexOf(draft), 1);
     row.remove();
     dirty = !!drafts.length;
+    focusDraft(drafts[0]);
     showStatus('');
   };
   drafts.push(draft);
@@ -534,6 +583,7 @@ files.onchange = async () => {
       }
     }
     dirty = !!drafts.length;
+    focusDraft(activeDraft || drafts[0]);
     showStatus(
       failed
         ? 'Có ' + failed + ' ảnh không đọc được hoặc lớn hơn 32 MB. Kiểm tra danh sách trước khi đăng.'

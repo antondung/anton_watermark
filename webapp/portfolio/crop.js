@@ -7,19 +7,19 @@ export function frameFor(aspect, ratio, zoom, cx, cy) {
   return { x: clamp(cx - w / 2, 0, 1 - w), y: clamp(cy - h / 2, 0, 1 - h), w, h };
 }
 
-export async function cropImage(src, previous, render) {
+export async function cropImage(src, previous, render, startPreview) {
   const modal = document.createElement('dialog');
   modal.id = 'album-crop';
   modal.setAttribute('aria-labelledby', 'crop-title');
   modal.innerHTML = `
     <header><h2 id="crop-title">Cắt và căn ảnh</h2>
       <button type="button" class="crop-reset">Đặt lại</button></header>
-    <div class="crop-workspace">
+    <div class="crop-panes"><div class="crop-workspace">
       <p role="status">Đang mở ảnh gốc…</p>
       <div class="crop-frame" hidden tabindex="0" aria-label="Kéo ảnh hoặc dùng phím mũi tên để căn chỉnh">
         <img alt="" draggable="false">
       </div>
-    </div>
+    </div></div>
     <div class="crop-controls">
       <p class="crop-instructions">Kéo để di chuyển ảnh. Dùng hai ngón tay hoặc thanh trượt để thu phóng.</p>
       <div class="crop-ratios" role="group" aria-label="Tỉ lệ khung cắt">
@@ -40,6 +40,7 @@ export async function cropImage(src, previous, render) {
   const img = $('img'), stage = $('.crop-workspace'), frame = $('.crop-frame');
   const zoomControl = $('.crop-zoom input'), custom = $('.free-ratio input');
   const apply = $('.save'), status = $('[role=status]');
+  const preview = startPreview($('.crop-panes'));
   const pointers = new Map();
   let aspect, ratio, zoom, rect, saving = false;
   const ratios = [...modal.querySelectorAll('[data-ratio]')];
@@ -53,6 +54,7 @@ export async function cropImage(src, previous, render) {
     img.style.height = 100 / rect.h + '%';
     img.style.left = -100 * rect.x / rect.w + '%';
     img.style.top = -100 * rect.y / rect.h + '%';
+    preview.paint(img, rect);
     zoomControl.value = Math.round(zoom * 100);
     $('.crop-zoom output').textContent = zoomControl.value + '%';
     $('.free-ratio output').textContent = ratio.toFixed(2) + ' : 1';
@@ -126,6 +128,7 @@ export async function cropImage(src, previous, render) {
   let result;
   const closed = new Promise((resolve) => {
     modal.onclose = () => {
+      preview.clear();
       resize.disconnect();
       modal.remove();
       resolve(result);

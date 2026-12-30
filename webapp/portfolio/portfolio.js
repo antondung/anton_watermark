@@ -36,27 +36,42 @@ function heading(el, entry) {
   el.replaceChildren(entry.title, document.createElement('br'), accent);
 }
 const originalCaption = document.querySelector('#cover-caption').cloneNode(true);
+// Use the same text layout in the published scene and the editor's isolated copy.
+export function writeScene(root, item) {
+  if (item.key === 'cover') {
+    const caption = root.querySelector('#cover-caption');
+    if (item.caption === scenes[0].caption) caption.replaceWith(originalCaption.cloneNode(true));
+    else {
+      caption.textContent = item.caption;
+      caption.classList.toggle('extended', item.caption.length > 42);
+    }
+    return;
+  }
+  if (item.title != null) heading(root.querySelector('h2'), item);
+  if (item.key.startsWith('chapter-')) root.querySelector('.description').textContent = item.caption;
+  if (item.key.startsWith('float-') || item.key === 'closing') {
+    let note = root.querySelector('.scene-caption');
+    if (!item.caption) return note?.remove();
+    if (!note) {
+      note = document.createElement('p');
+      note.className = 'scene-caption';
+      if (item.key === 'closing') root.querySelector('h2').after(note);
+      else root.append(note);
+    }
+    note.textContent = item.caption;
+  }
+}
 function applyAlbum(data) {
   for (const spec of scenes) {
     const item = { ...spec, ...data[spec.key] };
+    if (item.key.startsWith('home-')) continue;
     const img = slotNodes.get(item.key);
+    writeScene(item.key === 'cover' ? document.querySelector('.hero') :
+      img?.parentElement || document.querySelector('.invitation'), item);
     if (img) {
       const url = imageURL(item),
         small = imageURL(item, true);
       img.alt = item.photos ? item.caption || item.label : captions.get(item.source);
-      if (item.key.startsWith('float-') || item.key === 'closing') {
-        const parent = img.parentElement;
-        let note = parent.querySelector('.scene-caption');
-        if (item.caption) {
-          if (!note) {
-            note = document.createElement('p');
-            note.className = 'scene-caption';
-            if (item.key === 'closing') parent.querySelector('h2').after(note);
-            else parent.append(note);
-          }
-          note.textContent = item.caption;
-        } else note?.remove();
-      }
       if (img.dataset.url !== url) {
         img.dataset.url = url;
         if (!item.key.startsWith('float-')) {
@@ -73,20 +88,6 @@ function applyAlbum(data) {
           img.src = url;
         } else img.src = small;
       }
-    }
-    if (item.key === 'cover') {
-      const caption = document.querySelector('#cover-caption');
-      if (item.caption === spec.caption) caption.replaceWith(originalCaption.cloneNode(true));
-      else {
-        caption.textContent = item.caption;
-        caption.classList.toggle('extended', item.caption.length > 42);
-      }
-    } else if (item.key === 'intro') heading(document.querySelector('#invite-title'), item);
-    else if (item.key === 'closing') heading(document.querySelector('footer h2'), item);
-    else if (item.key.startsWith('chapter-')) {
-      const parent = img.closest('article');
-      heading(parent.querySelector('h2'), item);
-      parent.querySelector('.description').textContent = item.caption;
     }
   }
 }
