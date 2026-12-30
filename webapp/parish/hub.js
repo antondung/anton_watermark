@@ -168,6 +168,7 @@ function apply(result) {
   const previousReading = s.page === 'readings' && $('readingBody') && !s.error ? readingSnapshot() : null;
   const swapped =
     result.user?.id !== s.user?.id ||
+    !!result.user?.primary !== !!s.user?.primary ||
     result.user?.team !== s.user?.team ||
     !!result.user?.media !== !!s.user?.media ||
     !!result.user?.verified !== !!s.user?.verified;
@@ -1094,6 +1095,22 @@ function handleAction(b) {
       if (u && s.user?.primary) modal('Quản lý tài khoản', accountSettings(s, u), u);
       break;
     }
+    case 'review-owner': {
+      const u = editing;
+      if (!s.user?.founder || !u || u.founder || u.disabled || u.team !== 'board') return;
+      const label = u.primary ? 'Thu hồi' : 'Cấp';
+      const detail = u.primary
+        ? 'Tài khoản sẽ trở về quyền theo hồ sơ hoặc quyền đã được duyệt trước đó.'
+        : 'Tài khoản sẽ được quản lý toàn bộ website, phân quyền và đặt lại mật khẩu thành viên, quản lý kết nối Fanpage. Chỉ tài khoản gốc được cấp hoặc thu hồi quyền quản trị cao nhất.';
+      modal(label + ' quyền quản trị cao nhất',
+        `<form id="ownerForm"><div class="sheet">
+          <div class="admin-id"><div><b>${esc(u.name)}</b><p>@${esc(u.username)}</p></div></div>
+          <p class="notice">${detail}</p>
+          <small>Thay đổi có hiệu lực ngay trên mọi thiết bị của tài khoản này.</small>
+        </div><footer>${action('close', 'Hủy', '', 'white-btn')}
+        <button class="solid" type="submit">Xác nhận ${u.primary ? 'thu hồi' : 'cấp quyền'}</button></footer></form>`, u);
+      break;
+    }
     case 'add-profile': {
       if (s.user?.team !== 'board') return;
       const group = b.dataset.group;
@@ -1399,6 +1416,11 @@ async function submit(event) {
     match.checked = true;
     updateAccessHint();
     return;
+  }
+  if (form.id === 'ownerForm' && s.user?.founder && editing) {
+    const { id, version, username, primary } = editing;
+    return mutate({ op: 'setOwner', id, version, username, enabled: !primary },
+      (primary ? 'Đã thu hồi' : 'Đã cấp') + ' quyền quản trị cao nhất cho @' + username + '.');
   }
   if (form.id === 'grantForm') {
     const grant = form.elements.grant.value;

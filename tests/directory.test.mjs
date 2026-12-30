@@ -1,37 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { once } from 'node:events';
-import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
-import { tmpdir } from 'node:os';
+import { startDirectory } from './directory-fixture.mjs';
 
 test('Directory visibility, profile-only edits and owner-only push counts', async (t) => {
-  const folder = mkdtempSync(join(tmpdir(), 'gxtt-roster-'));
-  process.env.LOCAL_PREVIEW = '1';
-  process.env.PARISH_DATA_DIR = folder;
-  const { handleRequest } = await import('../server.mjs');
-  const server = createServer(handleRequest).listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  t.after(() => {
-    server.close();
-    server.closeAllConnections();
-    rmSync(folder, { recursive: true, force: true });
-  });
-  const origin = 'http://127.0.0.1:' + server.address().port;
-  async function api(session, cmd, status = 200) {
-    const response = await fetch(origin + '/api/parish', {
-      method: cmd ? 'POST' : 'GET',
-      headers: { Origin: origin, 'Content-Type': 'application/json', cookie: session.cookie || '' },
-      body: cmd && JSON.stringify({ actor: session.id, ...cmd }),
-    });
-    const data = await response.json();
-    assert.equal(response.status, status, data.error || cmd?.op);
-    if (response.headers.has('set-cookie')) session.cookie = response.headers.get('set-cookie').split(';')[0];
-    if (data.user) session.id = data.user.id;
-    return data;
-  }
+  const { api } = await startDirectory(t);
   const owner = {}, board = {}, member = {};
   for (const [session, username] of [[owner, 'owner'], [board, 'editor'], [member, 'reader']]) {
     await api(session, { op: session === owner ? 'setup' : 'register', username, name: username, password: randomUUID() });

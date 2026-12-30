@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gxtt-watermark-pwa-v55';
+const CACHE_NAME = 'gxtt-watermark-pwa-v56';
 const PUBLIC_ROUTES = ['/lich-le', '/bai-doc', '/bang-tin'];
 const CORE_ASSETS = [
   './',

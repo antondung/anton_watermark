@@ -71,8 +71,8 @@ export function accountSettings(s, u) {
  <small>Trạng thái dựa trên đăng ký thông báo đẩy còn lưu trên máy chủ. Nếu người dùng tắt thông báo trong cài đặt điện thoại, trạng thái có thể cập nhật chậm.</small>
  ${
    u.primary
-     ? '<p class="notice">Quản trị cao nhất có toàn quyền sử dụng website. Không thể khóa hoặc hạ quyền tài khoản này.</p>' +
-       action('password', 'Đổi mật khẩu của tôi', 'lock-keyhole', 'white-btn')
+     ? `<p class="notice">Quản trị cao nhất · ${u.founder ? 'Tài khoản gốc luôn giữ toàn quyền quản trị.' : 'Toàn quyền quản lý website, tài khoản thành viên và kết nối Fanpage.'}</p>` +
+       (u.id === s.user.id ? action('password', 'Đổi mật khẩu của tôi', 'lock-keyhole', 'white-btn') : '')
      : u.disabled
        ? '<p class="notice">Tài khoản đang khóa. Mở khóa trước khi phân quyền.</p>'
        : profile
@@ -82,6 +82,9 @@ export function accountSettings(s, u) {
  <button type="submit" class="solid">Lưu quyền</button></form>
  ${free.length ? `<form id="chooseProfile" class="access-form"><label>Hoặc gắn với hồ sơ có sẵn<select name="person" required><option value="">Chọn thành viên</option>${free.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></label><small>Khi gắn tài khoản, quyền sẽ theo hồ sơ bạn xác nhận.</small><button type="submit" class="soft">Mở hồ sơ để gắn</button></form>` : ''}`
  }
+ ${s.user.founder && !u.founder && !u.disabled && u.team === 'board'
+    ? action('review-owner', (u.primary ? 'Thu hồi' : 'Cấp') + ' quyền quản trị cao nhất', 'settings-2', 'white-btn')
+    : ''}
  ${u.primary ? '' : action('edit-user', 'Đặt lại mật khẩu hoặc ' + (u.disabled ? 'mở khóa' : 'khóa tài khoản'), 'lock-keyhole', 'white-btn', `data-user="${u.id}"`)}</div>`;
 }
 export function profileFields(p) {

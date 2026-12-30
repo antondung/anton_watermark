@@ -85,13 +85,19 @@ export function accountGrant(id) {
   linkedProfiles();
   return directGrants[id] || 'pending';
 }
+export function hasOwnerGrant(id) {
+  linkedProfiles();
+  return ownerGrants[id] === true;
+}
 let directGrants = {};
+let ownerGrants = {};
 // Invalidate on every update, avoiding a calendar parse for each media asset.
 let linkedIndex;
 export function linkedProfiles() {
   if (!linkedIndex) {
     const state = existsSync(parishFile) ? JSON.parse(readFileSync(parishFile, 'utf8')) : {};
     directGrants = state.directGrants || {};
+    ownerGrants = state.ownerGrants || {};
     linkedIndex = new Map(
       directory(state)
         .filter((p) => p.accountId)

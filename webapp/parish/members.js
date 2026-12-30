@@ -68,7 +68,7 @@ function personRow(p, s, team) {
     .join('');
   return `${edit ? `<button type="button" class="roster-person" data-action="profile" data-person="${esc(p.id)}">` : '<div class="roster-person">'}
  <span class="person-icon">${esc(initials)}</span>
- <span class="person-text"><strong>${esc(p.name)}</strong>${sub ? `<small>${esc(sub)}</small>` : ''}${account ? `<small class="account-label">@${esc(account.username)} · ${account.disabled ? 'Đã khóa' : account.team === 'board' ? 'Ban Điều hành' : 'Thành viên'}</small>` : ''}</span>
+ <span class="person-text"><strong>${esc(p.name)}</strong>${sub ? `<small>${esc(sub)}</small>` : ''}${account ? `<small class="account-label">@${esc(account.username)} · ${account.disabled ? 'Đã khóa' : account.primary ? 'Quản trị cao nhất' : account.team === 'board' ? 'Ban Điều hành' : 'Thành viên'}</small>` : ''}</span>
  ${account ? `<span class="person-linked" title="${account.disabled ? 'Đã khóa' : '@' + esc(account.username)}">${icon(account.disabled ? 'lock-keyhole' : 'circle-check')}</span>` : ''}
  ${edit ? icon('chevron-right') + '</button>' : '</div>'}`;
 }

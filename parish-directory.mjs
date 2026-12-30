@@ -44,10 +44,22 @@ function renameSwapSlots(posts, mass, field, account, name) {
   }
 }
 
-export const memberOps = ['linkMember', 'addProfile', 'updateProfile', 'removeProfile', 'grantAccount'];
+export const memberOps = ['linkMember', 'addProfile', 'updateProfile', 'removeProfile', 'grantAccount', 'setOwner'];
 export function linkMember(state, cmd, user) {
   if (!user?.verified || user.team !== 'board') throw denied();
   if (!user.primary && !['addProfile', 'updateProfile', 'removeProfile'].includes(cmd.op)) throw denied();
+  if (cmd.op === 'setOwner') {
+    if (!user.founder || cmd.id === user.id) throw denied();
+    const account = accountList().find((a) => a.id === cmd.id);
+    if (!account || account.founder || account.team !== 'board' || account.disabled) throw denied();
+    if (typeof cmd.enabled !== 'boolean' || cmd.username !== account.username ||
+        cmd.version !== account.version || cmd.enabled === account.primary)
+      throw error(409, 'Thông tin hoặc quyền tài khoản đã thay đổi. Hãy kiểm tra lại.');
+    // Keep the underlying profile and direct permissions intact for revocation.
+    if (cmd.enabled) (state.ownerGrants ??= {})[account.id] = true;
+    else delete state.ownerGrants[account.id];
+    return;
+  }
   if (cmd.op === 'grantAccount') {
     const account = accountList().find((a) => a.id === cmd.id);
     if (!account || account.primary || account.disabled) throw denied();
@@ -105,7 +117,7 @@ export function linkMember(state, cmd, user) {
   const access = cmd.access ?? person.access;
   if (!['member', 'board'].includes(access)) throw error(400, 'Chọn quyền Thành viên hoặc Ban Điều hành.');
   if (nextAccount?.primary && access !== 'board')
-    throw error(400, 'Tài khoản Điều hành đầu tiên luôn giữ quyền quản lý.');
+    throw error(400, 'Tài khoản quản trị cao nhất luôn giữ quyền quản lý.');
   if (relink && cmd.accountId !== '') {
     if (!nextAccount || nextAccount.disabled) throw error(400, 'Tài khoản không còn hoạt động.');
     if (people.some((p) => p.id !== person.id && p.accountId === cmd.accountId))

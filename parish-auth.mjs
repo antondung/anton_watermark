@@ -2,7 +2,7 @@ import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'no
 import { promisify } from 'node:util';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { folder, preview, denied, trim, error, store, linkedProfiles, accountGrant } from './parish-records.mjs';
+import { folder, preview, denied, trim, error, store, linkedProfiles, accountGrant, hasOwnerGrant } from './parish-records.mjs';
 export { folder, preview, denied, trim, error, store } from './parish-records.mjs';
 const usersFile = join(folder, preview ? 'trial-users.json' : 'users.json');
 const sessionsFile = join(folder, preview ? 'trial-sessions.json' : 'sessions.json');
@@ -12,11 +12,12 @@ const lifetime = 400 * 86400;
 const renewAfter = 86400_000;
 const derive = promisify(scrypt);
 const readUsers = () => (existsSync(usersFile) ? JSON.parse(readFileSync(usersFile, 'utf8')) : []);
-// Only the original administrator has a permanent grant. All other grants follow
-// the board-confirmed profile ID, never a user-supplied name or team.
+// Only the original administrator has a permanent grant. Additional grants
+// belong to an immutable account ID, never to a name or a transferable profile.
 function publicUser(u, users) {
   const { id, username, disabled, version } = u;
-  const primary = id === users[0]?.id && u.team === 'board';
+  const founder = id === users[0]?.id && u.team === 'board';
+  const primary = founder || hasOwnerGrant(id);
   const p = linkedProfiles().get(id);
   const grant = primary ? 'owner' : p ? p.access : accountGrant(id);
   const team = primary || ['board', 'media'].includes(grant) ? 'board' : 'member';
@@ -26,6 +27,7 @@ function publicUser(u, users) {
     username,
     disabled,
     version,
+    founder,
     primary,
     team,
     verified: primary || !!p || grant !== 'pending',
@@ -227,7 +229,7 @@ export async function authorize(ctx, cmd) {
       const self = op === 'password';
       if (!self && !publicUser(me, users).primary) throw denied();
       const target = self ? me : users.find((u) => u.id === cmd.id);
-      if (op === 'saveUser' && (!target || target.id === me.id || target.id === users[0].id)) throw denied();
+      if (op === 'saveUser' && (!target || target.id === me.id || publicUser(target, users).primary)) throw denied();
       if (op === 'saveUser' && target.version !== cmd.version) throw conflict();
       if (self) {
         const key = 'change/' + me.id;
@@ -241,6 +243,8 @@ export async function authorize(ctx, cmd) {
         throw expired();
       if (target && fresh.find((u) => u.id === target.id)?.version !== target.version) throw conflict();
       if (!self && !publicUser(me, fresh).primary) throw denied();
+      // A grant can change while a replacement password is being hashed.
+      if (op === 'saveUser' && publicUser(target, fresh).primary) throw denied();
       let next;
       if (self) {
         next = { ...me, ...secrets, version: me.version + 1 };
