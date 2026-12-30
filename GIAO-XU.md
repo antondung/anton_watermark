@@ -6,7 +6,7 @@ Chạy `chay-thu-giao-xu.bat`, giữ cửa sổ mở và vào [bản thử](http
 
 1. Khi máy chủ chưa có tài khoản, bấm **Khởi tạo** ở góc phải. Nhập họ tên, tên đăng nhập không dấu và mật khẩu từ 10 ký tự để tạo tài khoản Điều hành đầu tiên. Chỉ máy chủ cục bộ có thể khởi tạo khi chưa có tài khoản.
 2. Mở **Thành viên**, tìm theo họ tên hoặc tên đăng nhập, bấm vào hồ sơ. Chọn tài khoản theo tên đăng nhập hoặc tạo tài khoản ngay trong hồ sơ. Chọn **Thành viên** hoặc **Ban Điều hành**, kiểm tra thông tin rồi bấm **Lưu hồ sơ**. Cũng có thể đặt lại mật khẩu hoặc khóa tài khoản đã gắn tại đây.
-3. Bấm chữ cái tên mình để đổi mật khẩu hoặc đăng xuất. Để thử hai ban cùng lúc, mở một cửa sổ riêng tư cho tài khoản thứ hai. Các tab trong cùng hồ sơ trình duyệt dùng chung phiên.
+3. Bấm chữ cái tên mình để đổi mật khẩu hoặc đăng xuất. Các tab trong cùng hồ sơ trình duyệt dùng chung phiên. Thiết bị giữ đăng nhập qua các lần cập nhật. Hãy đăng xuất sau khi dùng máy chung. Đổi mật khẩu sẽ thu hồi các phiên cũ trên mọi thiết bị và cấp phiên mới cho thiết bị vừa đổi.
 
 ## Quyền truy cập
 
@@ -109,5 +109,7 @@ Quản trị viên cao nhất mở **Bảng tin → Công khai → Kết nối F
 - Khi cập nhật thư viện Web Push, chạy `npm ci --ignore-scripts --prefix parish-push` rồi `npm run build --prefix parish-push` trên máy phát triển. Đưa bản đóng gói mới và giấy phép lên Git. Workflow Anton CI kiểm tra khởi động và API lịch trên bản sao sạch.
 - Ảnh bài viết được lưu trong `photos/` của thư mục dữ liệu, bản thử dùng `trial-photos/`. Sao lưu cùng dữ liệu bài viết. Chuyển tiếp `/api/parish/photos` và các đường dẫn con về Node, cho phép tải tệp JPEG tối đa 2 MB mỗi yêu cầu. Mỗi bài được đính kèm tối đa 8 ảnh.
 - Chuyển tiếp `/api/parish/events` về Node và tắt bộ đệm phản hồi của proxy cho đường dẫn này để trình duyệt nhận tín hiệu cập nhật chuông ngay.
-- Cấu hình HTTPS và chuyển toàn bộ tên miền về Node, kể cả HTML, tập lệnh, tài nguyên, `/api/parish` và `/api/video-ai`. Cần giữ nguyên Host, Origin, Cookie, Set-Cookie, Content-Type và X-Parish-Revision. Proxy tin cậy đặt X-Forwarded-Proto thành https, hạn chế cổng gốc và tắt cache cho API. Phiên đăng nhập hết hạn sau 12 giờ hoặc khi máy chủ khởi động lại.
+- Cấu hình HTTPS và chuyển toàn bộ tên miền về Node, kể cả HTML, tập lệnh, tài nguyên, `/api/parish` và `/api/video-ai`. Cần giữ nguyên Host, Origin, Cookie, Set-Cookie, Content-Type và X-Parish-Revision. Proxy tin cậy đặt X-Forwarded-Proto thành https, hạn chế cổng gốc và tắt cache cho API.
+- Giữ nguyên `PARISH_DATA_DIR` và `sessions.json` khi thay mã nguồn hoặc khởi động lại. Bản thử dùng `trial-sessions.json` riêng. Tệp chỉ lưu mã băm của cookie, mã tài khoản, phiên bản và hạn phiên. Không đưa tệp vào Git, thư mục công khai hoặc phục hồi từ bản sao cũ vì có thể khôi phục phiên đã đăng xuất.
+- Mỗi phiên có hạn 400 ngày, tự gia hạn khi dùng website hoặc Album sau ít nhất một ngày kể từ lần cấp hoặc gia hạn trước. Phiên đang sử dụng có thể gia hạn liên tục. Trình duyệt có thể xóa cookie sớm hơn. Khi chuyển từ phiên bản chỉ lưu phiên trong bộ nhớ, người dùng cần đăng nhập lại một lần.
 - Khi tải hoặc mở lại công cụ ảnh và video, máy chủ kiểm tra quyền Truyền thông hoặc quyền quản trị cao nhất. Tránh phục vụ trực tiếp các tệp trong `webapp` qua hosting tĩnh vì sẽ bỏ qua kiểm tra. Xem [hướng dẫn video AI](VIDEO-AI.md).

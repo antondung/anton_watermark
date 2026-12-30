@@ -28,6 +28,7 @@ export function loginView(s) {
  ${create ? fresh() : password('Mật khẩu', 'password', true)}
  <p id="loginError" role="alert" hidden></p>
  <button type="submit" class="solid">${s.setup ? 'Tạo tài khoản Điều hành' : create ? 'Đăng ký thành viên' : 'Đăng nhập'} ${icon('arrow-right')}</button>
+ <small>Thiết bị này sẽ giữ đăng nhập. Nếu dùng máy chung, hãy đăng xuất sau khi sử dụng.</small>
  </form></section>`;
 }
 const teamOrder = ['board', 'media', 'charity', 'liturgy'];

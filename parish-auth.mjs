@@ -1,13 +1,15 @@
-import { randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { folder, preview, denied, trim, error, store, linkedProfiles, accountGrant } from './parish-records.mjs';
 export { folder, preview, denied, trim, error, store } from './parish-records.mjs';
 const usersFile = join(folder, preview ? 'trial-users.json' : 'users.json');
-const sessions = new Map();
+const sessionsFile = join(folder, preview ? 'trial-sessions.json' : 'sessions.json');
 const attempts = new Map();
-const lifetime = 12 * 3600;
+// Browsers cap persistent cookies at 400 days. Renew on use, not on every 20-second poll.
+const lifetime = 400 * 86400;
+const renewAfter = 86400_000;
 const derive = promisify(scrypt);
 const readUsers = () => (existsSync(usersFile) ? JSON.parse(readFileSync(usersFile, 'utf8')) : []);
 // Only the original administrator has a permanent grant. All other grants follow
@@ -71,7 +73,6 @@ async function verify(user, password) {
 function throttle(key) {
   const now = Date.now();
   for (const [id, r] of attempts) if (now >= r.reset) attempts.delete(id);
-  for (const [id, record] of sessions) if (record.until <= now) sessions.delete(id);
   const a = attempts.get(key) || { count: 0, reset: now + 300000 };
   if (a.count >= 8) throw error(429, 'Bạn đã thử nhiều lần. Vui lòng đợi 5 phút rồi thử lại.');
   a.count++;
@@ -111,19 +112,57 @@ export function connection(req, res) {
         (value ? lifetime : 0) +
         (tls ? '; Secure' : ''),
     );
-  return { local, token, setCookie, ip: req.socket.remoteAddress };
+  const renew = !!res && req.method === 'GET' && ['/api/parish', '/api/parish/album'].includes(req.url);
+  return { local, token, setCookie, renew, ip: req.socket.remoteAddress };
+}
+// Only a digest of the random browser secret goes into the private data directory.
+const sessionKey = (token) => createHash('sha256').update(token).digest('hex');
+function readSessions() {
+  try {
+    const rows = JSON.parse(readFileSync(sessionsFile, 'utf8'));
+    if (rows && typeof rows === 'object' && !Array.isArray(rows)) return rows;
+  } catch (err) {
+    if (err.code === 'ENOENT') return {};
+  }
+  throw error(503, 'Tạm thời không đọc được phiên đăng nhập. Vui lòng thử lại.');
+}
+function saveSessions(rows) {
+  const now = Date.now();
+  for (const [key, row] of Object.entries(rows))
+    if (!Number.isSafeInteger(row?.until) || row.until <= now) delete rows[key];
+  store(sessionsFile, rows);
 }
 function actor(ctx, users) {
-  const session = sessions.get(ctx.token);
-  if (session && session.until > Date.now()) return users.find((u) => u.id === session.id && !u.disabled);
+  if (!/^[a-f0-9]{64}$/.test(ctx.token || '')) return;
+  const rows = readSessions();
+  const session = rows[sessionKey(ctx.token)];
+  const now = Date.now();
+  if (!Number.isSafeInteger(session?.until) || session.until <= now) return;
+  const user = users.find((u) => u.id === session.id && !u.disabled && u.version === session.version);
+  if (!user) return;
+  if (ctx.renew && now + lifetime * 1000 - session.until >= renewAfter) {
+    session.until = now + lifetime * 1000;
+    saveSessions(rows);
+    ctx.setCookie(ctx.token);
+  }
+  return user;
 }
 function revoke(id) {
-  for (const [token, s] of sessions) if (s.id === id) sessions.delete(token);
+  const rows = readSessions();
+  let changed = false;
+  for (const [key, row] of Object.entries(rows)) {
+    if (row?.id !== id) continue;
+    delete rows[key];
+    changed = true;
+  }
+  if (changed) saveSessions(rows);
 }
-function issue(ctx, id) {
-  sessions.delete(ctx.token);
+function issue(ctx, user) {
+  const rows = readSessions();
+  if (ctx.token) delete rows[sessionKey(ctx.token)];
   const token = randomBytes(32).toString('hex');
-  sessions.set(token, { id, until: Date.now() + lifetime * 1000 });
+  rows[sessionKey(token)] = { id: user.id, version: user.version, until: Date.now() + lifetime * 1000 };
+  saveSessions(rows);
   ctx.setCookie(token);
 }
 const conflict = () => error(409, 'Thông tin tài khoản vừa thay đổi. Hãy tải lại trang.');
@@ -133,7 +172,11 @@ export async function authorize(ctx, cmd) {
   let me = actor(ctx, users);
   const op = cmd?.op;
   if (op === 'logout') {
-    sessions.delete(ctx.token);
+    if (me) {
+      const rows = readSessions();
+      delete rows[sessionKey(ctx.token)];
+      saveSessions(rows);
+    }
     ctx.setCookie('');
     return { user: null, signedOut: me };
   }
@@ -169,7 +212,7 @@ export async function authorize(ctx, cmd) {
         if (!me) throw expired();
       }
       attempts.delete(key);
-      issue(ctx, me.id);
+      issue(ctx, me);
     } finally {
       // Bound concurrent password verification separately from failed attempts per account.
       const pending = attempts.get('total/' + ctx.ip);
@@ -231,10 +274,10 @@ export async function authorize(ctx, cmd) {
       if (op === 'addUser') fresh.push(next);
       else fresh[fresh.findIndex((u) => u.id === next.id)] = next;
       store(usersFile, fresh);
-      revoke(next.id);
+      if (op !== 'addUser') revoke(next.id);
       if (self) {
         me = next;
-        issue(ctx, me.id);
+        issue(ctx, me);
       }
     }
   }
