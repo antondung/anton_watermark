@@ -2,7 +2,7 @@ import { photoRequest, cleanPhotos } from './parish-photos.mjs';
 import { albumCards } from './webapp/parish/public.js';
 import { assignmentPeople, linkMember, memberOps, directoryView } from './parish-directory.mjs';
 import { importDirectory, parishFile as file } from './parish-records.mjs';
-import { accountList } from './parish-auth.mjs';
+import { accountList, activeMembers } from './parish-auth.mjs';
 import {
   changeCommunity,
   memberTags,
@@ -175,9 +175,23 @@ function change(state, command, user) {
     if (next.assignees.some((id) => !entries.has(id)))
       throw error(400, 'Người phụ trách không còn hoạt động. Vui lòng chọn lại.');
     if (next.assignees.length) next.owner = next.assignees.map((id) => entries.get(id)).join(', ');
-    next.assignedAt = Object.fromEntries(
-      next.assignees.map((id) => [id, (saved?.status !== 'done' && saved?.assignedAt?.[id]) || Date.now()]),
-    );
+    // Keep the broadcast audience private and separate from the named coordinators.
+    // A pin or an ordinary edit must not broadcast again, including for pre-upgrade tasks.
+    const now = Date.now();
+    const continuing = saved && saved.status !== 'done';
+    const notify = new Set(next.assignees);
+    const newBroadcast = next.everyone && !(continuing && saved.everyone);
+    if (next.everyone && next.status !== 'done') {
+      if (newBroadcast) {
+        for (const { id } of activeMembers()) notify.add(id);
+      } else {
+        for (const id of Object.keys(saved.assignedAt || {})) notify.add(id);
+      }
+    }
+    next.assignedAt = Object.fromEntries([...notify].map((id) => {
+      const keep = continuing && !newBroadcast && (next.everyone || saved.assignees?.includes(id));
+      return [id, (keep && saved.assignedAt?.[id]) || now];
+    }));
   }
   if (next?.kind === 'mass') {
     next.links = {};

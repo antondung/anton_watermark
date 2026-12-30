@@ -158,7 +158,8 @@ export function linkMember(state, cmd, user) {
         item.assignees = [...new Set(item.assignees.map((id) => (id === oldId ? newId : id)))];
         item.assignedAt ??= {};
         delete item.assignedAt[oldId];
-        item.assignedAt[newId] = Date.now();
+        // A new coordinator may already have received this group assignment.
+        item.assignedAt[newId] ??= Date.now();
       }
       if (item.assignees.every((id) => names.has(id)))
         item.owner = item.assignees.map((id) => names.get(id)).join(', ');

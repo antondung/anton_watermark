@@ -121,7 +121,9 @@ export function deviceSettings(user, cmd) {
 function recipients(item) {
   const people = new Map();
   if (item.kind === 'task') {
-    if (item.status !== 'done') for (const id of item.assignees || []) people.set(id, []);
+    if (item.status === 'done') return people;
+    const ids = item.everyone && item.assignedAt ? Object.keys(item.assignedAt) : item.assignees || [];
+    for (const id of ids) people.set(id, []);
   } else {
     for (const field of Object.keys(labels)) {
       const id = item.links?.[field];
@@ -180,7 +182,10 @@ export function due(items, now) {
             ? 'Đến hạn hôm nay'
             : 'Hôm nay';
       const details = task
-        ? ['Công việc', item.date ? 'Hạn ' + item.date.split('-').reverse().join('/') : 'Chưa đặt thời hạn']
+        ? [
+            item.everyone ? 'Việc chung toàn giới trẻ' : 'Công việc',
+            item.date ? 'Hạn ' + item.date.split('-').reverse().join('/') : 'Chưa đặt thời hạn',
+          ]
         : [
             item.date.split('-').reverse().join('/'),
             item.time,
@@ -279,15 +284,19 @@ export async function dispatchReminders(items, now = Date.now(), deliver = send,
   const events = [...due(items, now), ...messages].filter((e) => active.has(e.recipient));
   const currentAlerts = new Set(messages.map((e) => e.id));
   const changed = new Set();
+  // A shared task can have hundreds of inbox entries. Resolve its audience once per pass.
+  const audiences = new Map();
   const recent = data.history.filter((e) => {
     if (!active.has(e.recipient) || e.at < now - 30 * dayMs) return false;
     if (e.postId || e.readingKey) return currentAlerts.has(e.id);
     const item = present.get(e.taskId || e.massId);
     if (!item) return false;
-    const fields = recipients(item).get(e.recipient);
+    if (!audiences.has(item)) audiences.set(item, recipients(item));
+    const fields = audiences.get(item).get(e.recipient);
     return fields && e.id === noticeId(item, e.recipient, fields, e.days);
   });
-  for (const e of data.history) if (!recent.includes(e)) changed.add(e.recipient);
+  const positions = new Map(recent.map((e, i) => [e.id, i]));
+  for (const e of data.history) if (!positions.has(e.id)) changed.add(e.recipient);
   const devices = data.devices.filter((d) => active.has(d.owner));
   const paused = data.paused.filter((d) => active.has(d.owner));
   let dirty = recent.length !== data.history.length || devices.length !== data.devices.length ||
@@ -295,10 +304,14 @@ export async function dispatchReminders(items, now = Date.now(), deliver = send,
   data.devices = devices;
   data.paused = paused;
   data.history = recent;
+  const byRecipient = new Map();
   for (const e of events) {
-    const i = recent.findIndex((old) => old.id === e.id);
-    if (i < 0) {
-      recent.unshift(e);
+    if (!byRecipient.has(e.recipient)) byRecipient.set(e.recipient, []);
+    byRecipient.get(e.recipient).push(e);
+    const i = positions.get(e.id);
+    if (i === undefined) {
+      positions.set(e.id, recent.length);
+      recent.push(e);
       changed.add(e.recipient);
       dirty = true;
     } else if (recent[i].body !== e.body || recent[i].title !== e.title) {
@@ -309,17 +322,16 @@ export async function dispatchReminders(items, now = Date.now(), deliver = send,
   }
   if (dirty) {
     recent.sort((a, b) => b.at - a.at);
-    const retained = new Set(recent.map((e) => e.id));
     for (const d of [...devices, ...paused])
-      for (const id of Object.keys(d.delivered)) if (!retained.has(id)) delete d.delivered[id];
+      for (const id of Object.keys(d.delivered)) if (!positions.has(id)) delete d.delivered[id];
     store(path, data);
     for (const id of changed) for (const res of streams.get(id) || []) res.write('data: refresh\n\n');
   }
   const notifyDevice = async (device) => {
-    for (const e of events) {
-      if (current !== generation) return;
+    let updated = false;
+    for (const e of byRecipient.get(device.owner) || []) {
+      if (current !== generation) break;
       if (
-        e.recipient !== device.owner ||
         ((e.postId || e.readingKey) && e.at < device.since) ||
         !data.devices.includes(device) ||
         device.delivered[e.id] ||
@@ -339,10 +351,13 @@ export async function dispatchReminders(items, now = Date.now(), deliver = send,
       } finally {
         inFlight.delete(pendingKey);
       }
-      store(path, data);
+      updated = true;
     }
+    return updated;
   };
-  for (let first = 0; first < devices.length && events.length; first += 8) {
-    await Promise.all(devices.slice(first, first + 8).map(notifyDevice));
+  // Persist each batch instead of rewriting the whole inbox for every phone.
+  for (let first = 0; first < devices.length && events.length && current === generation; first += 8) {
+    const results = await Promise.all(devices.slice(first, first + 8).map(notifyDevice));
+    if (results.some(Boolean)) store(path, data);
   }
 }

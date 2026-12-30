@@ -39,7 +39,7 @@ export function formTask(r = {}, filter = '', status = 'todo', user, accounts = 
  ${text('Tên công việc', 'title', r.title, 'Việc cần thực hiện', 150, true)}
  <div class="task-audience">
    <label><input type="checkbox" name="everyone" ${everyone ? 'checked' : ''}><span>Giao cho toàn giới trẻ
-   <small>Hiện trong mục Của tôi của mọi thành viên. Chỉ người được chọn đích danh nhận thông báo.</small></span></label>
+   <small>Khi giao việc, mọi thành viên đã duyệt sẽ nhận thông báo qua chuông trên web và các thiết bị đã bật thông báo đẩy.</small></span></label>
    <label id="pinOption" ${everyone && !done ? '' : 'hidden'}><input type="checkbox" name="pinned" ${r.pinned ? 'checked' : ''}>
      ${icon('pin')}Ghim lên đầu đến khi hoàn thành</label>
  </div>
@@ -52,7 +52,7 @@ export function formTask(r = {}, filter = '', status = 'todo', user, accounts = 
    .join('')}</fieldset>
  <section class="assign-people">
  <b>Giao cho thành viên</b>
- <small>Có thể chọn nhiều người. Chỉ hồ sơ đã liên kết tài khoản mới nhận được thông báo.</small>
+ <small>Có thể chọn nhiều người phụ trách. Hồ sơ chưa gắn tài khoản chưa thể nhận thông báo.</small>
  ${
    available.length
      ? `<input id="findAssignee" type="search" placeholder="Tìm tên, tài khoản hoặc ban" aria-label="Tìm người phụ trách">

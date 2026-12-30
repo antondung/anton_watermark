@@ -1870,8 +1870,11 @@ export function startParish({ enterWorkflow, showToast, workers }) {
       return;
     }
     if (e.data?.type === 'show-task' && e.data.id) {
-      history.pushState({}, '', '/#tasks/' + encodeURIComponent(e.data.id));
-      followLocation();
+      // A background tab can receive the push before its task list has refreshed.
+      refresh().then(() => {
+        history.pushState({}, '', '/#tasks/' + encodeURIComponent(e.data.id));
+        followLocation();
+      });
     }
     if (e.data?.type === 'show-mass' && e.data.id) {
       history.pushState({}, '', publicPages.masses.path + '#masses/' + encodeURIComponent(e.data.id));
