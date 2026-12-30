@@ -201,21 +201,112 @@ export function albumFeature(cards = albumCards) {
 </a>`;
 }
 
+// Only an explicit assignment counts. A name, a team or a reading mention
+// alone cannot tell us which person is responsible.
+export function personalAgenda(state, now = Date.now()) {
+  const { user, tasks, masses } = state;
+  if (!user?.verified || !user.id) return [];
+  const day = new Date(now + 7 * 3600000).toISOString().slice(0, 10);
+  const items = [];
+  for (const task of tasks) {
+    if (task.status !== 'done' && task.assignees?.includes(user.id))
+      items.push({ item: task, overdue: !!task.date && task.date < day });
+  }
+  for (const mass of masses) {
+    if (mass.date < day || !mass.links) continue;
+    const duties = roles.filter(([key]) => mass.links[key] === user.id);
+    if (!duties.length) continue;
+    const starts = Date.parse(mass.date + 'T' + (mass.time || '23:59') + ':00+07:00');
+    if (starts <= now) continue;
+    items.push({ item: mass, duties, starts });
+  }
+  // All-day tasks precede timed services. Undated tasks come last.
+  return items.sort(({ item: a }, { item: b }) =>
+    (a.date || 'z').localeCompare(b.date || 'z') ||
+    (a.time || '').localeCompare(b.time || '') || a.title.localeCompare(b.title, 'vi'));
+}
+
+function personalRow({ item: r, duties, overdue }) {
+  const id = esc(r.id);
+  const time = duties && r.time ? `<b>${esc(r.time)}</b> · ` : '';
+  const kind = duties ? 'service' : 'task';
+  const links = duties?.map(([key, name, symbol]) => {
+    const label = icon(symbol) + name;
+    return ['readers', 'reader2', 'psalm'].includes(key)
+      ? action('read-section', label + icon('chevron-right'), '', 'duty-link',
+          `data-day="${r.date}" data-mass="${id}" data-section="${key}"`)
+      : `<span>${label}</span>`;
+  }).join('');
+  const status = overdue ? 'Hạn ' + shortDate(r.date) : states[r.status];
+  return `<div class="personal-row ${kind}">
+    <button type="button" class="personal-open" data-action="view-${duties ? 'mass' : 'task'}" data-id="${id}">
+      <span class="personal-symbol">${icon(duties ? 'church' : 'clipboard-list')}</span>
+      <span class="personal-info"><strong>${time}${esc(r.title)}</strong>
+      ${duties ? '' : `<small>${status} · ${r.teams.map((team) => teams[team][0]).join(', ')}</small>`}</span>
+      ${icon('chevron-right')}
+    </button>
+    ${duties ? `<div class="personal-duties">${links}</div>` : ''}
+  </div>`;
+}
+
+const agendaLimit = 5;
+function personalPanel(state, items) {
+  const jobs = items.filter((row) => !row.duties).length;
+  const services = items.length - jobs;
+  const filter = jobs && services ? state.personalFilter || 'all' : 'all';
+  const matches = items.filter(({ item }) => filter === 'all' || item.kind === filter);
+  const late = matches.filter((row) => row.overdue);
+  const upcoming = matches.filter((row) => !row.overdue);
+  const expanded = !!state.personalExpanded;
+  const shown = expanded ? upcoming : upcoming.slice(0, agendaLimit);
+  const filters = [['all', 'Tất cả'], ['task', 'Công việc', jobs], ['mass', 'Lịch lễ', services]];
+  const toggle = (label) => upcoming.length > agendaLimit
+    ? action('personal-expand', expanded ? 'Thu gọn' : label,
+        expanded ? 'chevron-up' : 'chevron-down', 'text-link', `aria-expanded="${expanded}" aria-controls="personalList"`)
+    : '';
+  const nextService = items.find((row) => row.duties);
+  let previous = null;
+  return `<section class="panel personal-panel" aria-labelledby="personalTitle" data-nosnippet
+      ${nextService ? `data-next-service="${nextService.starts}"` : ''}>
+    <div class="panel-heading"><h2 id="personalTitle">${icon('square-check-big')}Công việc sắp tới</h2>
+      ${toggle('Xem tất cả')}</div>
+    ${jobs && services ? `<div class="personal-filters" role="group" aria-label="Lọc phân công của tôi">
+      ${filters.map(([value, name, count]) => action('personal-filter', name + (count ? `<span>${count}</span>` : ''),
+        '', '', `data-mode="${value}" aria-pressed="${filter === value}"`)).join('')}
+    </div>` : ''}
+    ${late.length ? `<details class="personal-late"><summary>${icon('circle-alert')}${late.length} công việc quá hạn${icon('chevron-down')}</summary>${late.map(personalRow).join('')}</details>` : ''}
+    <div id="personalList">
+    ${shown.map((row) => {
+      const { date } = row.item;
+      const label = !date ? 'Chưa có thời hạn'
+        : (date === today() || date === move(today(), 1) ? due(date) : weekdays[dateObj(date).getUTCDay()]) + ' · ' + shortDate(date);
+      const heading = date === previous ? '' : `<h3>${label}</h3>`;
+      previous = date;
+      return heading + personalRow(row);
+    }).join('')}
+    ${!items.length ? `<div class="personal-empty">${icon('calendar-check-2')}<span><strong>Bạn chưa có phân công sắp tới</strong>
+      <small>Công việc và lịch phục vụ sẽ hiện ở đây khi bạn được phân công.</small></span></div>` : ''}
+    </div>
+    ${upcoming.length > agendaLimit ? `<div class="personal-more">${toggle('Xem thêm ' + (upcoming.length - agendaLimit) + ' phân công')}</div>` : ''}
+  </section>`;
+}
+
 export function overview(state) {
   const write = canEditMass(state.user);
-  const open = state.tasks.filter((t) => t.status !== 'done');
-  const n = open.filter((t) => t.date === today()).length,
-    count = state.masses.filter((m) => m.date === today() && m.time).length;
+  const plan = personalAgenda(state);
+  const daily = plan.filter(({ item }) => item.date === today());
+  const n = daily.filter(({ item }) => item.kind === 'task').length;
+  const count = state.user?.verified ? daily.length - n : state.masses.filter((m) => m.date === today() && m.time).length;
   const selected = state.masses.find((m) => m.date === state.day);
   const side = state.user?.verified
-    ? `<section class="panel"><div class="panel-heading"><h2>${icon('square-check-big')}Công việc sắp tới</h2>${go('tasks', 'Xem tất cả')}</div>${taskList(open.slice(0, 5), true, canManageTasks(state.user))}</section>`
+    ? personalPanel(state, plan)
     : selected
       ? `<section class="panel guest-songs"><div class="panel-heading"><h2>${icon('list-music')}Thánh ca ngày ${shortDate(state.day)}</h2></div><div><strong>${esc(selected.title)}</strong>${songList(selected)}</div></section>`
       : '';
   const summary = state.user?.verified
     ? n || count
-      ? `Hôm nay có <b>${n} công việc</b> đến hạn và <b>${count} lễ đã có giờ</b>.`
-      : 'Hôm nay chưa có việc đến hạn hoặc lễ đã ấn định giờ.'
+      ? `Hôm nay bạn có ${[n && `<b>${n} công việc</b> đến hạn`, count && `<b>${count} lễ</b> cần phục vụ`].filter(Boolean).join(' và ')}.`
+      : 'Hôm nay bạn không có việc đến hạn hoặc lịch phục vụ.'
     : count
       ? `Hôm nay có <b>${count} lễ đã có giờ</b>.`
       : 'Cùng xem lịch lễ và thánh ca của giáo xứ.';

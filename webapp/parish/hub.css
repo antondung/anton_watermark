@@ -573,6 +573,215 @@ body {
   width: 21px;
   height: 21px;
 }
+/* Personal assignments on the overview */
+.personal-panel {
+  --inset: clamp(14px, 1.6vw, 22px);
+  --icon-size: 38px;
+  align-self: start;
+  padding: 0 var(--inset) 10px;
+  scroll-margin-top: 92px;
+}
+.personal-panel + .week-panel {
+  align-self: start;
+}
+.hub .personal-panel .panel-heading {
+  padding-inline: 0;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+.personal-panel .text-link {
+  white-space: nowrap;
+  flex-direction: row-reverse;
+}
+.personal-filters {
+  display: flex;
+  gap: 3px;
+  padding: 4px;
+  margin-bottom: 13px;
+  border-radius: 12px;
+  background: #f3f5f3;
+}
+.hub .personal-filters button {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-height: 36px;
+  border-radius: 9px;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 590;
+}
+.personal-filters button[aria-pressed=true] {
+  background: white;
+  box-shadow: 0 1px 4px #1838311c;
+  color: var(--primary);
+}
+.personal-filters span {
+  font-size: 11px;
+  line-height: 18px;
+  min-width: 18px;
+  padding-inline: 4px;
+  border-radius: 20px;
+  background: #e3ebe7;
+  color: #305b52;
+}
+#personalList h3 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--primary);
+  font-weight: 650;
+  padding-block: 4px 1px;
+}
+#personalList h3::after {
+  content: '';
+  height: 1px;
+  background: var(--border);
+  flex: 1;
+}
+.personal-row {
+  position: relative;
+  padding-block: 10px;
+}
+.personal-row + .personal-row {
+  border-top: 1px solid #efefeb;
+}
+.hub .personal-open {
+  display: grid;
+  grid-template-columns: var(--icon-size) minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 42px;
+}
+.personal-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.personal-open:hover strong,
+.personal-info b {
+  color: var(--primary);
+}
+.personal-open > .glyph {
+  width: 16px;
+  color: var(--rd-subtle);
+}
+.personal-symbol {
+  display: grid;
+  place-items: center;
+  width: var(--icon-size);
+  height: var(--icon-size);
+  border-radius: 12px;
+  background: #fbf1da;
+  color: #895613;
+}
+.service .personal-symbol {
+  background: var(--rd-teal-soft);
+  color: var(--primary);
+}
+.personal-info {
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  line-height: 1.42;
+}
+.personal-info small,
+.personal-empty small {
+  display: block;
+  margin-top: 3px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.personal-duties {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 2px 0 0 calc(var(--icon-size) + 11px);
+}
+.personal-duties > span,
+.hub .personal-duties .duty-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 580;
+  color: var(--primary);
+  background: #edf6f4;
+  border-radius: 8px;
+  padding: 6px 8px;
+  min-height: 32px;
+}
+.hub .personal-duties .duty-link {
+  position: relative;
+}
+.hub .personal-duties .duty-link:hover {
+  background: #dceeea;
+}
+.personal-duties .glyph {
+  width: 15px;
+  height: 15px;
+}
+.duty-link .glyph:last-child {
+  width: 12px;
+}
+.personal-more {
+  text-align: center;
+  border-top: 1px solid var(--border);
+  padding-top: 6px;
+}
+.personal-late {
+  margin-bottom: 10px;
+}
+.personal-late summary {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  cursor: pointer;
+  padding: 10px 12px;
+  border-radius: 10px;
+  color: #963b35;
+  background: #fff3ee;
+  font-size: 13px;
+  font-weight: 600;
+}
+.personal-late summary::-webkit-details-marker {
+  display: none;
+}
+.personal-late summary .glyph:last-child {
+  margin-left: auto;
+}
+.personal-late[open] summary .glyph:last-child {
+  transform: rotate(180deg);
+}
+.personal-empty {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  margin-bottom: 6px;
+  background: var(--surface-soft);
+  border-radius: 12px;
+}
+.personal-empty > .glyph {
+  color: var(--primary);
+  width: 28px;
+  height: 28px;
+}
+@media (max-width: 440px) {
+  .personal-panel {
+    --icon-size: 32px;
+  }
+  .hub .personal-filters button {
+    font-size: 12px;
+  }
+  .hub .personal-duties .duty-link {
+    min-height: 36px;
+  }
+}
 .hub .task-list {
   --cols: minmax(0, 1fr) 22% 18% 16%;
   --gap: 12px;

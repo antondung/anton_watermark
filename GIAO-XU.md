@@ -38,6 +38,12 @@ Trang kiểm tra thay đổi mỗi 20 giây và khi quay lại cửa sổ. Nếu
 - Hồ sơ đã có thể được chọn khi giao việc hoặc xếp lịch lễ. Muốn nhận thông báo và thấy lịch của mình, người được phân công cần có tài khoản liên kết. Trước khi lưu liên kết, đối chiếu đúng tên đăng nhập. Liên kết sẽ chuyển các việc đang mở và lịch từ hôm nay sang tài khoản được chọn. Chức vụ ghi trên hồ sơ không tự cấp quyền.
 - Danh sách được lưu riêng trong `member-directory.json` ở thư mục dữ liệu máy chủ. Tên đã sửa, quyền và liên kết tài khoản nằm trong kho dữ liệu của từng môi trường. Quyền của hồ sơ chuyển theo liên kết. Khi gỡ liên kết, tài khoản thông thường trở về trạng thái chờ duyệt. Khi máy chủ chưa có danh sách, đăng nhập bằng tài khoản quản trị cao nhất, mở **Thành viên → Nhập danh sách** và chọn tệp `member-directory.json` từ máy đã nhập Excel. Hệ thống chỉ nhận hồ sơ và không ghi đè danh sách hiện có. File Excel gốc và danh sách này được loại khỏi Git. Trên máy nhập, có thể chạy lại `py -3 parish-data/import-members.py` để đọc lại tệp gốc đúng cấu trúc. Cần Python và openpyxl. Kiểm tra lại các liên kết nếu sửa tên trong nguồn.
 
+## Công việc sắp tới
+
+Trên **Tổng quan**, mỗi thành viên đã duyệt thấy công việc chưa hoàn thành và lịch phục vụ gắn với tài khoản của mình. Nếu cùng đảm nhiệm nhiều phần trong một lễ, bấm tên lễ để xem phân công hoặc bấm trực tiếp **Bài đọc 1**, **Bài đọc 2**, **Hát đáp ca** để mở nội dung tương ứng. Khi có người nhận thay, lịch tự cập nhật theo phân công mới.
+
+Danh sách hiện 5 mục đầu theo ngày giờ Việt Nam. Bấm **Xem tất cả** để mở rộng. Việc chưa có hạn ở cuối danh sách, việc quá hạn nằm trong mục riêng. Thẻ **Công việc** vẫn hiển thị công việc chung.
+
 ## Lịch hát và phân công
 
 **Tất cả lễ** giữ 497 dòng của 365 ngày từ hai bản Lịch hát 2027 trùng khớp. Mỗi dòng là một mẫu lễ hoặc chỉ dẫn trong lịch. Các mẫu tùy chọn trong cùng ngày có thể có bài hát riêng. **Chúa nhật & lễ trọng** lấy 56 dòng Chúa nhật và 20 dòng lễ trọng kể cả lễ vọng, loại 24 dòng lễ kính của trang tính rút gọn. Con số trên mỗi tab tính theo tháng đang xem.

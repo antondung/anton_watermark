@@ -92,6 +92,8 @@ const s = {
   readingMass: '',
   tasks: [],
   masses: [],
+  personalFilter: 'all',
+  personalExpanded: false,
   mode: 'rows',
   calendar: 'month',
   scope: 'all',
@@ -207,6 +209,8 @@ function apply(result) {
     s.accountFilter = 'all';
     s.pushFilter = 'all';
     s.rosterQuery = '';
+    s.personalFilter = 'all';
+    s.personalExpanded = false;
     s.access = 'login';
   }
   s.ready = true;
@@ -953,6 +957,28 @@ function handleAction(b) {
   )
     return;
   switch (a) {
+    case 'personal-filter':
+    case 'personal-expand': {
+      const fromBottom = !!b.closest('.personal-more');
+      const visibleCount = main.querySelectorAll('#personalList .personal-open').length;
+      const lateOpen = main.querySelector('.personal-late')?.open;
+      if (a === 'personal-filter') {
+        s.personalFilter = mode;
+        s.personalExpanded = false;
+      } else s.personalExpanded = !s.personalExpanded;
+      draw();
+      const panel = main.querySelector('.personal-panel');
+      const late = panel?.querySelector('.personal-late');
+      if (late && lateOpen) late.open = true;
+      if (fromBottom && s.personalExpanded) {
+        panel?.querySelectorAll('#personalList .personal-open')[visibleCount]?.focus({ preventScroll: true });
+        break;
+      }
+      panel?.querySelector(a === 'personal-filter' ? '[aria-pressed=true]' : '[data-action=personal-expand]')
+        ?.focus({ preventScroll: true });
+      if (fromBottom) panel?.scrollIntoView({ block: 'start' });
+      break;
+    }
     case 'older-posts':
       return loadOlder();
     case 'fanpage':
@@ -1830,6 +1856,9 @@ export function startParish({ enterWorkflow, showToast, workers }) {
     if (lastDay !== today()) {
       if (s.day === lastDay) s.day = today();
       lastDay = today();
+      draw();
+    } else if (s.page === 'home' && Number(main.querySelector('[data-next-service]')?.dataset.nextService) <= Date.now()) {
+      // A service can start without a change to the parish revision.
       draw();
     }
     refresh();
