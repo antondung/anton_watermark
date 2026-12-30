@@ -269,7 +269,10 @@ test('Owner connects a single Page, verified hooks trigger a fresh snapshot, loc
   const etag = first.headers.get('etag');
   assert.ok(etag);
   assert.equal((await request(base, { headers: { 'If-None-Match': etag } })).status, 304);
+  const cached = { headers: { 'If-None-Match': 'W/' + etag } };
+  assert.equal((await request(base, cached)).status, 304);
   const head = await first.json();
+  assert.equal((await request(base + '?after=' + encodeURIComponent(head.next), cached)).status, 200);
   assert.equal(head.posts.length, 10);
   assert.equal(head.total, 48);
   assert.equal(new Set((await all()).map((p) => p.id)).size, 48);
@@ -295,6 +298,7 @@ test('Owner connects a single Page, verified hooks trigger a fresh snapshot, loc
   older.splice(43, 1);
   older.unshift({ ...post, id: id + '_99' });
   assert.equal((await scan()).count, 46);
+  assert.equal((await request(base, cached)).status, 200);
   const updated = await all();
   assert.ok(updated.some((p) => p.text === 'Edited older post'));
   assert.ok(!updated.some((p) => ['Item 38', 'Item 41', 'Item 43'].includes(p.text)));

@@ -275,7 +275,9 @@ function readPage(url, req, res, send) {
   }
   const tag = '"' + revision + ':' + cursor + '"';
   res.setHeader('ETag', tag);
-  if (req.headers['if-none-match'] === tag) return res.writeHead(304).end();
+  // The CDN may weaken our ETag when it compresses a page of posts.
+  const previous = req.headers['if-none-match'];
+  if (previous === tag || previous === 'W/' + tag) return res.writeHead(304).end();
   const batch = posts.slice(start, start + pageSize);
   const last = batch.at(-1);
   const next = start + batch.length < posts.length ? last.created + '.' + last.id : null;
