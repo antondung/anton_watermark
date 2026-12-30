@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import webPush from './vendor/web-push.cjs';
@@ -21,6 +22,7 @@ function db() {
     cache = existsSync(path)
       ? JSON.parse(readFileSync(path, 'utf8'))
       : { keys: webPush.generateVAPIDKeys(), devices: [], history: [] };
+    cache.paused ??= [];
     if (!existsSync(path)) store(path, cache);
   }
   return cache;
@@ -56,32 +58,63 @@ export function checkSubscription(input) {
   }
   return { endpoint: url.href, keys };
 }
-export const deviceOps = ['subscribe', 'unsubscribe'];
+// Keep signed-out browsers out of the delivery queue. A public key alone cannot resume a device.
+const proof = (sub) => createHash('sha256')
+  .update(JSON.stringify([sub.endpoint, sub.keys.p256dh, sub.keys.auth])).digest('hex');
+const deviceLimit = 12;
+function pauseDevice(data, device) {
+  const { owner, sub, delivered } = device;
+  data.devices = data.devices.filter((d) => d !== device);
+  const key = sub.keys.p256dh;
+  const previous = data.paused.filter((d) => d.owner === owner && d.key !== key);
+  data.paused = [
+    { owner, key, proof: proof(sub), delivered },
+    ...previous.slice(0, deviceLimit - 1),
+    ...data.paused.filter((d) => d.owner !== owner),
+  ];
+}
+export const deviceOps = ['subscribe', 'unsubscribe', 'resumePush'];
 export function deviceSettings(user, cmd) {
   if (!user) return;
   if (cmd?.op === 'saveUser' && user.team === 'board' && (cmd.disabled || cmd.password)) {
     const data = db();
     data.devices = data.devices.filter((d) => d.owner !== cmd.id);
+    data.paused = data.paused.filter((d) => d.owner !== cmd.id);
     store(path, data);
     return;
   }
   if (!deviceOps.includes(cmd?.op) && cmd?.op !== 'logout') return;
   const data = db();
-  if (cmd.op === 'subscribe') {
+  if (cmd.op === 'subscribe' || cmd.op === 'resumePush') {
     const sub = checkSubscription(cmd.subscription);
+    const key = sub.keys.p256dh;
+    const match = data.paused.find((d) => d.owner === user.id && d.key === key && d.proof === proof(sub));
+    const existing = data.devices.find((d) => d.sub.endpoint === sub.endpoint);
+    if (cmd.op === 'resumePush' && (!match || existing)) return;
     const own = data.devices.filter((d) => d.owner === user.id && d.sub.endpoint !== sub.endpoint);
-    if (own.length >= 12) throw error(400, 'Đã đạt giới hạn 12 thiết bị.');
-    const existing = data.devices.find((d) => d.sub.endpoint === sub.endpoint && d.owner === user.id);
-    data.devices = data.devices.filter((d) => d.sub.endpoint !== sub.endpoint);
+    if (own.length >= deviceLimit) throw error(400, 'Đã đạt giới hạn 12 thiết bị.');
+    if (existing?.owner === user.id) data.devices = data.devices.filter((d) => d !== existing);
+    else if (existing) pauseDevice(data, existing);
+    const previous = existing?.owner === user.id ? existing : match;
+    data.paused = data.paused.filter((d) => d.owner !== user.id || d.key !== key);
     data.devices.push({
       owner: user.id,
       sub,
-      delivered: existing?.delivered || {},
-      since: existing?.since ?? Date.now(),
+      delivered: previous?.delivered || {},
+      since: previous?.since ?? Date.now(),
     });
+  } else if (cmd.op === 'logout') {
+    const device = data.devices.find((d) => d.owner === user.id &&
+      (cmd.endpoint ? d.sub.endpoint === cmd.endpoint : d.sub.keys.p256dh === cmd.pushKey));
+    if (!device) return;
+    pauseDevice(data, device);
   } else {
-    if (!cmd.endpoint) return;
-    data.devices = data.devices.filter((d) => d.owner !== user.id || d.sub.endpoint !== cmd.endpoint);
+    const device = data.devices.find((d) => d.owner === user.id && d.sub.endpoint === cmd.endpoint);
+    if (!device) return;
+    data.devices = data.devices.filter((d) => d !== device);
+    store(path, data);
+    // Another account on this browser may still have opted in.
+    return { releaseSubscription: !data.paused.some((d) => d.key === device.sub.keys.p256dh) };
   }
   store(path, data);
 }
@@ -173,15 +206,19 @@ export function pushDeviceCounts() {
   for (const { owner } of db().devices) counts.set(owner, (counts.get(owner) || 0) + 1);
   return counts;
 }
+// A queued notification may reach a shared phone after the previous user signed out.
+const audience = (id) => createHash('sha256').update(id).digest('base64url');
 export function reminderView(user) {
-  const { history, keys, devices } = db();
+  const { history, keys, devices, paused } = db();
   const pushKeys = devices.filter((d) => d.owner === user.id).map((d) => d.sub.keys.p256dh);
+  const pausedPushKeys = paused.filter((d) => d.owner === user.id).map((d) => d.key);
   const notifications = history.filter((e) => e.recipient === user.id).map(({ recipient, ...notice }) => notice);
-  return { notifications, publicKey: keys.publicKey, pushKeys };
+  return { notifications, publicKey: keys.publicKey, pushKeys, pausedPushKeys, pushAudience: audience(user.id) };
 }
 function send(subscription, event, keys) {
   const { recipient, ...notice } = event;
-  return webPush.sendNotification(subscription, JSON.stringify({ ...notice, body: event.body.slice(0, 720) }), {
+  const payload = { ...notice, audience: audience(recipient), body: event.body.slice(0, 720) };
+  return webPush.sendNotification(subscription, JSON.stringify(payload), {
     TTL: 3600,
     timeout: 10000,
     urgency: 'normal',
@@ -252,8 +289,11 @@ export async function dispatchReminders(items, now = Date.now(), deliver = send,
   });
   for (const e of data.history) if (!recent.includes(e)) changed.add(e.recipient);
   const devices = data.devices.filter((d) => active.has(d.owner));
-  let dirty = recent.length !== data.history.length || devices.length !== data.devices.length;
+  const paused = data.paused.filter((d) => active.has(d.owner));
+  let dirty = recent.length !== data.history.length || devices.length !== data.devices.length ||
+    paused.length !== data.paused.length;
   data.devices = devices;
+  data.paused = paused;
   data.history = recent;
   for (const e of events) {
     const i = recent.findIndex((old) => old.id === e.id);
@@ -270,7 +310,7 @@ export async function dispatchReminders(items, now = Date.now(), deliver = send,
   if (dirty) {
     recent.sort((a, b) => b.at - a.at);
     const retained = new Set(recent.map((e) => e.id));
-    for (const d of devices)
+    for (const d of [...devices, ...paused])
       for (const id of Object.keys(d.delivered)) if (!retained.has(id)) delete d.delivered[id];
     store(path, data);
     for (const id of changed) for (const res of streams.get(id) || []) res.write('data: refresh\n\n');

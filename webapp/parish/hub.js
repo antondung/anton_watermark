@@ -210,6 +210,7 @@ function apply(result) {
   s.notifications = result.notifications || [];
   s.publicKey = result.publicKey;
   s.pushKeys = result.pushKeys || [];
+  syncPush(result.pausedPushKeys || [], result.pushAudience);
   if (reload) {
     $('videoStudio').close();
     $('videoStudio').replaceChildren();
@@ -318,6 +319,7 @@ async function mutate(command, message) {
   dialog.querySelectorAll('button').forEach((b) => (b.disabled = true));
   try {
     const result = await request(command);
+    if (command.op === 'logout' || command.op === 'unsubscribe') await setPushAudience('off');
     if (dialog.open && command.op !== 'reply') dialog.close();
     if (command.op === 'reply') $('replyForm')?.reset();
     if (command.op === 'publish') s.wall = command.type === 'public' ? 'public' : 'internal';
@@ -345,7 +347,7 @@ async function mutate(command, message) {
     apply(result);
     if (command.op === 'publish' && s.page !== 'community') route('community');
     notify(message);
-    return true;
+    return result;
   } catch (err) {
     const message = err.code ? err.message : 'Chưa lưu được. Kiểm tra kết nối rồi thử lại.';
     if (dialog.open) showError(message);
@@ -380,6 +382,68 @@ function updateBell(seen = false) {
   $('newsBtn').classList.toggle('unread', !!ids && ids !== last && !seen);
 }
 let pushManager, subscription, pushCheck = 0;
+let pushSync = '';
+// Hide details from deliveries already queued by the push service when accounts change.
+async function setPushAudience(value) {
+  try {
+    const policy = await caches.open('gxtt-cache-policy-v1');
+    await policy.put('/push-audience', new Response(value));
+    if (value === 'off') clearShownNotifications();
+  } catch {
+    // Cache access can be restricted by the browser.
+  }
+}
+async function clearShownNotifications() {
+  try {
+    const worker = await navigator.serviceWorker?.getRegistration?.();
+    const shown = await worker?.getNotifications?.();
+    for (const item of shown || []) if (item.tag.startsWith('gxtt-')) item.close();
+  } catch {
+    // Some browsers do not expose notification history.
+  }
+}
+// Only remember the browser's public key, so a slow service worker need not block logout.
+const deviceKey = 'gxtt-push-public-key';
+function rememberDevice(sub) {
+  const key = sub?.toJSON().keys?.p256dh;
+  try {
+    if (key) localStorage.setItem(deviceKey, key);
+    return key || localStorage.getItem(deviceKey);
+  } catch {
+    return key;
+  }
+}
+async function syncPush(paused, audience) {
+  const permission = window.Notification?.permission;
+  const target = s.user?.verified && (s.pushKeys.length || paused.length)
+    ? JSON.stringify([s.user.id, s.pushKeys, paused, permission]) : '';
+  if (pushSync === target) return;
+  pushSync = target;
+  if (!target || permission === 'denied') return;
+  try {
+    const sub = (await device())?.subscription;
+    if (!sub || target !== pushSync) return;
+    const key = rememberDevice(sub);
+    if (s.pushKeys.includes(key)) {
+      if (audience) await setPushAudience(audience);
+      return;
+    }
+    if (!paused.includes(key) || window.Notification?.permission !== 'granted') return;
+    if (busy) {
+      pushSync = '';
+      return;
+    }
+    // Resume an existing opt-in only. Never ask for permission during login.
+    const call = ++serial;
+    const result = await request({ op: 'resumePush', subscription: sub.toJSON() });
+    if (call !== serial || target !== pushSync) return;
+    apply(result);
+    if (dialog.open && $('pushToggle')) checkPush();
+  } catch (err) {
+    // Retry transient failures on the next normal refresh, without interrupting login.
+    if (target === pushSync && (!err.code || err.code >= 500 || err.name === 'TimeoutError')) pushSync = '';
+  }
+}
 const installedApp = () => navigator.standalone || matchMedia('(display-mode: standalone)').matches;
 const enabled = () => subscription && s.pushKeys.includes(subscription.toJSON().keys?.p256dh);
 async function openBell() {
@@ -420,6 +484,7 @@ async function checkPush() {
     if (!info) return pushHelp('unsupported');
     pushManager = info.manager;
     subscription = info.subscription;
+    if (subscription) rememberDevice(subscription);
     if (!s.user?.verified) {
       if (window.Notification?.permission === 'granted') {
         $('pushStatus').textContent = 'Máy đã cho phép thông báo. Sau khi tài khoản được duyệt, chọn “Bật thông báo trên thiết bị” trong chuông để nhận nhắc lịch.';
@@ -450,12 +515,15 @@ async function togglePush() {
       await allowNotifications();
       if (b.isConnected) await checkPush();
     } else if (enabled()) {
-      if (await mutate({ op: 'unsubscribe', endpoint: subscription.endpoint }, 'Đã tắt thông báo trên thiết bị.'))
-        await subscription.unsubscribe();
+      const sub = subscription;
+      const result = await mutate({ op: 'unsubscribe', endpoint: sub.endpoint }, 'Đã tắt thông báo trên thiết bị.');
+      if (result?.releaseSubscription) await sub.unsubscribe();
     } else {
-      const sub = await subscribe(pushManager, s.publicKey);
+      const sub = subscription && window.Notification?.permission === 'granted'
+        ? subscription : await subscribe(pushManager, s.publicKey);
       if (!b.isConnected) return;
       subscription = sub;
+      rememberDevice(sub);
       await mutate({ op: 'subscribe', subscription: sub.toJSON() }, 'Đã bật thông báo trên thiết bị.');
     }
   } catch (err) {
@@ -467,8 +535,7 @@ async function togglePush() {
 }
 async function signOut() {
   const sub = (await device(1500).catch(() => null))?.subscription;
-  if (await mutate({ op: 'logout', endpoint: sub?.endpoint }, 'Đã đăng xuất.'))
-    await sub?.unsubscribe().catch(() => {});
+  await mutate({ op: 'logout', endpoint: sub?.endpoint, pushKey: rememberDevice(sub) }, 'Đã đăng xuất.');
 }
 function draw() {
   document

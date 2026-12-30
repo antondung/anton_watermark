@@ -290,7 +290,7 @@ export async function parishApi(req, res) {
       respond(200, albumApi.albumView(state, user));
       return;
     }
-    if (cmd?.op === 'subscribe' && !user?.verified) throw denied();
+    if (deviceOps.includes(cmd?.op) && !user?.verified) throw denied();
     if (cmd?.op === 'importDirectory') {
       importDirectory(cmd.rows, user);
     } else if (['create', 'update', 'delete', ...memberOps].includes(cmd?.op) || communityOps.includes(cmd?.op)) {
@@ -319,7 +319,7 @@ export async function parishApi(req, res) {
     }
     if (cmd?.op === 'saveUser') schedule(state);
     if (deviceOps.includes(cmd?.op) || cmd?.op === 'logout' || cmd?.op === 'saveUser')
-      deviceSettings(auth.signedOut || user, cmd);
+      Object.assign(auth, deviceSettings(auth.signedOut || user, cmd));
     delete auth.signedOut;
     const revision = state.revision;
     const tag = (user?.id || 'public') + '-' + revision;

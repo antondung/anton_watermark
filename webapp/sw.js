@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gxtt-watermark-pwa-v52';
+const CACHE_NAME = 'gxtt-watermark-pwa-v53';
 const PUBLIC_ROUTES = ['/lich-le', '/bai-doc', '/bang-tin'];
 const CORE_ASSETS = [
   './',
@@ -150,20 +150,27 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(network.catch(async () => (await cache).match(key)));
 });
 
+async function showPush(m) {
+  const audience = await caches.match('/push-audience', { cacheName: POLICY })
+    .then((response) => response?.text()).catch(() => 'off');
+  // Already queued by the provider before logout. Never show someone else's details.
+  const hidden = audience && (audience === 'off' || audience !== m.audience);
+  return self.registration.showNotification(hidden ? 'Giới Trẻ Cecilia' : m.title, {
+    body: hidden ? 'Mở ứng dụng để xem thông báo của bạn.' : m.body,
+    tag: hidden ? 'gxtt-private' : 'gxtt-' + m.id,
+    icon: './assets/icon-192.png',
+    data: hidden ? {} : { massId: m.massId, taskId: m.taskId, postId: m.postId, readingKey: m.readingKey, day: m.day },
+  });
+}
 self.addEventListener('push', (event) => {
-  if (!event.data) return;
-  const m = event.data.json();
-  event.waitUntil(
-    self.registration.showNotification(m.title, {
-      body: m.body,
-      tag: 'gxtt-' + m.id,
-      icon: './assets/icon-192.png',
-      data: { massId: m.massId, taskId: m.taskId, postId: m.postId, readingKey: m.readingKey, day: m.day },
-    }),
-  );
+  if (event.data) event.waitUntil(showPush(event.data.json()));
 });
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
+  if (event.notification.tag === 'gxtt-private') {
+    event.waitUntil(self.clients.openWindow(new URL('./', self.location).href));
+    return;
+  }
   const link = new URL('./#masses', self.location);
   const { taskId, massId, postId, readingKey, day } = event.notification.data;
   link.hash = readingKey
