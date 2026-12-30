@@ -2,6 +2,17 @@ import { randomUUID } from 'node:crypto';
 import { directory, denied, error, trim, editProfile } from './parish-records.mjs';
 import { activeMembers, accountList } from './parish-auth.mjs';
 
+export function directoryView(state, user) {
+  if (!user?.verified) throw denied();
+  const people = directory(state);
+  if (user.primary) return people;
+  return people.map(({ name, kind, positions, note, id, version, accountId }) => ({
+    name, kind, positions,
+    ...(user.team === 'board' ? { id, version, note, linked: !!accountId }
+      : { note: note.toLocaleLowerCase('vi') === 'thành viên ban truyền thông' ? note : '' }),
+  }));
+}
+
 export function assignmentPeople(state) {
   const users = activeMembers();
   const people = directory(state);
@@ -33,9 +44,10 @@ function renameSwapSlots(posts, mass, field, account, name) {
   }
 }
 
-export const memberOps = ['linkMember', 'addProfile', 'removeProfile', 'grantAccount'];
+export const memberOps = ['linkMember', 'addProfile', 'updateProfile', 'removeProfile', 'grantAccount'];
 export function linkMember(state, cmd, user) {
-  if (!user?.primary) throw denied();
+  if (!user?.verified || user.team !== 'board') throw denied();
+  if (!user.primary && !['addProfile', 'updateProfile', 'removeProfile'].includes(cmd.op)) throw denied();
   if (cmd.op === 'grantAccount') {
     const account = accountList().find((a) => a.id === cmd.id);
     if (!account || account.primary || account.disabled) throw denied();
@@ -71,6 +83,15 @@ export function linkMember(state, cmd, user) {
     (state.profiles ??= {})[person.id] = null;
     return;
   }
+  const profileOnly = cmd.op === 'updateProfile';
+  if (profileOnly) {
+    if (!cmd.profile || 'accountId' in cmd || 'access' in cmd) throw denied();
+    // Roster changes never grant a login or change an account's permissions.
+    cmd = {
+      profile: cmd.profile, name: cmd.profile.name, previousName: person.name,
+      accountId: person.accountId, previous: person.accountId, previousAccess: person.access,
+    };
+  }
   if (cmd.previous !== person.accountId) throw error(409, 'Liên kết đã thay đổi. Vui lòng mở lại.');
   const relink = person.accountId !== cmd.accountId;
   const name = cmd.name === undefined ? person.name : trim(cmd.name, 100, true).normalize('NFC');
@@ -91,6 +112,13 @@ export function linkMember(state, cmd, user) {
       throw error(409, 'Tài khoản này đã gắn với thành viên khác.');
   }
   if (cmd.profile) editProfile(state, person.id, { ...cmd.profile, name });
+  // Media access used to follow department labels. Preserve the last approved
+  // permission until the owner explicitly saves the access form again.
+  if (profileOnly && person.accountId && person.access === 'board') {
+    (state.memberMedia ??= {})[person.id] = person.mediaTeam;
+  } else if (!profileOnly && state.memberMedia) {
+    delete state.memberMedia[person.id];
+  }
   (state.profileVersions ??= {})[person.id] = person.version + 1;
   if (relink && state.directGrants) {
     delete state.directGrants[person.accountId];

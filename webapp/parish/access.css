@@ -606,8 +606,30 @@
   min-height: 66px;
   text-align: left;
 }
-.hub .roster-person:hover {
+.hub button.roster-person:hover {
   background: var(--surface-soft);
+}
+.hub .panel-heading:has(.add-to-group) {
+  flex-wrap: wrap;
+}
+.hub .soft.add-to-group {
+  min-height: 36px;
+  padding: 6px 11px;
+  gap: 4px;
+  font-size: 13px;
+}
+.hub .soft.add-to-group .glyph {
+  width: 16px;
+  height: 16px;
+  color: currentColor;
+}
+#groupForm select {
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+#groupForm .sheet {
+  grid-template-columns: minmax(0, 1fr);
 }
 .person-icon {
   width: 36px;

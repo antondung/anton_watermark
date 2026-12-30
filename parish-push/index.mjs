@@ -167,6 +167,12 @@ export function due(items, now) {
   }
   return events;
 }
+// Only aggregate registrations are needed by account management.
+export function pushDeviceCounts() {
+  const counts = new Map();
+  for (const { owner } of db().devices) counts.set(owner, (counts.get(owner) || 0) + 1);
+  return counts;
+}
 export function reminderView(user) {
   const { history, keys, devices } = db();
   const pushKeys = devices.filter((d) => d.owner === user.id).map((d) => d.sub.keys.p256dh);

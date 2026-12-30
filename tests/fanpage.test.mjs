@@ -31,6 +31,12 @@ test('Only eligible Page posts, safe links and selected fields appear on the pub
   const posts = publicPosts([post, post]);
   assert.equal(posts.length, 1);
   assert.equal(posts[0].text, 'A');
+  assert.equal(posts[0].link, 'https://www.facebook.com/' + publicProfileId + '/posts/43/');
+  const longId = '122217361202879605';
+  const alias = { ...post, id: id + '_' + longId, permalink_url: 'https://www.facebook.com/122217490106879605/posts/' + longId };
+  assert.equal(publicPosts([alias])[0].link, 'https://www.facebook.com/' + publicProfileId + '/posts/' + longId + '/');
+  for (const link of ['https://www.facebook.com/reel/123/', 'https://www.facebook.com/watch/?v=456'])
+    assert.equal(publicPosts([{ ...post, permalink_url: link }])[0].link, link);
   assert.equal(posts[0].video, true);
   assert.deepEqual(posts[0].images, ['https://scontent.fbcdn.net/1.jpg']);
   assert.equal(posts[0].created, Date.parse('2025-10-01T13:00:00Z'));

@@ -18,7 +18,9 @@ Mọi người xem được **Tổng quan**, **Lịch lễ** và **Bảng tin �
 | Quản lý công việc và lịch lễ, phân công, xử lý hộp thư | Không | Không | Có | Có | Có |
 | Sửa Album, căn ảnh và thay chú thích | Không | Không | Có | Có | Có |
 | Đăng và sửa tin công khai, sử dụng công cụ ảnh, video và AI | Không | Không | Không | Có | Có |
-| Quản lý hồ sơ, duyệt và phân quyền, khóa tài khoản, đặt lại mật khẩu cho người khác | Không | Không | Không | Không | Có |
+| Xem danh sách thành viên theo nhóm và chức vụ | Không | Có | Có | Có | Có |
+| Thêm, sửa và xóa hồ sơ thành viên | Không | Không | Có | Có | Có |
+| Gắn, duyệt, phân quyền, khóa, đặt lại mật khẩu và xem tình trạng thông báo của các tài khoản | Không | Không | Không | Không | Có |
 
 1. [Đăng ký](https://gioitrethuongthuy.duwn.id.vn/#register) bằng họ tên và tên đăng nhập riêng. Sau khi đăng ký, gửi tên đăng nhập cho quản trị viên. Hệ thống không tự gắn theo họ tên.
 2. Tài khoản Điều hành đầu tiên là **Quản trị cao nhất**. Quyền này được giữ nguyên ngay cả khi thay đổi hồ sơ, không thể cấp qua đăng ký, khóa hoặc hạ quyền trong giao diện quản lý.
@@ -30,7 +32,9 @@ Trang kiểm tra thay đổi mỗi 20 giây và khi quay lại cửa sổ. Nếu
 
 ## Danh sách thành viên
 
-- Chỉ quản trị viên cao nhất xem và sửa toàn bộ hồ sơ. Chọn **Thêm thành viên** để tạo hồ sơ mới hoặc chọn một người để sửa tên, nhóm, các ban và chức vụ. Có thể xóa hồ sơ sau khi gỡ liên kết và chuyển hết phân công còn hiệu lực. Ô **Sơ đồng hành** nằm trên cùng, tiếp theo là **Ban Điều hành**, **Thành viên đàn** và **Thành viên**. Mỗi người có thể tham gia nhiều ban. Những người đã xuất hiện ở các ô trên được loại khỏi danh sách **Thành viên**.
+- Thành viên đã được duyệt hoặc gắn hồ sơ mở **Thành viên** từ thanh điều hướng hoặc ảnh đại diện để xem và tìm tên, nhóm, chức vụ. Khách và tài khoản đang chờ duyệt không xem được danh sách.
+- Ban Điều hành bấm **Thêm** tại ô **Sơ đồng hành**, từng ban hoặc **Thành viên đàn** để chọn một người có sẵn hoặc tạo hồ sơ. Một người có thể tham gia nhiều ban và nhóm đàn. Hồ sơ có ban hoặc nhóm riêng không lặp lại trong ô **Thành viên**. Muốn sửa tên, chuyển nhóm hay gỡ khỏi ban, mở hồ sơ rồi lưu thay đổi. Chỉ có thể xóa hồ sơ sau khi gỡ liên kết và chuyển hết phân công còn hiệu lực.
+- Việc xếp nhóm không tự thay đổi quyền tài khoản. Để cập nhật quyền Truyền thông sau khi thay đổi danh sách, quản trị viên cao nhất mở hồ sơ, kiểm tra ban, chọn quyền Ban Điều hành rồi lưu và xác nhận.
 - Hồ sơ đã có thể được chọn khi giao việc hoặc xếp lịch lễ. Muốn nhận thông báo và thấy lịch của mình, người được phân công cần có tài khoản liên kết. Trước khi lưu liên kết, đối chiếu đúng tên đăng nhập. Liên kết sẽ chuyển các việc đang mở và lịch từ hôm nay sang tài khoản được chọn. Chức vụ ghi trên hồ sơ không tự cấp quyền.
 - Danh sách được lưu riêng trong `member-directory.json` ở thư mục dữ liệu máy chủ. Tên đã sửa, quyền và liên kết tài khoản nằm trong kho dữ liệu của từng môi trường. Quyền của hồ sơ chuyển theo liên kết. Khi gỡ liên kết, tài khoản thông thường trở về trạng thái chờ duyệt. Khi máy chủ chưa có danh sách, đăng nhập bằng tài khoản quản trị cao nhất, mở **Thành viên → Nhập danh sách** và chọn tệp `member-directory.json` từ máy đã nhập Excel. Hệ thống chỉ nhận hồ sơ và không ghi đè danh sách hiện có. File Excel gốc và danh sách này được loại khỏi Git. Trên máy nhập, có thể chạy lại `py -3 parish-data/import-members.py` để đọc lại tệp gốc đúng cấu trúc. Cần Python và openpyxl. Kiểm tra lại các liên kết nếu sửa tên trong nguồn.
 
@@ -77,6 +81,8 @@ Quản trị viên cao nhất mở **Bảng tin → Công khai → Kết nối F
 - Khi triển khai, chuyển tiếp cả `/api/parish/readings/*`, cho phép yêu cầu tối đa 29 MB, giữ các tiêu đề Range và X-Parish-Actor. Sao lưu thư mục `readings/` cùng `parish.json`. Bản thử dùng `trial-readings/` và `trial.json`. Trình xem PDF dùng PDF.js 5.4.624 (bản legacy, giấy phép Apache 2.0 tại `webapp/vendor/pdfjs/LICENSE`), chỉ tải khi có bản PDF.
 
 ## Nhắc lịch qua chuông và thông báo đẩy
+
+- **Quản lý tài khoản** hiển thị số thiết bị đã đăng ký thông báo đẩy theo từng tài khoản. Có thể lọc **Đã bật thông báo** hoặc **Chưa bật thông báo**. Số này giảm khi thành viên tắt trong ứng dụng, đăng xuất khỏi thiết bị hoặc dịch vụ báo đăng ký hết hạn. Nếu tắt trong cài đặt hệ điều hành, trạng thái có thể cập nhật chậm.
 
 - Sau khi đăng nhập, mở **chuông** trên thanh trên cùng hoặc **Tài khoản → Thông báo và nhắc lịch**. Nếu ứng dụng trên Màn hình chính chưa đăng nhập, bấm chuông để đăng nhập hoặc đăng ký.
 - Nếu thấy **Chờ xác nhận thành viên**, bạn có thể cho phép thông báo trên máy trước. Nhờ quản trị viên gắn đúng tên đăng nhập với hồ sơ trong **Thành viên** hoặc duyệt trong **Quản lý tài khoản**. Sau đó bấm **Kiểm tra trạng thái → Bật thông báo trên thiết bị**. Chỉ cấp quyền trên điện thoại chưa đủ để nhận nhắc lịch.

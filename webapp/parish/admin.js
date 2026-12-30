@@ -7,11 +7,16 @@ const roleLabels = {
   board: 'Ban Điều hành',
   media: 'Điều hành · Truyền thông',
 };
+function pushStatus(u) {
+  const count = u.pushDevices || 0;
+  return `<span class="device-status${count ? ' enabled' : ''}">${icon('bell')}${count ? 'Đã bật thông báo · ' + count + ' thiết bị' : 'Chưa bật thông báo'}</span>`;
+}
 export function accountRows(s) {
   const profiles = new Map(s.directory.filter((r) => r.accountId).map((r) => [r.accountId, r]));
   const selected = s.accounts.filter(
     (u) =>
       findText(u.name + ' @' + u.username, s.accountQuery) &&
+      (s.pushFilter === 'all' || (s.pushFilter === 'enabled' ? u.pushDevices > 0 : !u.pushDevices)) &&
       (s.accountFilter === 'all' ||
         (s.accountFilter === 'pending' && !u.verified && !u.disabled) ||
         (s.accountFilter === 'locked' && u.disabled)),
@@ -23,7 +28,7 @@ export function accountRows(s) {
         const profile = profiles.get(u.id);
         return `<button type="button" class="manage-row" data-action="admin-account" data-user="${u.id}">
   <span class="person-icon">${icon(u.primary ? 'settings-2' : 'user-round')}</span>
-  <span class="person-text"><strong>${esc(u.name)}</strong><small>@${esc(u.username)} · ${profile ? 'Đã gắn hồ sơ' : 'Chưa gắn hồ sơ'}</small></span>
+  <span class="person-text"><strong>${esc(u.name)}</strong><small>@${esc(u.username)} · ${profile ? 'Đã gắn hồ sơ' : 'Chưa gắn hồ sơ'}</small>${pushStatus(u)}</span>
   <span class="access-chip ${u.disabled ? 'locked' : grantOf(u)}">${u.disabled ? 'Đã khóa' : roleLabels[grantOf(u)]}</span>${icon('chevron-right')}</button>`;
       })
       .join('') || '<p class="void">Không có tài khoản phù hợp.</p>'
@@ -31,7 +36,8 @@ export function accountRows(s) {
 }
 export function accountsPage(s) {
   const pending = s.accounts.filter((u) => !u.disabled && !u.verified).length;
-  return `<div class="page-heading"><div><h2>Quản lý tài khoản</h2><p>${s.accounts.length} tài khoản · ${pending} chờ duyệt</p></div>${action('create-account', 'Tạo tài khoản', 'plus', 'solid')}</div>
+  const enabled = s.accounts.filter((u) => u.pushDevices).length;
+  return `<div class="page-heading"><div><h2>Quản lý tài khoản</h2><p>${s.accounts.length} tài khoản · ${pending} chờ duyệt · ${enabled} đã bật thông báo</p></div>${action('create-account', 'Tạo tài khoản', 'plus', 'solid')}</div>
  <section class="panel admin-accounts"><div class="account-tools"><div class="switch">${Object.entries({
    all: 'Tất cả',
    pending: 'Chờ duyệt',
@@ -41,6 +47,9 @@ export function accountsPage(s) {
      action('account-filter', title, '', '', `data-mode="${key}" aria-pressed="${s.accountFilter === key}"`),
    )
    .join('')}</div>
+ <select id="pushFilter" aria-label="Lọc theo thông báo đẩy">${Object.entries({
+   all: 'Thông báo · Tất cả', enabled: 'Đã bật thông báo', off: 'Chưa bật thông báo',
+ }).map(([id, name]) => `<option value="${id}" ${s.pushFilter === id ? 'selected' : ''}>${name}</option>`).join('')}</select>
  <label class="filter-input">${icon('search')}<input type="search" id="accountQueryList" value="${esc(s.accountQuery)}" placeholder="Tìm tên hoặc @tài khoản" aria-label="Tìm tài khoản"></label></div>
  <div id="allAccounts">${accountRows(s)}</div></section>`;
 }
@@ -58,6 +67,8 @@ export function accountSettings(s, u) {
         a.name.localeCompare(b.name, 'vi'),
     );
   return `<div class="sheet">${title}
+ ${pushStatus(u)}
+ <small>Trạng thái dựa trên đăng ký thông báo đẩy còn lưu trên máy chủ. Nếu người dùng tắt thông báo trong cài đặt điện thoại, trạng thái có thể cập nhật chậm.</small>
  ${
    u.primary
      ? '<p class="notice">Quản trị cao nhất có toàn quyền sử dụng website. Không thể khóa hoặc hạ quyền tài khoản này.</p>' +
@@ -102,6 +113,23 @@ export function profileData(form) {
     ),
   };
 }
-export function addProfileForm() {
+export function addProfileForm(group, people) {
+  if (group) {
+    const team = Object.hasOwn(teams, group);
+    const choices = people.filter((p) => {
+      if (p.kind === 'adviser') return false;
+      if (team) return !Object.hasOwn(p.positions, group);
+      return p.kind === 'member' && (group === 'music' || !Object.keys(p.positions).length);
+    }).sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+    return `<form id="groupForm"><div class="sheet">
+    <label>Hồ sơ thành viên<select name="person">
+      <option value="">Tạo hồ sơ mới</option>
+      ${choices.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}${p.kind === 'music' ? ' · Đàn' : ''}${Object.keys(p.positions).map((t) => ' · ' + teams[t][0]).join('')}</option>`).join('')}
+    </select></label>
+    <label id="newProfileName">Họ và tên<input name="name" maxlength="100" required></label>
+    ${team ? '<label>Chức vụ (nếu có)<input name="position" maxlength="160"></label>' : ''}
+    <small>Nếu người này đã có hồ sơ, chọn tên trong danh sách để giữ nguyên tài khoản và phân công. Thêm vào nhóm không cấp quyền tài khoản.</small>
+    </div>${footer('Thêm vào nhóm')}</form>`;
+  }
   return `<form id="addProfileForm"><div class="sheet"><label>Họ và tên<input name="name" maxlength="100" required></label>${profileFields({ positions: {}, kind: 'member' })}</div>${footer('Thêm thành viên')}</form>`;
 }

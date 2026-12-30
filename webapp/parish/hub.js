@@ -98,6 +98,7 @@ const s = {
   tagPeople: [],
   candidates: [],
   accountFilter: 'all',
+  pushFilter: 'all',
   accountQuery: '',
   posts: [],
   fanpagePosts: [],
@@ -116,6 +117,7 @@ const s = {
 };
 const cmp = (a, b) => a.localeCompare(b);
 const current = (id) => [...s.tasks, ...s.masses].find((r) => r.id === id);
+const blockedPage = (page) => (page === 'members' && !s.user?.verified) || (page === 'accounts' && !s.user?.primary);
 let busy = false,
   serial = 0,
   editing,
@@ -192,6 +194,7 @@ function apply(result) {
     s.wall = 'public';
     s.accountQuery = '';
     s.accountFilter = 'all';
+    s.pushFilter = 'all';
     s.rosterQuery = '';
     s.access = 'login';
   }
@@ -233,7 +236,7 @@ function apply(result) {
   }
   if (first) return followLocation();
   if (s.page === 'tasks' && !s.user?.verified) return route('home');
-  if ((s.page === 'auth' && s.user) || (['members', 'accounts'].includes(s.page) && !s.user?.primary))
+  if ((s.page === 'auth' && s.user) || blockedPage(s.page))
     return route('home');
   if (approvedInBell) openBell();
   else if (notices) {
@@ -483,7 +486,8 @@ function draw() {
   $('guestActions').hidden = !s.ready || !!s.user || s.page === 'auth';
   $('signUp').hidden = !!s.setup || !!s.uninitialized;
   $('signIn').textContent = s.setup ? 'Khởi tạo' : 'Đăng nhập';
-  $('membersLink').hidden = $('accountsLink').hidden = !s.user?.primary;
+  $('membersLink').hidden = !s.user?.verified;
+  $('accountsLink').hidden = !s.user?.primary;
   const account = $('myAccount');
   account.hidden = !s.user;
   account.textContent = s.user
@@ -516,12 +520,13 @@ function draw() {
     main.innerHTML = loginView(s);
     return;
   }
-  if (['members', 'accounts'].includes(s.page) && !s.user?.primary) {
+  if (blockedPage(s.page)) {
     route('home');
     return;
   }
   const active = document.activeElement;
-  const focus = active?.id === 'filterQuery' ? [active.selectionStart, active.selectionEnd] : null;
+  const focus = ['filterQuery', 'accountQueryList', 'rosterQuery'].includes(active?.id)
+    ? [active.selectionStart, active.selectionEnd] : null;
   main.innerHTML = {
     home: overview,
     tasks: tasksPage,
@@ -540,9 +545,9 @@ function draw() {
       img.onerror = () => img.remove();
     });
   }
-  if (focus && $('filterQuery')) {
-    $('filterQuery').focus({ preventScroll: true });
-    $('filterQuery').setSelectionRange(...focus);
+  if (focus && $(active.id)) {
+    $(active.id).focus({ preventScroll: true });
+    $(active.id).setSelectionRange(...focus);
   }
 }
 function setSidebar(visible) {
@@ -656,7 +661,7 @@ function route(page, record = true) {
   if (page === 'tasks' && !s.user?.verified) page = 'home';
   if (s.ready) {
     if (Object.hasOwn(studios, page) && !s.user?.media) page = 'tools';
-    if ((page === 'auth' && s.user) || (['members', 'accounts'].includes(page) && !s.user?.primary))
+    if ((page === 'auth' && s.user) || blockedPage(page))
       page = 'home';
     if (page === 'video') {
       if (!s.page || s.page === 'video') route('tools', false);
@@ -873,11 +878,14 @@ function handleAction(b) {
       });
     case 'retry-push':
       return checkPush();
+    case 'copy-facebook':
     case 'copy-site': {
-      const url = siteOrigin + '/';
+      const url = a === 'copy-facebook' ? b.closest('.fb-actions').querySelector('a').href : siteOrigin + '/';
       if (!navigator.clipboard) return manualCopy(url);
       return navigator.clipboard.writeText(url).then(() => {
-        if (b.isConnected) b.textContent = 'Đã sao chép';
+        if (!b.isConnected) return;
+        if (a === 'copy-facebook') notify('Đã sao chép liên kết. Bạn có thể dán vào Safari hoặc Chrome.');
+        else b.textContent = 'Đã sao chép';
       }, () => manualCopy(url));
     }
     case 'push':
@@ -911,11 +919,15 @@ function handleAction(b) {
       if (u && s.user?.primary) modal('Quản lý tài khoản', accountSettings(s, u), u);
       break;
     }
-    case 'add-profile':
-      if (s.user?.primary) modal('Thêm thành viên', addProfileForm());
+    case 'add-profile': {
+      if (s.user?.team !== 'board') return;
+      const group = b.dataset.group;
+      modal(b.getAttribute('aria-label') || 'Thêm thành viên', addProfileForm(group, s.directory),
+        group ? { group, people: s.directory } : null);
       break;
+    }
     case 'remove-profile':
-      if (s.user?.primary && editing?.id && confirm('Xóa hồ sơ ' + editing.name + ' khỏi danh sách?'))
+      if (s.user?.team === 'board' && editing?.id && confirm('Xóa hồ sơ ' + editing.name + ' khỏi danh sách?'))
         mutate({ op: 'removeProfile', person: editing.id, version: editing.version }, 'Đã xóa hồ sơ.');
       break;
     case 'create-account':
@@ -925,7 +937,7 @@ function handleAction(b) {
       if (s.user?.primary && !s.directory.length) modal('Nhập danh sách thành viên', directoryForm());
       break;
     case 'profile': {
-      if (!s.user?.primary) return;
+      if (s.user?.team !== 'board') return;
       const person = s.directory.find((p) => p.id === b.dataset.person);
       if (person) {
         modal('Hồ sơ thành viên', profileForm(person, s), person);
@@ -1004,7 +1016,7 @@ function handleAction(b) {
       modal(
         'Giới trẻ Thượng Thụy',
         `<div class="sheet guide"><h3>Điều phối</h3>
- <p>Mọi người có thể xem Tổng quan và Lịch lễ. Thành viên đã duyệt xem được công việc và bảng tin nội bộ. Ban Điều hành giao việc và cập nhật lịch lễ. Chỉ quản trị viên cao nhất phân quyền.</p>
+ <p>Mọi người có thể xem Tổng quan và Lịch lễ. Thành viên đã duyệt xem được danh sách thành viên, công việc và bảng tin nội bộ. Ban Điều hành quản lý hồ sơ, giao việc và cập nhật lịch lễ. Chỉ quản trị viên cao nhất phân quyền.</p>
  <p>Bảng tin công khai dành cho mọi người. Để vào phần Nội bộ, đăng ký rồi gửi tên đăng nhập cho quản trị viên để được gắn hồ sơ hoặc duyệt. Mở chuông để bật thông báo trên thiết bị.</p>
  <h3>Đổi lịch đọc và hát đáp ca</h3><p>Chọn phần đã gắn tài khoản trong Lịch lễ hoặc Bảng tin → Nội bộ → Đổi lịch. Người xác nhận đầu tiên sẽ nhận thay hoặc đổi hai buổi ngay. Cả hai bên đều được báo kết quả. Nếu người được nhờ từ chối thì người khác vẫn có thể nhận.</p>
  <p>Lịch hát 2027 được nhập từ Excel. Dấu * báo cần đối chiếu lễ riêng với lịch mới của giáo phận.</p>
@@ -1127,6 +1139,7 @@ function inMediaTeam(profile) {
   );
 }
 function updateAccessHint() {
+  if (!s.user?.primary) return;
   const form = $('profileForm');
   const selected = form.querySelector('[name=accountId]:checked')?.value;
   const account = s.accounts.find((u) => u.id === selected);
@@ -1229,6 +1242,23 @@ async function submit(event) {
       'Đã cập nhật quyền tài khoản.',
     );
   }
+  if (form.id === 'groupForm') {
+    const { people, group } = editing;
+    const fields = new FormData(form);
+    const existing = people.find((p) => p.id === fields.get('person'));
+    const team = fields.has('position');
+    const profile = {
+      name: existing?.name || fields.get('name')?.trim(),
+      kind: team ? existing?.kind || 'member' : group,
+      note: existing?.note || '',
+      positions: { ...existing?.positions, ...(team ? { [group]: fields.get('position').trim() } : {}) },
+    };
+    if (!profile.name) return showError('Hãy nhập họ tên hoặc chọn hồ sơ có sẵn.');
+    const cmd = existing
+      ? { op: 'updateProfile', person: existing.id, version: existing.version, profile }
+      : { op: 'addProfile', profile };
+    return mutate(cmd, 'Đã thêm vào nhóm.');
+  }
   if (form.id === 'addProfileForm')
     return mutate({ op: 'addProfile', profile: profileData(form) }, 'Đã thêm thành viên.');
   if (form.id === 'storyForm') {
@@ -1277,6 +1307,9 @@ async function submit(event) {
     return mutate({ op: 'importDirectory', rows }, 'Đã nhập danh sách thành viên.');
   }
   if (form.id === 'profileForm') {
+    if (!s.user?.primary)
+      return mutate({ op: 'updateProfile', person: editing.id, version: editing.version, profile: profileData(form) },
+        'Đã cập nhật hồ sơ thành viên.');
     const accountId = form.querySelector('[name=accountId]:checked')?.value;
     const name = form.elements.namedItem('name').value.trim();
     const access = form.querySelector('[name=access]:checked').value;
@@ -1451,6 +1484,10 @@ export function startParish({ enterWorkflow, showToast, workers }) {
       return;
     }
     const fieldForm = e.target.form;
+    if (fieldForm?.id === 'groupForm' && e.target.name === 'person') {
+      $('newProfileName').hidden = fieldForm.elements.namedItem('name').disabled = !!e.target.value;
+      return;
+    }
     if (fieldForm && ['profileForm', 'addProfileForm'].includes(fieldForm.id)) {
       if (e.target.name === 'kind')
         fieldForm.querySelector('.profile-teams').hidden = e.target.value === 'adviser';
@@ -1496,6 +1533,11 @@ export function startParish({ enterWorkflow, showToast, workers }) {
     if (e.target.id === 'query') searchResults(e.target.value.trim());
   };
   main.onchange = (e) => {
+    if (e.target.id === 'pushFilter') {
+      s.pushFilter = e.target.value;
+      $('allAccounts').innerHTML = accountRows(s);
+      return;
+    }
     if (e.target.id === 'readingMass') return openReadings(s.readingDay, e.target.value, s.readingSection);
     if (e.target.id === 'readingPart') return openReadings(s.readingDay, selectedMass(s)?.id, e.target.value);
     if (e.target.id === 'readingDate') {

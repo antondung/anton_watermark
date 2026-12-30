@@ -21,9 +21,11 @@ function fanpageCard(p) {
     <div class="post-author"><strong>Giới Trẻ Cecilia Giáo Xứ Thượng Thụy</strong><small>${date}</small></div>
     <span>Facebook</span></div>
     ${p.text ? `<p>${esc(p.text)}</p>` : ''}
-    <a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer">
-    ${p.images.length ? `<div class="fb-images">${p.images.map(src => `<img loading="lazy" referrerpolicy="no-referrer" src="${esc(src)}" alt="Ảnh trên Fanpage">`).join('')}</div>` : ''}
-    <span>${p.video ? 'Xem video' : 'Xem bài gốc'} trên Facebook ${icon('arrow-up-right')}</span></a>
+    ${p.images.length ? `<a class="fb-images" href="${esc(p.link)}" target="_blank" rel="noopener noreferrer">${p.images.map(src => `<img loading="lazy" referrerpolicy="no-referrer" src="${esc(src)}" alt="Ảnh trên Fanpage">`).join('')}</a>` : ''}
+    <div class="fb-actions">
+      <a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer">${p.video ? 'Xem video' : 'Xem bài gốc'} trên Facebook ${icon('arrow-up-right')}</a>
+      ${action('copy-facebook', 'Sao chép', 'copy', 'text-link', 'aria-label="Sao chép liên kết bài Facebook" title="Dán liên kết vào Safari hoặc Chrome để xem bài"')}
+    </div>
   </article>`;
 }
 export function publicPage(s, card) {

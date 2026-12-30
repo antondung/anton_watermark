@@ -56,7 +56,8 @@ export function peopleForAssignment(s) {
   ];
 }
 function personRow(p, s, team) {
-  const account = s.accounts.find((u) => p.accountId === u.id);
+  const edit = s.user.team === 'board';
+  const account = s.user.primary && s.accounts.find((u) => p.accountId === u.id);
   const sub = team ? p.positions[team] : notes(p);
   const initials = p.name
     .replace(/\s*\([^)]*\)/g, '')
@@ -64,11 +65,11 @@ function personRow(p, s, team) {
     .slice(-2)
     .map((part) => part[0])
     .join('');
-  return `<button type="button" class="roster-person" data-action="profile" data-person="${p.id}">
+  return `${edit ? `<button type="button" class="roster-person" data-action="profile" data-person="${esc(p.id)}">` : '<div class="roster-person">'}
  <span class="person-icon">${esc(initials)}</span>
  <span class="person-text"><strong>${esc(p.name)}</strong>${sub ? `<small>${esc(sub)}</small>` : ''}${account ? `<small class="account-label">@${esc(account.username)} · ${account.disabled ? 'Đã khóa' : account.team === 'board' ? 'Ban Điều hành' : 'Thành viên'}</small>` : ''}</span>
  ${account ? `<span class="person-linked" title="${account.disabled ? 'Đã khóa' : '@' + esc(account.username)}">${icon(account.disabled ? 'lock-keyhole' : 'circle-check')}</span>` : ''}
- ${icon('chevron-right')}</button>`;
+ ${edit ? icon('chevron-right') + '</button>' : '</div>'}`;
 }
 const regular = (p) => p.kind === 'member' && !Object.keys(p.positions).length;
 const head = (symbol, name, count) => `<h3>${icon(symbol)}${name}<span class="group-total">${count}</span></h3>`;
@@ -76,8 +77,12 @@ function accountButton(u, s) {
   return `<button type="button" class="member-row" data-action="${s.user.id === u.id ? 'account' : 'edit-user'}" data-user="${u.id}"><span><strong>${esc(u.name)}</strong><small>@${esc(u.username)}</small></span>${u.disabled ? '<b>Đã khóa</b>' : ''}${icon('chevron-right')}</button>`;
 }
 export function rosterList(s) {
+  const edit = s.user.team === 'board';
+  const add = (group, label) => edit
+    ? action('add-profile', 'Thêm', 'plus', 'soft add-to-group', `data-group="${group}" aria-label="Thêm vào ${label}"`)
+    : '';
   const linked = new Map(s.directory.filter((p) => p.accountId).map((p) => [p.accountId, p]));
-  const pending = s.accounts.filter((u) => !linked.has(u.id) && !u.primary);
+  const pending = s.user.primary ? s.accounts.filter((u) => !linked.has(u.id) && !u.primary) : [];
   const query = s.rosterQuery.trim();
   if (query) {
     const people = s.directory.filter((p) => {
@@ -94,14 +99,14 @@ export function rosterList(s) {
   const areas = teamOrder
     .map((t) => {
       const list = roster.filter((p) => Object.hasOwn(p.positions, t));
-      return `<section class="panel" data-department="${t}"><div class="panel-heading"><h2>${badge(t)}</h2></div>${list.map((p) => personRow(p, s, t)).join('')}</section>`;
+      return `<section class="panel" data-department="${t}"><div class="panel-heading"><h2>${badge(t)}</h2>${add(t, 'ban ' + groups[t][0])}</div>${list.map((p) => personRow(p, s, t)).join('')}</section>`;
     })
     .join('');
   const musicians = roster.filter((p) => p.kind === 'music');
   const members = roster.filter(regular);
-  return `${advisers.length ? `<section class="panel advisers"><div class="panel-heading"><h2>${icon('hand-helping')}Sơ đồng hành</h2></div>${advisers.map((p) => personRow(p, s)).join('')}</section>` : ''}
+  return `${advisers.length || edit ? `<section class="panel advisers"><div class="panel-heading"><h2>${icon('hand-helping')}Sơ đồng hành</h2>${add('adviser', 'Sơ đồng hành')}</div>${advisers.map((p) => personRow(p, s)).join('')}</section>` : ''}
  <section class="panel council directory"><h3>${icon('network')}Ban Điều hành</h3><div class="members-grid">${areas}</div></section>
- <section class="panel musicians-panel"><div class="roster-head">${head('music-2', 'Thành viên đàn', musicians.length)}</div>
+ <section class="panel musicians-panel"><div class="roster-head">${head('music-2', 'Thành viên đàn', musicians.length)}${add('music', 'Thành viên đàn')}</div>
  <div id="musicians">${musicians.map((p) => personRow(p, s)).join('') || '<p class="void">Chưa có thành viên đàn.</p>'}</div></section>
  <section class="panel roster"><div class="roster-head">${head('users-round', 'Thành viên', members.length)}</div>
  <div id="rosterRows">${members.map((p) => personRow(p, s)).join('')}</div></section>
@@ -109,11 +114,20 @@ export function rosterList(s) {
 }
 export function membersPage(s) {
   const count = s.directory.filter((p) => p.kind !== 'adviser').length;
-  return `<div class="page-heading member-heading"><div><h2>Thành viên</h2><p>${count} thành viên · ${s.directory.filter((p) => p.kind !== 'adviser' && p.accountId).length} đã gắn tài khoản</p></div>
- ${s.directory.length ? `<label class="filter-input">${icon('search')}<input id="rosterQuery" type="search" placeholder="Tìm họ tên, chức vụ hoặc @tài khoản" aria-label="Tìm thành viên" value="${esc(s.rosterQuery)}"></label>` : action('import-directory', 'Nhập danh sách', 'users-round', 'white-btn')}${action('add-profile', 'Thêm thành viên', 'plus', 'solid')}</div>
- <div id="directoryGroups">${s.directory.length ? rosterList(s) : '<section class="panel"><p class="void">Nhập danh sách để gắn tài khoản theo từng người.</p></section>'}</div>`;
+  const edit = s.user.team === 'board';
+  const owner = s.user.primary;
+  const linked = owner ? ' · ' + s.directory.filter((p) => p.kind !== 'adviser' && p.accountId).length + ' đã gắn tài khoản' : '';
+  return `<div class="page-heading member-heading"><div><h2>Thành viên</h2><p>${count} thành viên${linked}</p></div>
+ ${s.directory.length ? `<label class="filter-input">${icon('search')}<input id="rosterQuery" type="search" placeholder="Tìm họ tên, chức vụ${owner ? ' hoặc @tài khoản' : ''}" aria-label="Tìm thành viên" value="${esc(s.rosterQuery)}"></label>` : owner ? action('import-directory', 'Nhập danh sách', 'users-round', 'white-btn') : ''}
+ ${edit ? action('add-profile', 'Thêm thành viên', 'plus', 'solid') : ''}</div>
+ <div id="directoryGroups">${s.directory.length || edit ? rosterList(s) : '<section class="panel"><p class="void">Chưa có thành viên.</p></section>'}</div>`;
 }
 export function profileForm(p, s) {
+  if (!s.user.primary) return `<form id="profileForm"><div class="sheet">${nameInput(p.name)}
+    ${profileFields(p)}
+    <small>Thay đổi ban hoặc chức vụ không làm thay đổi quyền tài khoản.</small>
+    ${p.linked ? '' : action('remove-profile', 'Xóa hồ sơ', 'trash-2', 'danger-link')}
+    </div>${formFooter('Lưu hồ sơ')}</form>`;
   const taken = new Set(s.directory.filter((r) => r.id !== p.id).map((r) => r.accountId));
   const linked = s.accounts.find((u) => u.id === p.accountId);
   const locked = !s.user.primary && (linked?.primary || p.accountId === s.user.id);
@@ -146,11 +160,12 @@ export function profileForm(p, s) {
 }
 export const directoryForm = () => `<form id="directoryForm"><div class="sheet">
  <label>Chọn tệp member-directory.json<input type="file" name="source" accept=".json,application/json" required></label>
- <small>Chỉ quản trị viên cao nhất xem được danh sách. Sau khi nhập, hãy mở hồ sơ từng người để liên kết với tài khoản nhận thông báo.</small></div>
+ <small>Thành viên đã duyệt xem được danh sách. Sau khi nhập, hãy mở hồ sơ từng người để liên kết với tài khoản nhận thông báo.</small></div>
  ${formFooter('Nhập danh sách')}</form>`;
 export function accountView(u) {
   return `<div class="sheet profile"><div><b>${esc(u.name)}</b> · ${esc(u.username)}</div>${u.primary ? '<strong class="access-chip owner">Quản trị cao nhất</strong>' : !u.verified ? '<p class="notice">Chờ quản trị viên duyệt hoặc gắn hồ sơ để vào bảng tin nội bộ.</p>' : badge(u.team) + (u.media ? badge('media') : '')}
- ${u.primary ? '<button type="button" data-page="members" class="white-btn">Quản lý thành viên</button><button type="button" data-page="accounts" class="white-btn">Quản lý tài khoản</button>' : ''}
+ ${u.verified ? `<button type="button" data-page="members" class="white-btn">${u.team === 'board' ? 'Quản lý thành viên' : 'Danh sách thành viên'}</button>` : ''}
+ ${u.primary ? '<button type="button" data-page="accounts" class="white-btn">Quản lý tài khoản</button>' : ''}
  ${action('news', 'Thông báo và nhắc lịch', 'bell', 'white-btn')}
  ${action('password', 'Đổi mật khẩu', 'lock-keyhole', 'white-btn')}
  ${action('logout', 'Đăng xuất', '', 'danger-link')}</div>`;

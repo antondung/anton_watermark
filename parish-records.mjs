@@ -69,8 +69,8 @@ export function directory(state) {
     name: state.memberNames?.[p.id] ?? p.name,
     accountId: state.memberAccounts?.[p.id] || '',
     access: state.memberAccess?.[p.id] === 'board' ? 'board' : 'member',
-    mediaTeam:
-      Object.hasOwn(p.positions, 'media') || p.note.toLocaleLowerCase('vi') === 'thành viên ban truyền thông',
+    mediaTeam: state.memberMedia?.[p.id] ??
+      (Object.hasOwn(p.positions, 'media') || p.note.toLocaleLowerCase('vi') === 'thành viên ban truyền thông'),
   }));
 }
 

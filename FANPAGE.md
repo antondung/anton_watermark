@@ -31,6 +31,8 @@ Dùng tài khoản Facebook của bạn có quyền quản lý Trang. Nếu cầ
 
 ## Phạm vi và xử lý sự cố
 
+- Nếu ứng dụng Facebook trên điện thoại báo không hiển thị nội dung, chọn **Sao chép** cạnh liên kết bài viết và dán vào Safari hoặc Chrome. Kiểm tra quyền xem bài với tài khoản Facebook đang dùng trên điện thoại.
+
 - Website đối chiếu tối đa 25 [bài đã đăng gần nhất](https://developers.facebook.com/docs/graph-api/reference/page/published_posts/). Chỉ hiển thị bài do chính Trang đăng và được Meta xác nhận công khai, chưa ẩn và không giới hạn đối tượng. Mỗi bài có thể hiện tối đa 4 ảnh xem trước. Video và Reels mở trên Facebook khi bấm vào bài gốc nếu Meta trả về bài đó.
 - Khi đồng bộ thành công, bài sửa được cập nhật theo ID. Bài ẩn, đã xóa hoặc ra khỏi danh sách sẽ biến mất khỏi web. Bài trên web, Bảng tin nội bộ, bình luận và lượt thích không được gửi sang Meta.
 - Nếu số bài hiển thị là 0, kiểm tra ID, phạm vi công khai của bài, quyền ứng dụng và hạn của mã. Nếu hết hạn, lấy lại mã và nhập trong **Cập nhật mã kết nối**. Khi mất kết nối tạm thời, máy chủ chỉ hiển thị bản đồng bộ gần nhất trong tối đa 30 phút.

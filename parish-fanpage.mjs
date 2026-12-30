@@ -6,6 +6,7 @@ import { siteOrigin } from './webapp/parish/public.js';
 
 // Graph /me/accounts returns the Page ID. Facebook redirects its public link to profile 61576388163787.
 const pageId = '580172608523614';
+const publicProfileId = '61576388163787';
 const graph = 'https://graph.facebook.com/v27.0/';
 const base = '/api/parish/fanpage';
 const configFile = join(folder, preview ? 'trial-fanpage.json' : 'fanpage.json');
@@ -63,7 +64,12 @@ export function publicPosts(data) {
         u.searchParams.has('access_token')
       )
         continue;
-      link = u.href;
+      // The Facebook app can misroute the numeric alias in Graph permalinks.
+      // Match Facebook's og:url profile, preserving the exact post ID (too large for Number).
+      const postPath = /^\/\d+\/posts\/(\d+)\/?$/.exec(u.pathname);
+      link = postPath && p.id === pageId + '_' + postPath[1]
+        ? 'https://www.facebook.com/' + publicProfileId + '/posts/' + postPath[1] + '/'
+        : u.href;
     } catch {
       continue;
     }

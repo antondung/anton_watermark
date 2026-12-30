@@ -1,7 +1,7 @@
 import { photoRequest, cleanPhotos } from './parish-photos.mjs';
 import { albumCards } from './webapp/parish/public.js';
-import { assignmentPeople, linkMember, memberOps } from './parish-directory.mjs';
-import { directory, importDirectory, parishFile as file } from './parish-records.mjs';
+import { assignmentPeople, linkMember, memberOps, directoryView } from './parish-directory.mjs';
+import { importDirectory, parishFile as file } from './parish-records.mjs';
 import { accountList } from './parish-auth.mjs';
 import {
   changeCommunity,
@@ -14,6 +14,7 @@ import {
 } from './parish-community.mjs';
 import {
   reminderView,
+  pushDeviceCounts,
   dispatchReminders,
   deviceSettings,
   deviceOps,
@@ -350,9 +351,13 @@ export async function parishApi(req, res) {
             }
             return row;
           });
+    const devices = user?.primary ? pushDeviceCounts() : null;
     respond(200, {
       ...auth,
-      ...(user?.primary ? { directory: directory(state), accounts: accountList() } : {}),
+      ...(user?.verified ? { directory: directoryView(state, user) } : {}),
+      ...(user?.primary ? { accounts: accountList().map((a) => ({
+        ...a, pushDevices: a.verified && !a.disabled ? devices.get(a.id) || 0 : 0,
+      })) } : {}),
       ...(user?.team === 'board' ? { candidates: assignmentPeople(state), massDefaults } : {}),
       ...(user?.verified ? { tagPeople: memberTags(user) } : {}),
       revision,
