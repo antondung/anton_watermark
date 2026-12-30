@@ -229,16 +229,21 @@ function noticeButton(n) {
   return `<button ${attrs}><small>${fmt(n.at)}</small><strong>${esc(n.title)}</strong>${esc(n.body)}</button>`;
 }
 export function reminders(s) {
-  return `<div class="sheet reminders"><h3>Phân công của bạn</h3>
+  const waiting = s.user?.verified === false;
+  return `<div class="sheet reminders">${waiting
+    ? `<h3>Chờ xác nhận thành viên</h3>
+      <p>Nhờ Ban Điều hành gắn tài khoản <strong>@${esc(s.user.username)}</strong> với hồ sơ của bạn hoặc duyệt tài khoản để nhận nhắc lịch.</p>
+      ${action('check-membership', 'Kiểm tra trạng thái', 'refresh-cw', 'white-btn')}`
+    : `<h3>Phân công của bạn</h3>
  <details><summary>Lịch nhắc và thông báo</summary>
- <p>Chuông trên web báo khi bạn được nhắc tên, giao việc hoặc phân công. Lịch nhắc trước 6 ngày, 3 ngày và lúc 6 giờ sáng ngày lễ hoặc ngày đến hạn (giờ Việt Nam). Với lễ trước 7 giờ, web nhắc trước lễ một giờ.</p></details>
+ <p>Chuông trên web báo khi bạn được nhắc tên, giao việc hoặc phân công. Lịch nhắc trước 6 ngày, 3 ngày và lúc 6 giờ sáng ngày lễ hoặc ngày đến hạn (giờ Việt Nam). Với lễ trước 7 giờ, web nhắc trước lễ một giờ.</p></details>`}
  <div class="push-panel">
  <small id="pushStatus" role="status">Đang kiểm tra thông báo trên thiết bị…</small>
  ${action('push', 'Bật thông báo trên thiết bị', 'bell', 'soft', 'id="pushToggle" hidden')}
  <div id="pushHelp" hidden>${action('retry-push', 'Kiểm tra lại', 'refresh-cw', 'white-btn')}
  ${action('copy-site', 'Sao chép liên kết', '', 'text-link', 'id="copySite"')}</div>
  </div>
- ${s.notifications.map(noticeButton).join('') || '<p>Chưa có nhắc lịch.</p>'}</div>`;
+ ${waiting ? '' : s.notifications.map(noticeButton).join('') || '<p>Chưa có nhắc lịch.</p>'}</div>`;
 }
 export function pushAdvice(reason, ua = navigator.userAgent, installed = false, touch = navigator.maxTouchPoints) {
   const ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && touch > 1);
@@ -284,12 +289,15 @@ export async function device(timeout = 10000) {
     clearTimeout(timer);
   }
 }
-export async function subscribe(manager, key) {
-  const bytes = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+export async function allowNotifications() {
   const api = window.Notification;
   if (api?.requestPermission && api.permission !== 'granted') {
     const permission = await api.requestPermission();
     if (permission !== 'granted') throw new DOMException('Chưa cấp quyền.', 'NotAllowedError');
   }
+}
+export async function subscribe(manager, key) {
+  const bytes = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+  await allowNotifications();
   return manager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes });
 }

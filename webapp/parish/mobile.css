@@ -139,6 +139,12 @@
     overflow-wrap: anywhere;
   }
 }
+@media (max-width: 480px) {
+  /* The installed app also has a bell when signed out. Keep both access tabs on the login screen. */
+  #hubTop.home #newsBtn:not([hidden]) ~ .guest-actions #signUp {
+    display: none;
+  }
+}
 @media (max-width: 410px) {
   #hubTop.home {
     gap: 2px;

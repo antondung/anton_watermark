@@ -12,6 +12,7 @@ import {
   reminders,
   pushAdvice,
   device,
+  allowNotifications,
   subscribe,
   taskDetail,
 } from './community.js';
@@ -159,6 +160,8 @@ function apply(result) {
     !!result.user?.media !== !!s.user?.media ||
     !!result.user?.verified !== !!s.user?.verified;
   const reload = swapped && !!s.user?.media;
+  const approvedInBell = dialog.open && $('pushToggle') && !s.user?.verified &&
+    result.user?.verified && result.user.id === s.user?.id;
   const notices = JSON.stringify(s.notifications) !== JSON.stringify(result.notifications || []);
   const newNotice =
     !first &&
@@ -232,7 +235,8 @@ function apply(result) {
   if (s.page === 'tasks' && !s.user?.verified) return route('home');
   if ((s.page === 'auth' && s.user) || (['members', 'accounts'].includes(s.page) && !s.user?.primary))
     return route('home');
-  if (notices) {
+  if (approvedInBell) openBell();
+  else if (notices) {
     updateBell();
     if (dialog.open && $('pushToggle')) openBell();
     else if (newNotice && !busy) notify(newNotice.title);
@@ -373,9 +377,15 @@ function updateBell(seen = false) {
   $('newsBtn').classList.toggle('unread', !!ids && ids !== last && !seen);
 }
 let pushManager, subscription, pushCheck = 0;
+const installedApp = () => navigator.standalone || matchMedia('(display-mode: standalone)').matches;
 const enabled = () => subscription && s.pushKeys.includes(subscription.toJSON().keys?.p256dh);
 async function openBell() {
-  if (!s.user) return;
+  if (!s.user) {
+    modal('Thông báo', `<div class="sheet reminders"><p>Đăng nhập trên thiết bị này để xem phân công và bật nhắc lịch.</p>
+      <button class="solid" data-page="auth">Đăng nhập</button>
+      <button class="white-btn" data-page="register">Đăng ký thành viên</button></div>`);
+    return;
+  }
   updateBell(true);
   modal(
     'Thông báo',
@@ -387,8 +397,8 @@ async function openBell() {
   await checkPush();
 }
 function pushHelp(reason) {
-  const installed = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
-  $('pushStatus').textContent = pushAdvice(reason, navigator.userAgent, installed) + ' Bạn vẫn nhận thông báo ở chuông trên web.';
+  $('pushStatus').textContent = pushAdvice(reason, navigator.userAgent, installedApp()) +
+    (s.user?.verified ? ' Bạn vẫn nhận thông báo ở chuông trên web.' : '');
   $('pushHelp').hidden = false;
   $('pushToggle').hidden = reason !== 'dismissed';
   $('copySite').hidden = ['denied', 'dismissed', 'delay'].includes(reason);
@@ -407,6 +417,17 @@ async function checkPush() {
     if (!info) return pushHelp('unsupported');
     pushManager = info.manager;
     subscription = info.subscription;
+    if (!s.user?.verified) {
+      if (window.Notification?.permission === 'granted') {
+        $('pushStatus').textContent = 'Máy đã cho phép thông báo. Sau khi tài khoản được duyệt, chọn “Bật thông báo trên thiết bị” trong chuông để nhận nhắc lịch.';
+        return;
+      }
+      if (!window.Notification?.requestPermission) return pushHelp('unsupported');
+      b.textContent = 'Cho phép thông báo trên máy';
+      b.hidden = b.disabled = false;
+      $('pushStatus').textContent = 'Bạn có thể cấp quyền trên máy ngay và bật nhắc lịch sau khi được duyệt.';
+      return;
+    }
     b.textContent = enabled() ? 'Tắt thông báo trên thiết bị' : 'Bật thông báo trên thiết bị';
     b.hidden = b.disabled = false;
     $('pushStatus').textContent = enabled()
@@ -421,7 +442,11 @@ async function togglePush() {
   if (!b || b.hidden || b.disabled || !pushManager) return;
   b.disabled = true;
   try {
-    if (enabled()) {
+    if (!s.user?.verified) {
+      // Device permission alone never registers an unapproved account with the server.
+      await allowNotifications();
+      if (b.isConnected) await checkPush();
+    } else if (enabled()) {
       if (await mutate({ op: 'unsubscribe', endpoint: subscription.endpoint }, 'Đã tắt thông báo trên thiết bị.'))
         await subscription.unsubscribe();
     } else {
@@ -470,7 +495,7 @@ function draw() {
         .toUpperCase()
     : '';
   account.title = s.user ? s.user.name + ' · ' + groups[s.user.team][0] : '';
-  $('newsBtn').hidden = !s.user?.verified;
+  $('newsBtn').hidden = !s.user && !(s.ready && installedApp() && s.page !== 'auth' && !s.setup);
   if (!Object.hasOwn(pages, s.page)) return;
 
   if (s.error) {
@@ -838,6 +863,14 @@ function handleAction(b) {
       if (confirm(question[a])) mutate({ op: a, post: p.id, version: p.version }, 'Đã cập nhật bảng tin.');
       break;
     }
+    case 'check-membership':
+      b.disabled = true;
+      b.textContent = 'Đang kiểm tra…';
+      return refresh().finally(() => {
+        if (!b.isConnected) return;
+        b.disabled = false;
+        b.textContent = s.error ? 'Mất kết nối · Thử lại' : 'Đang chờ duyệt · Kiểm tra lại';
+      });
     case 'retry-push':
       return checkPush();
     case 'copy-site': {

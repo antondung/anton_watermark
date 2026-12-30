@@ -78,6 +78,9 @@ Quản trị viên cao nhất mở **Bảng tin → Công khai → Kết nối F
 
 ## Nhắc lịch qua chuông và thông báo đẩy
 
+- Sau khi đăng nhập, mở **chuông** trên thanh trên cùng hoặc **Tài khoản → Thông báo và nhắc lịch**. Nếu ứng dụng trên Màn hình chính chưa đăng nhập, bấm chuông để đăng nhập hoặc đăng ký.
+- Nếu thấy **Chờ xác nhận thành viên**, bạn có thể cho phép thông báo trên máy trước. Nhờ quản trị viên gắn đúng tên đăng nhập với hồ sơ trong **Thành viên** hoặc duyệt trong **Quản lý tài khoản**. Sau đó bấm **Kiểm tra trạng thái → Bật thông báo trên thiết bị**. Chỉ cấp quyền trên điện thoại chưa đủ để nhận nhắc lịch.
+
 - Khi lưu phân công **Đàn**, **Bài đọc 1**, **Bài đọc 2** hoặc **Hát đáp ca**, tài khoản mới được chọn nhận thông báo ngay qua chuông và các thiết bị đã bật Web Push. Nếu đúng lúc có lời nhắc định kỳ, hai thông báo được gộp lại. Sửa ghi chú mà giữ nguyên người phục vụ không gửi lại. Tên nhập tay hoặc hồ sơ chưa liên kết chưa thể nhận thông báo.
 - Máy chủ kiểm tra lịch mỗi phút. Chuông và Web Push chỉ nhắc tài khoản đã liên kết, kể cả khi nhiều thành viên có cùng tên. Mỗi người nhận một lời nhắc cho các vai trò của mình trong cùng lễ ở mỗi mốc trước 6 ngày, trước 3 ngày và trong ngày lễ. Khi có người xác nhận đổi lịch, lời nhắc chuyển sang người nhận thay. Công việc có thông báo khi giao, đồng thời được nhắc theo ba mốc trên nếu có thời hạn và chưa hoàn thành. Giờ mặc định là 06 giờ theo giờ Việt Nam. Nếu lễ sớm hơn 07 giờ thì lời nhắc trong ngày đến trước lễ một giờ, sớm nhất là đầu ngày.
 - Chuông trên web lưu lịch sử 30 ngày. Để nhận thêm trên từng thiết bị, đăng nhập, bấm **chuông → Bật thông báo trên thiết bị** rồi cho phép thông báo. Mở cùng mục để tắt. Đăng xuất sẽ hủy nhận tin trên trình duyệt đó. Mở một thông báo để xem chi tiết lễ.

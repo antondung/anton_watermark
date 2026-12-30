@@ -151,6 +151,7 @@ export const directoryForm = () => `<form id="directoryForm"><div class="sheet">
 export function accountView(u) {
   return `<div class="sheet profile"><div><b>${esc(u.name)}</b> · ${esc(u.username)}</div>${u.primary ? '<strong class="access-chip owner">Quản trị cao nhất</strong>' : !u.verified ? '<p class="notice">Chờ quản trị viên duyệt hoặc gắn hồ sơ để vào bảng tin nội bộ.</p>' : badge(u.team) + (u.media ? badge('media') : '')}
  ${u.primary ? '<button type="button" data-page="members" class="white-btn">Quản lý thành viên</button><button type="button" data-page="accounts" class="white-btn">Quản lý tài khoản</button>' : ''}
+ ${action('news', 'Thông báo và nhắc lịch', 'bell', 'white-btn')}
  ${action('password', 'Đổi mật khẩu', 'lock-keyhole', 'white-btn')}
  ${action('logout', 'Đăng xuất', '', 'danger-link')}</div>`;
 }
