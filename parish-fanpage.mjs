@@ -13,6 +13,7 @@ const configFile = join(folder, preview ? 'trial-fanpage.json' : 'fanpage.json')
 const period = 5 * 60_000;
 const fields =
   'id,from{id},message,created_time,permalink_url,is_published,is_hidden,privacy,targeting,full_picture,attachments{media_type,media,subattachments{media}}';
+const galleryFields = fields.replace('subattachments{', 'subattachments.limit(100){');
 const hmac = (key, value) => createHmac('sha256', key).update(value).digest('hex');
 const equal = (a, b) => {
   const x = Buffer.from(a || ''),
@@ -76,13 +77,15 @@ export function publicPosts(data) {
     const images = new Set();
     const add = (src) => {
       const safe = mediaURL(src);
-      if (safe && images.size < 4) images.add(safe);
+      if (safe) images.add(safe);
     };
     let video = false;
     for (const a of p.attachments?.data || []) {
       if (a.media_type === 'video') video = true;
-      for (const part of a.subattachments?.data || []) add(part.media?.image?.src);
-      if (!images.size) add(a.media?.image?.src);
+      const parts = a.subattachments?.data || [];
+      if (parts.length) {
+        for (const part of parts) add(part.media?.image?.src);
+      } else add(a.media?.image?.src);
     }
     if (!images.size) add(p.full_picture);
     posts.set(p.id, {
@@ -91,7 +94,7 @@ export function publicPosts(data) {
       link,
       video,
       images: [...images],
-      text: typeof p.message === 'string' ? p.message.slice(0, 8000) : '',
+      text: typeof p.message === 'string' ? p.message.slice(0, 64000) : '',
     });
   }
   return [...posts.values()].sort((a, b) => b.created - a.created);
@@ -130,7 +133,12 @@ async function api(config, path, params, post = false) {
   return data;
 }
 async function fetchPosts(config) {
-  const result = await api(config, pageId + '/published_posts', { fields, limit: '25' });
+  const load = (fields) => api(config, pageId + '/published_posts', { fields, limit: '25' });
+  // Retain the original query if Graph rejects a larger nested response.
+  const result = await load(galleryFields).catch((err) => {
+    if (err.status !== 502) throw err;
+    return load(fields);
+  });
   if (!Array.isArray(result.data)) throw error(502, 'Meta trả về danh sách không hợp lệ.');
   return { posts: publicPosts(result.data), checked: result.data.length, at: Date.now() };
 }

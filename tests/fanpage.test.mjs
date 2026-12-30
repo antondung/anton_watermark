@@ -63,6 +63,37 @@ test('Only eligible Page posts, safe links and selected fields appear on the pub
     assert.deepEqual(publicPosts([{ ...post, ...change }]), []);
 });
 
+test('Public stories retain all safe photos beyond the five-tile preview and the complete caption', async () => {
+  const { publicPosts } = await import('../parish-fanpage.mjs');
+  const { publicPage, attachment, postText } = await import('../webapp/parish/wall.js');
+  const media = (src) => ({ media: { image: { src } } });
+  const sources = Array.from({ length: 14 }, (_, i) => 'https://scontent.fbcdn.net/p' + i + '.jpg');
+  const children = sources.slice(0, 12).map(media);
+  children.push(media(sources[0]), media('https://other.example/post.jpg'),
+    media('https://scontent.fbcdn.net/no.jpg?access_token=secret'));
+  const text = '<script>bad()</script>' + 'Cecilia '.repeat(1050) + 'Kết thúc';
+  const [item] = publicPosts([{ ...post, message: text, attachments: { data: [
+    { ...media('https://scontent.fbcdn.net/cover.jpg'), subattachments: { data: children } },
+    ...sources.slice(12).map(media),
+  ] } }]);
+  assert.deepEqual(item.images, sources);
+  assert.equal(item.text, text);
+  const html = publicPage({ posts: [], fanpagePosts: [item] });
+  assert.match(html, /&lt;script&gt;bad\(\)&lt;\/script&gt;/);
+  assert.match(html, /Kết thúc/);
+  assert.match(html, /aria-expanded="false".*Xem thêm/);
+  assert.doesNotMatch(html, /<script>|secret|<a[^>]*><img/);
+  assert.match(html, /Xem bài gốc/);
+  assert.equal(postText({ text: '' }), '');
+  for (const count of [0, 1, 2, 3, 4, 5, 6, 14]) {
+    const gallery = attachment({ id: 'story', images: sources.slice(0, count) });
+    assert.equal((gallery.match(/data-action="show-photo"/g) || []).length, Math.min(count, 5));
+    if (count > 5) assert.ok(gallery.includes('<span>+' + (count - 5) + '</span>'));
+    else assert.doesNotMatch(gallery, /<span>\+/);
+  }
+  assert.match(attachment({ id: 'local', photos: ['sample'] }), /src="\/api\/parish\/photos\/sample"/);
+});
+
 test('Owner connects a single Page, verified hooks trigger a fresh snapshot, local posts stay separate', async (t) => {
   const { handleRequest } = await import('../server.mjs');
   const server = createServer(handleRequest).listen(0, '127.0.0.1');
@@ -105,7 +136,7 @@ test('Owner connects a single Page, verified hooks trigger a fresh snapshot, loc
   let me = 'other',
     data = [post],
     registered = false,
-    fail = false;
+    fail = false, rejectExpansion = false;
   t.mock.method(globalThis, 'fetch', async (url, opts) => {
     assert.equal(url.origin, 'https://graph.facebook.com');
     assert.equal(opts.headers.Authorization, 'Bearer ' + token);
@@ -120,6 +151,9 @@ test('Owner connects a single Page, verified hooks trigger a fresh snapshot, loc
       return Response.json({ success: true });
     }
     assert.ok(url.pathname.endsWith('/' + id + '/published_posts'));
+    const expanded = url.searchParams.get('fields').includes('subattachments.limit(100)');
+    if (rejectExpansion && expanded) return Response.json({ error: { code: 100 } }, { status: 400 });
+    assert.equal(expanded, !rejectExpansion);
     assert.equal(
       url.searchParams.get('appsecret_proof'),
       createHmac('sha256', secret).update(token).digest('hex'),
@@ -136,6 +170,10 @@ test('Owner connects a single Page, verified hooks trigger a fresh snapshot, loc
   const response = JSON.stringify([config, await feed(), await (await request(api)).json()]);
   assert.ok(!response.includes(token) && !response.includes(secret));
   assert.equal((await feed())[0].text, 'A');
+  rejectExpansion = true;
+  assert.ok((await manage('sync')).ok);
+  assert.equal((await feed())[0].text, 'A');
+  rejectExpansion = false;
   assert.equal((await manage('subscribe')).status, 409);
   const check = hook + '?hub.mode=subscribe&hub.challenge=123&hub.verify_token=';
   assert.equal((await request(check + 'bad')).status, 403);

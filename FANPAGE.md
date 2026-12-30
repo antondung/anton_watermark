@@ -33,7 +33,9 @@ Dùng tài khoản Facebook của bạn có quyền quản lý Trang. Nếu cầ
 
 - Nếu ứng dụng Facebook trên điện thoại báo không hiển thị nội dung, chọn **Sao chép** cạnh liên kết bài viết và dán vào Safari hoặc Chrome. Kiểm tra quyền xem bài với tài khoản Facebook đang dùng trên điện thoại.
 
-- Website đối chiếu tối đa 25 [bài đã đăng gần nhất](https://developers.facebook.com/docs/graph-api/reference/page/published_posts/). Chỉ hiển thị bài do chính Trang đăng và được Meta xác nhận công khai, chưa ẩn và không giới hạn đối tượng. Mỗi bài có thể hiện tối đa 4 ảnh xem trước. Video và Reels mở trên Facebook khi bấm vào bài gốc nếu Meta trả về bài đó.
+- Website đối chiếu tối đa 25 [bài đã đăng gần nhất](https://developers.facebook.com/docs/graph-api/reference/page/published_posts/). Chỉ hiển thị bài do chính Trang đăng và được Meta xác nhận công khai, chưa ẩn và không giới hạn đối tượng.
+- Bài dài hiển thị trước 5 dòng. Bấm **Xem thêm** hoặc **Thu gọn** để thay đổi. Bảng tin xếp tối đa 5 ảnh xem trước, ô cuối cho biết còn bao nhiêu ảnh. Bấm ảnh để xem toàn màn hình, phóng to, chọn ảnh nhỏ, vuốt ngang hoặc dùng phím mũi tên.
+- Máy chủ yêu cầu tối đa 100 ảnh con mỗi nhóm và dùng truy vấn mặc định nếu Meta từ chối phản hồi lớn. Trình xem chỉ có những ảnh Meta cung cấp. Liên kết bài gốc và video vẫn mở trên Facebook.
 - Khi đồng bộ thành công, bài sửa được cập nhật theo ID. Bài ẩn, đã xóa hoặc ra khỏi danh sách sẽ biến mất khỏi web. Bài trên web, Bảng tin nội bộ, bình luận và lượt thích không được gửi sang Meta.
 - Nếu số bài hiển thị là 0, kiểm tra ID, phạm vi công khai của bài, quyền ứng dụng và hạn của mã. Nếu hết hạn, lấy lại mã và nhập trong **Cập nhật mã kết nối**. Khi mất kết nối tạm thời, máy chủ chỉ hiển thị bản đồng bộ gần nhất trong tối đa 30 phút.
 - **Ngắt kết nối** xóa cấu hình và bài đồng bộ trên website. Nếu dừng hẳn, gỡ đăng ký Webhook và thu hồi quyền ứng dụng bên Meta. Bài trên Facebook được giữ nguyên.

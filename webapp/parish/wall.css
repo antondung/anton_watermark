@@ -57,26 +57,46 @@
   min-height: 42px;
   font-size: 13px;
 }
-.fb-images {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px;
-  border-radius: 12px;
+.wall-stream > article {
+  --story-padding: 20px;
+  scroll-margin-top: 92px;
+  grid-template-columns: minmax(0, 1fr);
   overflow: hidden;
-  margin-bottom: 0;
 }
-.fb-images img {
-  width: 100%;
-  height: 100%;
-  aspect-ratio: 1.25;
-  object-fit: cover;
+.wall-stream .story-copy p {
+  font-size: 15px;
+  line-height: 1.55;
 }
-.fb-images img:only-child, .fb-images img:first-child:nth-last-child(3) {
-  grid-column: 1/-1;
-  aspect-ratio: auto;
-  max-height: 62vh;
-  object-fit: contain;
-  background: var(--surface-soft);
+.story-copy:not(.expanded) p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  line-clamp: 5;
+  overflow: hidden;
+}
+.hub .story-copy button {
+  font-size: 14px;
+  font-weight: 680;
+  color: var(--primary);
+  padding-block: 6px;
+  margin-bottom: -5px;
+}
+.hub .story-copy button:hover {
+  text-decoration: underline;
+}
+.wall-stream .wall-gallery {
+  margin-inline: calc(0px - var(--story-padding));
+  border-radius: 0;
+}
+.wall-stream .wall-gallery + :is(.fb-actions, .actions) {
+  border: 0;
+  padding-top: 0;
+}
+@media (max-width: 680px) {
+  .wall-stream > article { --story-padding: 16px; }
+  .hub .fb-story .post-meta > span { display: none; }
+  .hub .fb-story .post-author strong { font-size: 14px; }
+  .hub .fb-actions a { font-size: 13px; }
 }
 #fanpageForm .sheet {
   grid-template-columns: minmax(0, 1fr);
@@ -236,6 +256,7 @@
 .wall-aside,
 .wall-stream {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 17px;
   min-width: 0;
 }
@@ -358,7 +379,7 @@
 #storyPhotos > div {
   position: relative;
   overflow: hidden;
-  aspect-ratio: 1.25;
+  min-height: 0;
   min-width: 0;
   background: var(--surface-soft);
   padding: 0;
@@ -375,46 +396,210 @@
 #storyPhotos > div {
   aspect-ratio: 1;
 }
-.hub .wall-gallery.count-1 {
-  grid-template-columns: 1fr;
+.wall-gallery {
+  gap: 3px;
+  background: #fff;
 }
-.hub .wall-gallery.count-1 button {
-  aspect-ratio: auto;
+.wall-gallery.count-1 {
+  grid-template-columns: 1fr;
 }
 .wall-gallery.count-1 img {
   height: auto;
-  max-height: 630px;
+  max-height: min(76vh, 820px);
   object-fit: contain;
 }
-.hub .wall-gallery.count-3 button:first-child {
-  grid-row: span 2;
-  aspect-ratio: auto;
-}
-.wall-gallery.count-3 button:first-child img {
+.wall-gallery:not(.count-1) img {
   position: absolute;
   inset: 0;
+}
+.wall-gallery.count-2 { aspect-ratio: 1.8; }
+.wall-gallery.count-2.portrait { aspect-ratio: 1.35; }
+.wall-gallery.count-2.wide {
+  grid-template: repeat(2, 1fr) / 1fr;
+  aspect-ratio: 0.96;
+}
+.wall-gallery.count-3 {
+  grid-template-rows: 3fr 2fr;
+  aspect-ratio: 1.04;
+}
+.wall-gallery.count-3:not(.portrait) button:first-child {
+  grid-column: 1 / -1;
+}
+.wall-gallery.count-3.portrait {
+  grid-template: repeat(2, 1fr) / 3fr 2fr;
+  aspect-ratio: 1.16;
+}
+.wall-gallery.count-3.portrait button:first-child {
+  grid-row: 1 / -1;
+}
+.wall-gallery.count-4 {
+  grid-template-rows: repeat(2, 1fr);
+  aspect-ratio: 1.33;
+}
+.wall-gallery.count-4.portrait {
+  grid-template: repeat(3, 1fr) / 2fr 1fr;
+  aspect-ratio: 1.05;
+}
+.wall-gallery.count-4.portrait button:first-child {
+  grid-row: 1 / -1;
+}
+.wall-gallery.count-5 {
+  grid-template: 3fr 2fr / repeat(6, 1fr);
+  aspect-ratio: 1.32;
+}
+.wall-gallery.count-5 button { grid-column: span 2; }
+.wall-gallery.count-5 button:nth-child(-n+2) { grid-column: span 3; }
+.wall-gallery.count-5.portrait {
+  aspect-ratio: 1;
+}
+.hub :is(.wall-gallery, .wall-album) button:focus-visible {
+  outline-offset: -4px;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :is(.wall-gallery, .wall-album) img { transition: transform 220ms ease-out; }
+  :is(.wall-gallery, .wall-album) button:hover img { transform: scale(1.025); }
+}
+.hub .photo-unavailable {
+  min-height: 68px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.photo-unavailable img { display: none; }
+.photo-unavailable::before {
+  content: "Tải lại ảnh";
 }
 .wall-gallery button span {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
-  font-size: 24px;
-  background: #0b1f2477;
+  font-size: clamp(22px, 3.4vw, 38px);
+  font-weight: 650;
+  background: #06141782;
   color: #fff;
 }
-#hubDialog:has(.photo-stage) {
-  width: min(95vw, 1040px);
+/* View full photos without leaving the current post. */
+#hubDialog[open]:has(.wall-viewer) {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+  border-radius: 0;
+  background: #0c1012;
+  color: white;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+#hubDialog:has(.wall-viewer) header {
+  background: transparent;
+  border: 0;
+  padding: 9px 16px;
+}
+#hubDialog:has(.wall-viewer) header h2 {
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+#hubDialog:has(.wall-viewer) :is(.bare, .zoom-photo, .photo-retry, [data-step]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #32383b;
+  color: white;
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 50px;
+}
+#hubDialog .zoom-photo, #hubDialog .photo-retry {
+  padding: 0 17px;
+  font-size: 14px;
+  font-weight: 600;
+  gap: 8px;
+  margin-left: auto;
+}
+#hubDialog:has(.wall-viewer) button:hover { background: #485154; }
+#hubDialog .wall-viewer [hidden] { display: none; }
+.wall-viewer {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+}
+.viewer-frame {
+  position: relative;
+  min-height: 0;
+  user-select: none;
+  -webkit-user-select: none;
 }
 .photo-stage {
-  background: #111b1e;
-  display: grid;
-  place-items: center;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: pan-y pinch-zoom;
 }
 .photo-stage img {
-  max-height: calc(90dvh - 160px);
-  max-width: 100%;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  display: block;
   object-fit: contain;
+  cursor: zoom-in;
+}
+.photo-stage.zoomed {
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: auto;
+}
+.photo-stage.zoomed img { width: 200%; height: 200%; cursor: zoom-out; }
+.photo-loading, .photo-retry, .wall-viewer [data-step] {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.photo-loading, .photo-retry { left: 50%; transform: translate(-50%, -50%); }
+#hubDialog .wall-viewer [data-step] {
+  background: #10191dbd;
+  border: 1px solid #ffffff45;
+  backdrop-filter: blur(8px);
+}
+.wall-viewer [data-step="-1"] { left: clamp(6px, 1.6vw, 30px); }
+.wall-viewer [data-step="1"] { right: clamp(6px, 1.6vw, 30px); }
+.wall-viewer [data-step] .glyph { width: 25px; height: 25px; }
+.wall-viewer .photo-strip {
+  position: relative;
+  display: flex;
+  justify-self: center;
+  max-width: 100%;
+  gap: 6px;
+  padding: 14px 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+#hubDialog .photo-strip button {
+  flex: 0 0 auto;
+  width: clamp(48px, 6vw, 70px);
+  aspect-ratio: 1;
+  border-radius: 9px;
+  overflow: hidden;
+  opacity: .63;
+  background: #31393d;
+}
+.photo-strip img { width: 100%; height: 100%; display: block; object-fit: cover; }
+#hubDialog .photo-strip button[aria-current="true"] {
+  outline: 2px solid #ffdd94;
+  outline-offset: 1px;
+  opacity: 1;
+}
+#hubDialog .photo-strip button:hover { opacity: 1; }
+@media (max-height: 480px) {
+  .wall-viewer .photo-strip { display: none; }
+  #hubDialog:has(.wall-viewer) header { padding-block: 3px; }
 }
 .publish-policy,
 .public-reply {

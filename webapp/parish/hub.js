@@ -1,4 +1,4 @@
-import { storyForm, storyCommand, addImages, tagInput, photoView } from './wall.js';
+import { storyForm, storyCommand, addImages, tagInput, mountWall, openPhoto, togglePostText } from './wall.js';
 import { pageAt, publicLinks, publicPages, siteOrigin } from './public.js';
 import { accountsPage, accountRows, accountSettings, addProfileForm, profileData, grantOf } from './admin.js';
 import {
@@ -606,12 +606,8 @@ function draw() {
   if (!s.user && Object.hasOwn(publicPages, s.page) && (s.page !== 'community' || s.wall === 'public'))
     main.insertAdjacentHTML('beforeend', publicLinks(s.page));
   if (s.page === 'readings') mountReader(s);
-  if (s.page === 'community' && s.wall === 'public') {
-    refreshFanpage();
-    main.querySelectorAll('.fb-images img').forEach(img => {
-      img.onerror = () => img.remove();
-    });
-  }
+  mountWall(main);
+  if (s.page === 'community' && s.wall === 'public') refreshFanpage();
   if (focus && $(active.id)) {
     $(active.id).focus({ preventScroll: true });
     $(active.id).setSelectionRange(...focus);
@@ -836,7 +832,9 @@ function handleAction(b) {
     if (dialog.open) dialog.close();
     return notify('Mục này không còn trong danh sách.');
   }
-  const p = s.posts.find((post) => post.id === b.dataset.post);
+  if (a === 'post-text') return togglePostText(b);
+  const p = s.posts.find((post) => post.id === b.dataset.post) ||
+    (a === 'show-photo' && s.fanpagePosts.find((post) => post.id === b.dataset.post));
   if (b.dataset.post && !p) return notify('Không tìm thấy bài viết.');
   if (a === 'view-task' || (a === 'edit-task' && !canManageTasks(s.user)))
     return modal(r.title, taskDetail(r, s.user), r);
@@ -875,7 +873,7 @@ function handleAction(b) {
     case 'jump-post':
       return jumpPost(p.id);
     case 'show-photo':
-      return modal('Xem ảnh', photoView(p, Number(b.dataset.index)), p);
+      return openPhoto(p, Number(b.dataset.index), dialog, modal);
     case 'share-post': {
       const url = location.origin + publicPages.community.path + '#community/' + p.id;
       navigator.clipboard?.writeText(url).then(

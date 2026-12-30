@@ -1,4 +1,4 @@
-import { wallHeader, publicPage, attachment, tagPicker, tagged } from './wall.js';
+import { wallHeader, publicPage, postText, attachment, tagPicker, tagged } from './wall.js';
 import {
   esc, icon, action, empty, shortDate, teams, states, readingLink, taskActions, canManageTasks,
 } from './views.js';
@@ -136,7 +136,7 @@ function postCard(p, u) {
  <div class="post-meta">${pub ? '<img class="wall-avatar" src="./assets/icon-192.png" alt="">' : `<span class="person-icon">${icon(isInbox(p.type) ? 'lock-keyhole' : 'user-round')}</span>`}
  <div class="post-author"><strong>${esc(p.name || 'Ẩn danh')}</strong><small>${fmt(p.created)}${p.updated ? ' · Đã sửa' : ''}</small></div>
  <span>${pub ? (p.event ? 'Sự kiện' : 'Công khai') : kinds[p.type]}</span></div>
- ${p.slot ? swapSummary(p) : ''}${p.text ? `<p>${esc(p.text)}</p>` : ''}
+ ${p.slot ? swapSummary(p) : ''}${pub ? postText(p) : p.text ? `<p>${esc(p.text)}</p>` : ''}
  ${tagged(p.tags)}${attachment(p)}
  ${p.slot || !open(p) ? `<div class="post-state ${p.status === 'approved' ? 'swap-complete' : ''}">${invited ? (p.declinedByMe ? 'Bạn đã từ chối · Vẫn tìm người nhận' : 'Bạn được nhờ đổi lịch') : statuses[p.status]}${p.approvedBy ? ' · ' + esc(p.approvedBy) : ''}</div>` : ''}
  ${p.replies.length ? `<div class="reply-preview"><b>${esc(p.replies.at(-1).name || 'Ghi chú nội bộ')}</b> ${esc(p.replies.at(-1).text)}</div>` : ''}
