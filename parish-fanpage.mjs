@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import { authorize, connection, denied, error, folder, preview, store } from './parish-auth.mjs';
 import { siteOrigin } from './webapp/parish/public.js';
 
-const pageId = '61576388163787';
+// Graph /me/accounts returns the Page ID. Facebook redirects its public link to profile 61576388163787.
+const pageId = '580172608523614';
 const graph = 'https://graph.facebook.com/v27.0/';
 const base = '/api/parish/fanpage';
 const configFile = join(folder, preview ? 'trial-fanpage.json' : 'fanpage.json');
@@ -183,7 +184,7 @@ async function operate(cmd) {
     const next = { page: pageId, token, secret };
     const me = await api(next, 'me', { fields: 'id,name' });
     if (me.id !== pageId)
-      throw error(422, 'Mã này không thuộc Fanpage ' + pageId + '. Hãy chọn đúng Trang trong Meta.');
+      throw error(422, 'Hãy chọn Fanpage Giới trẻ Thượng Thụy trong “Người dùng hoặc Trang” và dùng mã Trang có ID ' + pageId + '.');
     next.name = me.name;
     if (secret) {
       const same = secret === config?.secret;

@@ -11,7 +11,8 @@ const folder = mkdtempSync(join(tmpdir(), 'gxtt-feed-'));
 process.env.LOCAL_PREVIEW = '1';
 process.env.PARISH_DATA_DIR = folder;
 test.after(() => rmSync(folder, { recursive: true, force: true }));
-const id = '61576388163787';
+const id = '580172608523614';
+const publicProfileId = '61576388163787';
 const post = {
   id: id + '_43',
   from: { id },
@@ -40,6 +41,7 @@ test('Only eligible Page posts, safe links and selected fields appear on the pub
   );
   for (const change of [
     { from: { id: 'other' } },
+    { from: { id: publicProfileId }, id: publicProfileId + '_43' },
     { from: null },
     { id: '2_3' },
     { is_published: false },
@@ -105,6 +107,7 @@ test('Owner connects a single Page, verified hooks trigger a fresh snapshot, loc
     if (fail) return Response.json({ error: { code: 190, message: token } }, { status: 400 });
     if (url.pathname.endsWith('/me')) return Response.json({ id: me, name: 'Page' });
     if (url.pathname.endsWith('/subscribed_apps')) {
+      assert.ok(url.pathname.endsWith('/' + id + '/subscribed_apps'));
       assert.equal(opts.method, 'POST');
       assert.equal(opts.body.get('subscribed_fields'), 'feed');
       registered = true;
@@ -118,8 +121,11 @@ test('Owner connects a single Page, verified hooks trigger a fresh snapshot, loc
     return Response.json({ data, paging: { next: token } });
   });
   assert.equal((await manage('connect', { token, secret })).status, 422);
+  me = publicProfileId;
+  assert.equal((await manage('connect', { token, secret })).status, 422);
   me = id;
   const config = await (await manage('connect', { token, secret })).json();
+  assert.equal(config.page, id);
   assert.ok(config.connected && config.verifyToken);
   const response = JSON.stringify([config, await feed(), await (await request(api)).json()]);
   assert.ok(!response.includes(token) && !response.includes(secret));

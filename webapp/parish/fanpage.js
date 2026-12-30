@@ -7,7 +7,7 @@ function panel(state) {
   const when = lastSync && new Date(lastSync).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
   return `<form id="fanpageForm" autocomplete="off"><div class="sheet">
     <section class="fb-summary">
-      <strong>${connected ? esc(name) : 'Chưa kết nối'} · ${esc(page)}</strong>
+      <strong>${connected ? esc(name) : 'Chưa kết nối'} · ID Trang trên Graph API ${esc(page)}</strong>
       <p>${
         connected
           ? webhook
@@ -22,7 +22,8 @@ function panel(state) {
     <details ${connected ? '' : 'open'}><summary>${connected ? 'Cập nhật mã kết nối' : 'Cấp quyền đọc bài viết'}</summary>
       <p>Dùng tài khoản quản lý Trang để chọn ứng dụng của nhóm trong
         <a href="https://developers.facebook.com/tools/explorer/" target="_blank" rel="noopener noreferrer">Graph API Explorer ${icon('arrow-up-right')}</a>.
-        Cấp pages_show_list, pages_read_engagement và pages_manage_metadata nếu dùng Webhook. Chọn đúng Trang để lấy Page Access Token.</p>
+        Cấp pages_show_list, pages_read_engagement và pages_manage_metadata nếu dùng Webhook.
+        Trong “Người dùng hoặc Trang”, chọn Fanpage Giới trẻ Thượng Thụy. Chạy <code>me?fields=id,name</code> để kiểm tra ID Trang trước khi sao chép mã.</p>
       <label>Page Access Token<input name="token" type="password" autocomplete="new-password" maxlength="4096"
         placeholder="${connected ? 'Để trống để giữ mã hiện tại' : 'Dán mã truy cập Trang'}" ${connected ? '' : 'required'}></label>
       <label>App Secret · dùng cho Webhook<input name="secret" type="password" autocomplete="new-password" maxlength="32"
