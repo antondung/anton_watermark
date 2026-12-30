@@ -32,10 +32,18 @@ export function formTask(r = {}, filter = '', status = 'todo', user, accounts = 
   const selected = available.filter((u) => r.assignees?.includes(u.id));
   const missing = selected.length < (r.assignees?.length || 0);
   const owner = missing ? selected.map((u) => u.name).join(', ') : r.owner;
+  const everyone = r.id ? r.everyone : filter === 'everyone';
+  const done = (r.status ?? status) === 'done';
   return `<form id="taskForm">
 <div class="sheet">
  ${text('Tên công việc', 'title', r.title, 'Việc cần thực hiện', 150, true)}
- <fieldset class="team-select"><legend>Ban phụ trách <small>Chọn một hoặc nhiều ban</small></legend>
+ <div class="task-audience">
+   <label><input type="checkbox" name="everyone" ${everyone ? 'checked' : ''}><span>Giao cho toàn giới trẻ
+   <small>Hiện trong mục Của tôi của mọi thành viên. Chỉ người được chọn đích danh nhận thông báo.</small></span></label>
+   <label id="pinOption" ${everyone && !done ? '' : 'hidden'}><input type="checkbox" name="pinned" ${r.pinned ? 'checked' : ''}>
+     ${icon('pin')}Ghim lên đầu đến khi hoàn thành</label>
+ </div>
+ <fieldset class="team-select"><legend>Ban phụ trách <small id="teamHint">${everyone ? 'Không bắt buộc' : 'Chọn một hoặc nhiều ban'}</small></legend>
  ${Object.entries(teams)
    .map(
      ([id, [name, symbol]]) =>
@@ -199,6 +207,8 @@ export function formData(form) {
   const item = Object.fromEntries(data);
   if (form.id === 'taskForm') {
     item.kind = 'task';
+    item.everyone = data.has('everyone');
+    item.pinned = item.everyone && item.status !== 'done' && data.has('pinned');
     item.teams = data.getAll('teams');
     item.assignees = data.getAll('assignees');
   } else {
@@ -252,7 +262,7 @@ export function resultRows(items, write = false) {
         (
           r,
         ) => `<button type="button" data-action="${r.kind === 'task' ? (write ? 'edit-task' : 'view-task') : 'view-mass'}" data-id="${r.id}">
- ${icon(r.kind === 'task' ? 'square-check-big' : 'church')}<span><strong>${esc(r.title)}</strong><small>${shortDate(r.date)} · ${r.kind === 'task' ? r.teams.map((t) => teams[t][0]).join(', ') : (r.time || 'Chưa có giờ') + ' ' + esc(r.place)}</small></span>${icon('chevron-right')}</button>`,
+ ${icon(r.kind === 'task' ? 'square-check-big' : 'church')}<span><strong>${esc(r.title)}</strong><small>${shortDate(r.date)} · ${r.kind === 'task' ? (r.everyone ? 'Toàn giới trẻ' : r.teams.map((t) => teams[t][0]).join(', ')) : (r.time || 'Chưa có giờ') + ' ' + esc(r.place)}</small></span>${icon('chevron-right')}</button>`,
       )
       .join('') || '<p class="void">Không tìm thấy kết quả.</p>'
   );

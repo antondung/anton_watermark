@@ -1,6 +1,6 @@
 import { wallHeader, publicPage, postText, attachment, tagPicker, tagged } from './wall.js';
 import {
-  esc, icon, action, empty, shortDate, teams, states, readingLink, taskActions, canManageTasks,
+  esc, icon, action, empty, shortDate, teamTags, states, readingLink, taskActions, canManageTasks, openSwapFor,
 } from './views.js';
 export const slots = { readers: 'Bài đọc 1', reader2: 'Bài đọc 2', psalm: 'Hát đáp ca' };
 export const isInbox = (type) => ['complaint', 'proposal'].includes(type);
@@ -52,8 +52,8 @@ const end = (title, disabled = false) =>
   `<footer>${action('close', 'Hủy', '', 'white-btn')}<button type="submit" class="solid" ${disabled ? 'disabled' : ''}>${title}</button></footer>`;
 
 export function taskDetail(r, user) {
-  return `<div class="sheet task-info"><div class="tags">${r.teams.map((id) => `<span class="team ${id}">${teams[id][0]}</span>`).join(' ')}</div><p>${states[r.status]} · ${shortDate(r.date)}</p>
- <div><b>Người phụ trách</b><p>${esc(r.owner || 'Chưa phân công')}</p></div>
+  return `<div class="sheet task-info">${teamTags(r)}<p>${states[r.status]} · ${shortDate(r.date)}</p>
+ <div><b>Người phụ trách</b><p>${esc(r.owner || (r.everyone ? 'Tất cả thành viên' : 'Chưa phân công'))}</p></div>
  <div><b>Ghi chú</b><p>${esc(r.note || 'Chưa có ghi chú')}</p></div></div>
  ${canManageTasks(user) ? '<footer>' + taskActions(r) + '</footer>' : ''}`;
 }
@@ -160,19 +160,14 @@ function swapGuide() {
 }
 const upcoming = (s) =>
   s.masses.filter((m) => Date.parse(m.date + 'T' + (m.time || '23:59') + ':00+07:00') > Date.now());
-function dutyOptions(s, onlyMine, initial, exclude) {
+function availableDuties(s, onlyMine, initial, exclude) {
   return upcoming(s)
     .filter((m) => m.id !== exclude && (!initial || m.id === initial))
     .flatMap((m) =>
       Object.entries(slots)
         .filter(
           ([f]) =>
-            !s.posts.some(
-              (p) =>
-                p.slot &&
-                open(p) &&
-                [p.slot, p.exchange].some((slot) => slot?.massId === m.id && slot.field === f),
-            ) &&
+            !openSwapFor(s.posts, m.id, f) &&
             m[f] &&
             (onlyMine
               ? m.links?.[f] === s.user.id
@@ -180,22 +175,37 @@ function dutyOptions(s, onlyMine, initial, exclude) {
                 !m.links[f].startsWith('person-') &&
                 (s.user.team === 'board' || m.links[f] === s.user.id)),
         )
-        .map(
-          ([field, title]) =>
-            `<option value="${m.id}/${field}" data-version="${m.version}" data-account="${m.links[field]}">${title} · ${esc(label(m))}${onlyMine ? '' : ' · ' + esc(m[field])}</option>`,
-        ),
-    )
-    .join('');
+        .map(([field, title]) => ({ mass: m, field, title })),
+    );
 }
-export function compose(s, type, initial) {
+function dutyOptions(duties, onlyMine = false) {
+  return duties.map(({ mass: m, field, title }) =>
+    `<option value="${m.id}/${field}" data-version="${m.version}" data-account="${m.links[field]}">${title} · ${esc(label(m))}${onlyMine ? '' : ' · ' + esc(m[field])}</option>`
+  ).join('');
+}
+function dutyChoice(s, initial, field) {
+  const duties = availableDuties(s, !!field, initial);
+  if (field) {
+    // A shortcut must never fall back to a different duty, even for a board member.
+    const selected = duties.find((d) => d.mass.id === initial && d.field === field);
+    if (!selected) return '';
+    const { mass, title } = selected;
+    return `<input type="hidden" name="duty" value="${esc(mass.id)}/${field}" data-version="${mass.version}">
+      <div class="duty" id="dutyPreview"><strong>${title}</strong><span>${esc(label(mass))}</span></div>`;
+  }
+  return duties.length
+    ? `<label>Phần phục vụ cần đổi<select required name="duty"><option value="">Chọn ngày và phần phục vụ</option>${dutyOptions(duties)}</select></label><p id="dutyPreview" class="notice" hidden></p>`
+    : '';
+}
+export function compose(s, type, initial, field) {
   const swap = type === 'swap',
-    options = swap ? dutyOptions(s, false, initial) : '';
+    options = swap ? dutyChoice(s, initial, field) : '';
   return `<form id="postForm" data-type="${type}"><div class="sheet">
  ${isInbox(type) ? '<p class="notice">Chỉ Ban Điều hành xem được nội dung sau khi gửi. Hệ thống không lưu tên hay tài khoản người gửi cùng lời nhắn. Hãy bỏ thông tin có thể nhận ra bạn trong nội dung.</p>' : ''}
  ${
    swap
      ? options
-       ? `<label>Phần phục vụ cần đổi<select required name="duty"><option value="">Chọn ngày và phần phục vụ</option>${options}</select></label><p id="dutyPreview" class="notice" hidden></p>
+       ? `${options}
  <p>Bạn có thể nhờ đích danh hoặc để mọi thành viên nhận thay. Người xác nhận đầu tiên sẽ nhận phần này ngay và có thể đổi lại một buổi của họ. Bạn sẽ được báo khi có người đồng ý hoặc từ chối.</p>${tagPicker(s, [], true)}`
        : '<p class="notice">Không có phần đọc hoặc đáp ca khả dụng. Kiểm tra liên kết tài khoản hoặc xem yêu cầu đã đăng trong mục Đổi lịch.</p>'
      : ''
@@ -204,7 +214,7 @@ export function compose(s, type, initial) {
  </div>${swap && !options ? '<footer>' + action('close', 'Đóng', '', 'white-btn') + '</footer>' : end(isInbox(type) ? 'Gửi ẩn danh' : swap ? 'Đăng ký đổi lịch' : 'Đăng lên bảng tin')}</form>`;
 }
 export function offer(s, p) {
-  return `<form id="offerForm"><div class="sheet">${slotText(p.slot, s.user.name)}<label>Bạn muốn<select name="duty"><option value="">Nhận thay buổi này</option>${dutyOptions(s, true, null, p.slot.massId)}</select></label><p id="exchangePreview" class="notice" hidden></p><p>Lịch và lời nhắc sẽ cập nhật ngay khi bạn xác nhận. Cả hai bên đều nhận được thông báo.</p></div>${end('Xác nhận nhận thay')}</form>`;
+  return `<form id="offerForm"><div class="sheet">${slotText(p.slot, s.user.name)}<label>Bạn muốn<select name="duty"><option value="">Nhận thay buổi này</option>${dutyOptions(availableDuties(s, true, null, p.slot.massId), true)}</select></label><p id="exchangePreview" class="notice" hidden></p><p>Lịch và lời nhắc sẽ cập nhật ngay khi bạn xác nhận. Cả hai bên đều nhận được thông báo.</p></div>${end('Xác nhận nhận thay')}</form>`;
 }
 export function messages(p) {
   return (

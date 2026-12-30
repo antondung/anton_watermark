@@ -1,4 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg">
+<symbol id="pin" viewBox="0 0 24 24">
+  <path d="m14 3 7 7m-6-6-6 5-4 1-2 2 9 9 2-2 1-4 5-6M3 21l5-5"/>
+</symbol>
 <symbol id="layout-dashboard" viewBox="0 0 24 24">
   <rect width="7" height="9" x="3" y="3" rx="1" />
   <rect width="7" height="5" x="14" y="3" rx="1" />

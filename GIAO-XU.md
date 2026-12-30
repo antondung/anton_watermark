@@ -42,7 +42,13 @@ Trang kiểm tra thay đổi mỗi 20 giây và khi quay lại cửa sổ. Nếu
 
 Trên **Tổng quan**, mỗi thành viên đã duyệt thấy công việc chưa hoàn thành và lịch phục vụ gắn với tài khoản của mình. Nếu cùng đảm nhiệm nhiều phần trong một lễ, bấm tên lễ để xem phân công hoặc bấm trực tiếp **Bài đọc 1**, **Bài đọc 2**, **Hát đáp ca** để mở nội dung tương ứng. Khi có người nhận thay, lịch tự cập nhật theo phân công mới.
 
-Danh sách hiện 5 mục đầu theo ngày giờ Việt Nam. Bấm **Xem tất cả** để mở rộng. Việc chưa có hạn ở cuối danh sách, việc quá hạn nằm trong mục riêng. Thẻ **Công việc** vẫn hiển thị công việc chung.
+Danh sách hiện 5 mục đầu theo ngày giờ Việt Nam, ngoài các nhiệm vụ ghim và việc quá hạn. Bấm **Xem tất cả** để mở rộng. Việc chưa có hạn ở cuối danh sách.
+
+Trong **Công việc → Của tôi**, xem toàn bộ việc đang mở của bạn, việc giao cho toàn giới trẻ và lịch phục vụ sắp tới. Bạn có thể tìm theo tên, ngày hoặc vai trò. Chọn **Tất cả công việc** để xem cả việc đã hoàn thành, lọc theo ban, trạng thái hoặc chuyển giữa danh sách và bảng.
+
+Khi tạo hoặc sửa việc, Ban Điều hành chọn **Giao cho toàn giới trẻ** để mọi thành viên đã duyệt đều thấy việc này trong lịch cá nhân. Có thể chọn thêm ban hoặc người phụ trách. Chỉ tài khoản được chọn đích danh nhận thông báo. Chọn **Ghim lên đầu** để đưa việc chung lên đầu danh sách ở cả Tổng quan và Công việc. Có thể bỏ ghim bất cứ lúc nào. Hoàn thành công việc sẽ tự bỏ ghim.
+
+Bấm **Đăng ký đổi lịch** bên cạnh phần đọc sách hoặc hát đáp ca của bạn. Kiểm tra tên lễ, ngày giờ và phần đã chọn sẵn, nhắc tên người muốn nhờ nếu cần rồi xác nhận đăng. Khi đang chờ người nhận, bấm **Xem yêu cầu** để theo dõi hoặc hủy trên bảng tin nội bộ.
 
 ## Lịch hát và phân công
 

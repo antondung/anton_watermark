@@ -699,13 +699,20 @@ body {
 .personal-duties {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 7px 14px;
   margin: 2px 0 0 calc(var(--icon-size) + 11px);
 }
+.duty-pair {
+  position: relative;
+  display: flex;
+  gap: 6px;
+  max-width: 100%;
+}
 .personal-duties > span,
-.hub .personal-duties .duty-link {
+.hub .duty-pair button {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
   font-size: 12.5px;
   font-weight: 580;
@@ -715,10 +722,25 @@ body {
   padding: 6px 8px;
   min-height: 32px;
 }
-.hub .personal-duties .duty-link {
-  position: relative;
+.duty-pair .duty-link {
+  width: 120px;
 }
-.hub .personal-duties .duty-link:hover {
+.hub .duty-pair .duty-swap {
+  width: 138px;
+  color: #784b0e;
+  background: #fff5df;
+  box-shadow: inset 0 0 0 1px #ecd6ad;
+}
+.hub .duty-pair .duty-swap:hover {
+  background: #ffeac1;
+}
+.hub .duty-swap.requested {
+  color: var(--primary);
+  background: white;
+  box-shadow: inset 0 0 0 1px #aecac6;
+}
+.hub .duty-pair .duty-link:hover,
+.hub .duty-swap.requested:hover {
   background: #dceeea;
 }
 .personal-duties .glyph {
@@ -778,9 +800,137 @@ body {
   .hub .personal-filters button {
     font-size: 12px;
   }
-  .hub .personal-duties .duty-link {
-    min-height: 36px;
+  .hub .duty-pair button {
+    min-height: 40px;
+    padding-inline: 6px;
   }
+}
+@media (max-width: 365px) {
+  .personal-duties:has(.duty-pair) {
+    margin-left: 0;
+  }
+}
+.team.everyone {
+  --accent: #155b59;
+  --pale: #e3f3ef;
+}
+.hub .work-page .page-heading {
+  margin-bottom: 11px;
+}
+.hub .work-scopes button,
+.hub .task-pins .text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+.work-scopes .glyph,
+.task-pins .glyph,
+.task-audience .glyph {
+  width: 17px;
+  height: 17px;
+}
+.work-filters {
+  display: grid;
+  grid-template-columns: minmax(170px, 1fr) auto auto auto;
+  gap: 10px;
+  margin: 16px 0;
+}
+.work-filters.mine {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.work-filters .filter-input {
+  width: 100%;
+}
+.hub .work-filters :is(input, select) {
+  min-height: 44px;
+}
+.task-pins {
+  display: grid;
+  gap: 9px;
+  margin-bottom: 14px;
+}
+.task-pins article {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 14px;
+  background: linear-gradient(105deg, #fff4dc, #fffbf2);
+  border: 1px solid #eedbb9;
+  border-radius: 13px;
+  min-width: 0;
+  color: #805118;
+}
+.hub .task-pins .pin-open {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+  padding: 13px 0 13px 16px;
+  overflow-wrap: anywhere;
+}
+.pin-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 650;
+}
+.pin-open strong {
+  color: var(--text);
+  font-size: 16px;
+}
+.pin-open small {
+  font-size: 13px;
+  color: #705a3c;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hub .pin-open[draggable="true"] { cursor: grab; }
+.hub .ticket[draggable="false"] { cursor: pointer; }
+.hub .task-pins .text-link {
+  font-size: 13px;
+  min-height: 40px;
+  flex-direction: row;
+  padding: 0 10px;
+  background: #ffffffcc;
+  border: 1px solid #eddfc5;
+}
+.task-pins article:hover {
+  border-color: #d3b580;
+}
+#hubDialog .task-audience {
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0 12px;
+}
+#hubDialog .task-audience label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding-block: 10px;
+  cursor: pointer;
+}
+#hubDialog .task-audience small {
+  display: block;
+  margin-top: 3px;
+  color: var(--text-muted);
+  font-weight: 440;
+  font-size: 12px;
+}
+#hubDialog .task-audience input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--primary);
+}
+#hubDialog #pinOption {
+  color: #815214;
+  border-top: 1px solid var(--border);
 }
 .hub .task-list {
   --cols: minmax(0, 1fr) 22% 18% 16%;
@@ -833,7 +983,8 @@ body {
   background: #fff0ee;
 }
 @media (min-width: 681px) {
-  .brief .task-actions button span {
+  .brief .task-actions button span,
+  .task-row .task-actions:has([data-action="pin-task"]) button span {
     display: none;
   }
 }
@@ -980,6 +1131,11 @@ body {
 .deadline.urgent {
   color: #c15c38;
   font-weight: 550;
+}
+.deadline b {
+  display: block;
+  color: #a23b27;
+  font-size: 11px;
 }
 .todo {
   --accent: #566162;
@@ -1370,6 +1526,72 @@ body {
   font-size: 12px;
   color: var(--text-muted);
   gap: 10px;
+}
+@media (max-width: 1080px) {
+  .work-filters:not(.mine) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  }
+  .work-filters:not(.mine) .filter-input {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 680px) {
+  .hub .work-page .page-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    margin-bottom: 8px;
+  }
+  .work-page .page-heading > div {
+    display: contents;
+  }
+  .work-page .page-heading h2 {
+    align-self: center;
+    margin: 0;
+  }
+  .work-page .page-heading p {
+    grid-area: 2 / 1 / auto / -1;
+  }
+  .hub .work-page .page-heading .solid {
+    font-size: 13px;
+    padding-inline: 12px;
+  }
+  .work-filters.mine,
+  .work-filters:not(.mine) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 12px 0;
+    gap: 8px;
+  }
+  .work-filters .switch,
+  .work-filters .filter-input,
+  .work-filters.mine select {
+    grid-column: 1/-1;
+    width: 100%;
+  }
+  .work-filters .switch button {
+    flex: 1;
+  }
+  .hub .work-filters :is(input, select) {
+    font-size: 16px;
+  }
+  .hub .work-filters select {
+    padding-inline: 7px;
+    text-overflow: ellipsis;
+  }
+  .hub .task-pins .text-link {
+    min-width: 40px;
+    justify-content: center;
+    padding-inline: 6px;
+  }
+  .task-row .task-actions,
+  .task-card .task-actions {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 360px) {
+  #entryScreen .work-filters:not(.mine) select {
+    font-size: 14px;
+    padding-inline: 4px;
+  }
 }
 .calendar-layout {
   display: grid;

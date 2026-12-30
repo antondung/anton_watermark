@@ -48,15 +48,19 @@ export function validateItem(data) {
       throw error(400, 'Ngày không hợp lệ.');
   }
   if (item.kind === 'task') {
+    const everyone = data.everyone === true;
     if (
       !Array.isArray(data.teams) ||
-      data.teams.length < 1 ||
+      (!everyone && data.teams.length < 1) ||
       data.teams.length > 4 ||
       !data.teams.every((t) => ['media', 'liturgy', 'charity', 'board'].includes(t))
     )
       throw error(400, 'Chọn ít nhất một ban phụ trách.');
     if (!['todo', 'doing', 'done'].includes(data.status)) throw error(400, 'Trạng thái không hợp lệ.');
+    if (data.pinned === true && !everyone) throw error(400, 'Chỉ ghim được công việc của toàn giới trẻ.');
     Object.assign(item, {
+      everyone,
+      pinned: everyone && data.pinned === true && data.status !== 'done',
       teams: [...new Set(data.teams)],
       status: data.status,
       owner: data.assignees?.length ? '' : trim(data.owner ?? '', 200),

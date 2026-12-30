@@ -37,6 +37,8 @@ import {
   groups,
   canEditMass,
   canManageTasks,
+  isMyTask,
+  personalAgenda,
   focusDate,
   isMajor,
   icon,
@@ -94,6 +96,8 @@ const s = {
   masses: [],
   personalFilter: 'all',
   personalExpanded: false,
+  taskScope: 'mine',
+  taskKind: '',
   mode: 'rows',
   calendar: 'month',
   scope: 'all',
@@ -211,6 +215,8 @@ function apply(result) {
     s.rosterQuery = '';
     s.personalFilter = 'all';
     s.personalExpanded = false;
+    s.taskScope = 'mine';
+    s.taskKind = '';
     s.access = 'login';
   }
   s.ready = true;
@@ -451,10 +457,13 @@ async function mutate(command, message) {
     } else if (command.item && command.op === 'create') {
       s.status = '';
       s.q = '';
-      if (!command.item.teams.includes(s.filter)) s.filter = '';
+      s.taskKind = '';
+      if (command.item.status === 'done' || !isMyTask(command.item, s.user)) s.taskScope = 'all';
+      if (s.filter === 'everyone' ? !command.item.everyone : !command.item.teams.includes(s.filter)) s.filter = '';
     }
     apply(result);
-    if (command.op === 'publish' && s.page !== 'community') route('community');
+    if (command.op === 'publish' && s.page !== 'community' && !(command.type === 'swap' && ['home', 'tasks'].includes(s.page)))
+      route('community');
     notify(message);
     return result;
   } catch (err) {
@@ -478,7 +487,7 @@ async function mutate(command, message) {
   }
 }
 const alerts = () =>
-  s.tasks.filter((t) => t.status !== 'done' && t.date && t.date < today() && t.assignees?.includes(s.user?.id));
+  s.tasks.filter((t) => t.status !== 'done' && t.date && t.date < today() && isMyTask(t, s.user));
 
 function updateBell(seen = false) {
   const ids = [...s.notifications, ...alerts()].map((n) => n.id).join(',');
@@ -791,7 +800,7 @@ function followLocation() {
   if (page === 'community' && id && s.ready) return jumpPost(id, false);
   if (page === 'tasks' && id && s.ready && s.user) {
     route('tasks', false);
-    const task = s.tasks.find((t) => t.id === id && (canManageTasks(s.user) || t.assignees?.includes(s.user.id)));
+    const task = s.tasks.find((t) => t.id === id && (canManageTasks(s.user) || isMyTask(t, s.user)));
     if (task) modal(task.title, taskDetail(task, s.user), task);
     return;
   }
@@ -950,7 +959,7 @@ function handleAction(b) {
   if (b.dataset.post && !p) return notify('Không tìm thấy bài viết.');
   if (a === 'view-task' || (a === 'edit-task' && !canManageTasks(s.user)))
     return modal(r.title, taskDetail(r, s.user), r);
-  if (['new-task', 'edit-task', 'check', 'remove-task'].includes(a) && !canManageTasks(s.user)) return;
+  if (['new-task', 'edit-task', 'check', 'remove-task', 'pin-task'].includes(a) && !canManageTasks(s.user)) return;
   if (
     ['new-mass', 'edit-mass', 'duplicate', 'remove', 'new-user', 'edit-user'].includes(a) &&
     !canEditMass(s.user)
@@ -1042,7 +1051,7 @@ function handleAction(b) {
           proposal: 'Đề xuất ẩn danh',
           swap: 'Đăng ký đổi lịch',
         }[type],
-        compose(s, type, b.dataset.mass),
+        compose(s, type, b.dataset.mass, b.dataset.field),
       );
       break;
     }
@@ -1268,6 +1277,14 @@ function handleAction(b) {
     case 'edit-task':
       editTask(r);
       break;
+    case 'pin-task': {
+      const task = dialog.open && editing?.id === id ? editing : r;
+      if (!task?.everyone || task.status === 'done') return;
+      return mutate(
+        { op: 'update', id, version: task.version, item: { ...task, pinned: !task.pinned } },
+        task.pinned ? 'Đã bỏ ghim công việc.' : 'Đã ghim công việc cho toàn giới trẻ.',
+      );
+    }
     case 'remove-task':
       // Use the version the user saw, even if a background refresh changed the task.
       return removeTask(dialog.open && editing?.id === id ? editing : r);
@@ -1303,13 +1320,16 @@ function handleAction(b) {
       changeStatus(r, r.status === 'done' ? 'todo' : 'done');
       break;
     case 'filter-team':
+      s.taskScope = 'all';
       s.filter = team;
       s.status = '';
       s.q = '';
       route('tasks');
       break;
-    case 'team':
-      s.filter = team;
+    case 'task-scope':
+    case 'reset-tasks':
+      if (a === 'task-scope') s.taskScope = mode;
+      s.taskKind = s.status = s.filter = s.q = '';
       draw();
       break;
     case 'view':
@@ -1499,7 +1519,8 @@ async function submit(event) {
     const tags = new FormData(form).getAll('tags');
     const values = Object.fromEntries(new FormData(form));
     const [massId, field] = (values.duty || '').split('/');
-    const dutyVersion = massId ? Number(form.elements.duty.selectedOptions[0].dataset.version) : undefined;
+    const duty = form.elements.duty;
+    const dutyVersion = massId ? Number((duty.selectedOptions?.[0] || duty).dataset.version) : undefined;
     if (form.id === 'replyForm')
       return mutate({ op: 'reply', post: editing.id, text: values.text, tags }, 'Đã gửi phản hồi.');
     if (form.id === 'offerForm')
@@ -1609,7 +1630,8 @@ async function submit(event) {
   }
   const item = formData(form);
   if (!item.title.trim()) return showError('Vui lòng nhập tên.');
-  if (item.kind === 'task' && !item.teams.length) return showError('Chọn ít nhất một ban phụ trách.');
+  if (item.kind === 'task' && !item.everyone && !item.teams.length)
+    return showError('Chọn ít nhất một ban phụ trách hoặc giao cho toàn giới trẻ.');
   const op = editing ? 'update' : 'create';
   mutate(
     { op, id: editing?.id, version: editing?.version, item },
@@ -1639,6 +1661,8 @@ export function startParish({ enterWorkflow, showToast, workers }) {
         s.rosterQuery = '';
       }
       if (b.dataset.page === 'tasks') {
+        s.taskScope = personalAgenda(s).length ? 'mine' : 'all';
+        s.taskKind = '';
         s.filter = '';
         s.status = '';
         s.q = '';
@@ -1670,6 +1694,12 @@ export function startParish({ enterWorkflow, showToast, workers }) {
     }
   };
   dialog.onchange = (e) => {
+    if (e.target.form?.id === 'taskForm' && ['everyone', 'status'].includes(e.target.name)) {
+      const fields = e.target.form.elements;
+      $('pinOption').hidden = !fields.everyone.checked || fields.status.value === 'done';
+      $('teamHint').textContent = fields.everyone.checked ? 'Không bắt buộc' : 'Chọn một hoặc nhiều ban';
+      return;
+    }
     if (e.target.name === 'duty' && e.target.form?.id === 'postForm') {
       const choice = e.target.selectedOptions[0];
       const preview = $('dutyPreview');
@@ -1768,8 +1798,9 @@ export function startParish({ enterWorkflow, showToast, workers }) {
       else if (e.target.value !== s.readingDay) openReadings(e.target.value);
       return;
     }
-    if (e.target.id === 'taskStatus') {
-      s.status = e.target.value;
+    const taskFilter = { taskStatus: 'status', taskTeam: 'filter', taskKind: 'taskKind' };
+    if (Object.hasOwn(taskFilter, e.target.id)) {
+      s[taskFilter[e.target.id]] = e.target.value;
       draw();
     }
   };
@@ -1789,7 +1820,7 @@ export function startParish({ enterWorkflow, showToast, workers }) {
     }
   };
   main.addEventListener('dragstart', (e) => {
-    const item = e.target.closest('.ticket');
+    const item = e.target.closest('.ticket, .pin-open[draggable="true"]');
     if (!item || !canManageTasks(s.user)) return;
     e.dataTransfer.setData('application/x-parish-task', item.dataset.id);
   });
@@ -1857,7 +1888,7 @@ export function startParish({ enterWorkflow, showToast, workers }) {
       if (s.day === lastDay) s.day = today();
       lastDay = today();
       draw();
-    } else if (s.page === 'home' && Number(main.querySelector('[data-next-service]')?.dataset.nextService) <= Date.now()) {
+    } else if (['home', 'tasks'].includes(s.page) && Number(main.querySelector('[data-next-service]')?.dataset.nextService) <= Date.now()) {
       // A service can start without a change to the parish revision.
       draw();
     }
