@@ -719,6 +719,31 @@
 .hub .member-heading .filter-input {
   width: min(100%, 360px);
 }
+.hub .missing-profiles,
+.hub .roster-switch {
+  margin: 0 0 16px;
+  width: fit-content;
+  max-width: 100%;
+}
+.hub .missing-profiles {
+  white-space: normal;
+  text-align: left;
+}
+.hub .link-person {
+  flex: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--primary);
+}
+@media (max-width: 480px) {
+  .hub .link-person {
+    max-width: 66px;
+    text-align: right;
+  }
+  .hub .missing-profiles {
+    font-size: 13px;
+  }
+}
 .hub .pending-logins {
   margin-top: 20px;
   overflow: hidden;

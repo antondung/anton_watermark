@@ -1,4 +1,5 @@
 import { action, icon, esc, findText, teams } from './views.js';
+export const profilesWithoutAccount = (s) => s.user?.primary ? s.directory.filter((p) => !p.accountId) : [];
 export const grantOf = (u) => (u.primary ? 'owner' : !u.verified ? 'pending' : u.media ? 'media' : u.team);
 const roleLabels = {
   owner: 'Quản trị cao nhất',
@@ -52,7 +53,11 @@ export function accountsPage(s) {
   const enabled = s.accounts.filter((u) => u.pushDevices > 0).length;
   const profiles = new Set(s.directory.map((p) => p.accountId));
   const linked = s.accounts.filter((u) => profiles.has(u.id)).length;
+  const missing = profilesWithoutAccount(s).length;
   return `<div class="page-heading"><div><h2>Quản lý tài khoản</h2><p>${total} tài khoản · ${pending} chờ duyệt · ${enabled} đã bật thông báo</p></div>${action('create-account', 'Tạo tài khoản', 'plus', 'solid')}</div>
+ ${s.user?.primary && s.directory.length ? action('roster-filter',
+   'Thành viên chưa gắn tài khoản (' + missing + ') ' + icon('chevron-right'),
+   'users-round', 'soft missing-profiles', 'data-mode="unlinked"') : ''}
  <section class="panel admin-accounts"><div class="account-tools">
  <label class="filter-input">Tìm kiếm<span>${icon('search')}<input type="search" id="accountQueryList" value="${esc(s.accountQuery)}" placeholder="Tên hoặc @tài khoản"></span></label>
  ${accountSelect('accountFilter', 'Trạng thái', {

@@ -126,6 +126,7 @@ const s = {
   accounts: [],
   directory: [],
   rosterQuery: '',
+  rosterUnlinked: false,
   ready: false,
   filter: '',
   status: '',
@@ -213,6 +214,7 @@ function apply(result) {
     s.wall = 'public';
     Object.assign(s, accountDefaults);
     s.rosterQuery = '';
+    s.rosterUnlinked = false;
     s.personalFilter = 'all';
     s.personalExpanded = false;
     s.taskScope = 'mine';
@@ -1129,6 +1131,14 @@ function handleAction(b) {
       Object.assign(s, accountDefaults);
       draw();
       break;
+    case 'roster-filter':
+      if (!s.user?.primary) return;
+      s.rosterUnlinked = mode === 'unlinked';
+      if (s.page === 'accounts') {
+        s.rosterQuery = '';
+        route('members');
+      } else draw();
+      break;
     case 'admin-account': {
       const u = s.accounts.find((u) => u.id === b.dataset.user);
       if (u && s.user?.primary) modal('Quản lý tài khoản', accountSettings(s, u), u);
@@ -1179,6 +1189,10 @@ function handleAction(b) {
       if (person) {
         modal('Hồ sơ thành viên', profileForm(person, s), person);
         updateAccessHint();
+        if (s.page === 'members' && s.rosterUnlinked && s.user.primary && !person.accountId) {
+          dialog.querySelector('.profile-link')?.scrollIntoView({ block: 'center' });
+          if (!matchMedia('(pointer: coarse)').matches) $('accountQuery')?.focus({ preventScroll: true });
+        }
       }
       break;
     }
@@ -1675,6 +1689,7 @@ export function startParish({ enterWorkflow, showToast, workers }) {
       }
       if (b.dataset.page === 'members') {
         s.rosterQuery = '';
+        s.rosterUnlinked = false;
       }
       if (b.dataset.page === 'tasks') {
         s.taskScope = personalAgenda(s).length ? 'mine' : 'all';

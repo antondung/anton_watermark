@@ -1,4 +1,4 @@
-import { profileFields } from './admin.js';
+import { profileFields, profilesWithoutAccount } from './admin.js';
 import { action, icon, esc, badge, groups, findText } from './views.js';
 const nameInput = (value = '') =>
   `<label>Họ và tên<input name="name" value="${esc(value)}" maxlength="100" autocomplete="name" required></label>`;
@@ -56,10 +56,10 @@ export function peopleForAssignment(s) {
       .map((p) => ({ id: p.id, name: p.name, description: notes(p) || roleLabel(p) })),
   ];
 }
-function personRow(p, s, team) {
+function personRow(p, s, team, showLink = false) {
   const edit = s.user.team === 'board';
   const account = s.user.primary && s.accounts.find((u) => p.accountId === u.id);
-  const sub = team ? p.positions[team] : notes(p);
+  const sub = showLink ? [roleLabel(p), notes(p)].filter(Boolean).join(' · ') : team ? p.positions[team] : notes(p);
   const initials = p.name
     .replace(/\s*\([^)]*\)/g, '')
     .split(' ')
@@ -69,6 +69,7 @@ function personRow(p, s, team) {
   return `${edit ? `<button type="button" class="roster-person" data-action="profile" data-person="${esc(p.id)}">` : '<div class="roster-person">'}
  <span class="person-icon">${esc(initials)}</span>
  <span class="person-text"><strong>${esc(p.name)}</strong>${sub ? `<small>${esc(sub)}</small>` : ''}${account ? `<small class="account-label">@${esc(account.username)} · ${account.disabled ? 'Đã khóa' : account.primary ? 'Quản trị cao nhất' : account.team === 'board' ? 'Ban Điều hành' : 'Thành viên'}</small>` : ''}</span>
+ ${showLink ? '<span class="link-person">Gắn tài khoản</span>' : ''}
  ${account ? `<span class="person-linked" title="${account.disabled ? 'Đã khóa' : '@' + esc(account.username)}">${icon(account.disabled ? 'lock-keyhole' : 'circle-check')}</span>` : ''}
  ${edit ? icon('chevron-right') + '</button>' : '</div>'}`;
 }
@@ -79,12 +80,19 @@ function accountButton(u, s) {
 }
 export function rosterList(s) {
   const edit = s.user.team === 'board';
+  const query = s.rosterQuery.trim();
+  if (s.user.primary && s.rosterUnlinked) {
+    const people = profilesWithoutAccount(s).filter((p) =>
+      findText([p.name, notes(p), roleLabel(p)].join(' '), query));
+    const empty = query ? 'Không tìm thấy hồ sơ phù hợp.' : 'Tất cả hồ sơ đã được gắn tài khoản.';
+    return `<section class="panel roster"><div class="roster-head">${head('users-round', 'Thành viên chưa gắn tài khoản', people.length)}</div>
+      <div id="rosterRows">${people.map((p) => personRow(p, s, null, true)).join('') || `<p class="void">${empty}</p>`}</div></section>`;
+  }
   const add = (group, label) => edit
     ? action('add-profile', 'Thêm', 'plus', 'soft add-to-group', `data-group="${group}" aria-label="Thêm vào ${label}"`)
     : '';
   const linked = new Map(s.directory.filter((p) => p.accountId).map((p) => [p.accountId, p]));
   const pending = s.user.primary ? s.accounts.filter((u) => !linked.has(u.id) && !u.primary) : [];
-  const query = s.rosterQuery.trim();
   if (query) {
     const people = s.directory.filter((p) => {
       const u = s.accounts.find((u) => u.id === p.accountId);
@@ -117,10 +125,17 @@ export function membersPage(s) {
   const count = s.directory.filter((p) => p.kind !== 'adviser').length;
   const edit = s.user.team === 'board';
   const owner = s.user.primary;
-  const linked = owner ? ' · ' + s.directory.filter((p) => p.kind !== 'adviser' && p.accountId).length + ' đã gắn tài khoản' : '';
-  return `<div class="page-heading member-heading"><div><h2>Thành viên</h2><p>${count} thành viên${linked}</p></div>
- ${s.directory.length ? `<label class="filter-input">${icon('search')}<input id="rosterQuery" type="search" placeholder="Tìm họ tên, chức vụ${owner ? ' hoặc @tài khoản' : ''}" aria-label="Tìm thành viên" value="${esc(s.rosterQuery)}"></label>` : owner ? action('import-directory', 'Nhập danh sách', 'users-round', 'white-btn') : ''}
+  const missing = profilesWithoutAccount(s).length;
+  const summary = owner
+    ? `${s.directory.length} hồ sơ · ${s.directory.length - missing} đã gắn tài khoản`
+    : `${count} thành viên`;
+  return `<div class="page-heading member-heading"><div><h2>Thành viên</h2><p>${summary}</p></div>
+ ${s.directory.length ? `<label class="filter-input">${icon('search')}<input id="rosterQuery" type="search" placeholder="Tìm họ tên, chức vụ${owner && !s.rosterUnlinked ? ' hoặc @tài khoản' : ''}" aria-label="Tìm thành viên" value="${esc(s.rosterQuery)}"></label>` : owner ? action('import-directory', 'Nhập danh sách', 'users-round', 'white-btn') : ''}
  ${edit ? action('add-profile', 'Thêm thành viên', 'plus', 'solid') : ''}</div>
+ ${owner && s.directory.length ? `<div class="switch roster-switch" role="group" aria-label="Lọc hồ sơ thành viên">
+   ${action('roster-filter', 'Tất cả', '', '', `data-mode="all" aria-pressed="${!s.rosterUnlinked}"`)}
+   ${action('roster-filter', 'Chưa gắn tài khoản (' + missing + ')', '', '', `data-mode="unlinked" aria-pressed="${!!s.rosterUnlinked}"`)}
+ </div>` : ''}
  <div id="directoryGroups">${s.directory.length || edit ? rosterList(s) : '<section class="panel"><p class="void">Chưa có thành viên.</p></section>'}</div>`;
 }
 export function profileForm(p, s) {

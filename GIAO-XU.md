@@ -34,6 +34,7 @@ Trang kiểm tra thay đổi mỗi 20 giây và khi quay lại cửa sổ. Nếu
 
 ## Danh sách thành viên
 
+- Quản trị viên cao nhất chọn **Quản lý tài khoản → Thành viên chưa gắn tài khoản** hoặc **Thành viên → Chưa gắn tài khoản**. Mỗi hồ sơ xuất hiện một lần, kể cả người tham gia nhiều ban. Tìm theo tên hoặc chức vụ, chọn **Gắn tài khoản**, kiểm tra tên đăng nhập và quyền rồi **Lưu hồ sơ**. Hồ sơ có tài khoản đang khóa vẫn được tính là đã gắn.
 - Thành viên đã được duyệt hoặc gắn hồ sơ mở **Thành viên** từ thanh điều hướng hoặc ảnh đại diện để xem và tìm tên, nhóm, chức vụ. Khách và tài khoản đang chờ duyệt không xem được danh sách.
 - Ban Điều hành bấm **Thêm** tại ô **Sơ đồng hành**, từng ban hoặc **Thành viên đàn** để chọn một người có sẵn hoặc tạo hồ sơ. Một người có thể tham gia nhiều ban và nhóm đàn. Hồ sơ có ban hoặc nhóm riêng không lặp lại trong ô **Thành viên**. Muốn sửa tên, chuyển nhóm hay gỡ khỏi ban, mở hồ sơ rồi lưu thay đổi. Chỉ có thể xóa hồ sơ sau khi gỡ liên kết và chuyển hết phân công còn hiệu lực.
 - Việc xếp nhóm không tự thay đổi quyền tài khoản. Để cập nhật quyền Truyền thông sau khi thay đổi danh sách, quản trị viên cao nhất mở hồ sơ, kiểm tra ban, chọn quyền Ban Điều hành rồi lưu và xác nhận.

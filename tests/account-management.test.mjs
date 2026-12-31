@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { accountRows, canDeleteAccount } from '../webapp/parish/admin.js';
+import { membersPage } from '../webapp/parish/members.js';
 import { startDirectory } from './directory-fixture.mjs';
 
 test('account filters combine push registration, profile links, status and Vietnamese name search', () => {
@@ -28,6 +29,28 @@ test('account filters combine push registration, profile links, status and Vietn
   assert.equal(canDeleteAccount(owner, owner), false);
   assert.equal(canDeleteAccount(owner, { primary: true, id: 'other' }), false);
   assert.equal(canDeleteAccount({ team: 'board' }, accounts[0]), false);
+});
+
+test('unlinked profiles are distinct from unlinked logins and shown once across groups to owners only', () => {
+  const s = {
+    user: { primary: true, team: 'board' }, rosterQuery: '', rosterUnlinked: true,
+    directory: [
+      { id: 'a', name: 'Hà My', kind: 'music', accountId: '', positions: { media: '', charity: '' } },
+      { id: 'b', name: 'Hà My', kind: 'member', accountId: 'locked', positions: {} },
+      { id: 'c', name: 'Sơ đồng hành', kind: 'adviser', accountId: '', positions: {} },
+    ],
+    accounts: [{ id: 'locked', disabled: true }, { id: 'unused', username: 'other', name: 'Hà My' }],
+  };
+  const html = membersPage(s);
+  assert.match(html, /Chưa gắn tài khoản \(2\)/);
+  assert.equal(html.match(/data-person="a"/g).length, 1);
+  assert.match(html, /data-person="c"/);
+  assert.doesNotMatch(html, /data-person="b"|@other/);
+  const search = membersPage({ ...s, rosterQuery: 'ha my' });
+  assert.match(search, /data-person="a"/);
+  assert.doesNotMatch(search, /data-person="c"|@other/);
+  for (const team of ['board', 'member'])
+    assert.doesNotMatch(membersPage({ ...s, user: { team } }), /roster-filter|link-person|@other/);
 });
 
 test('only owners can delete logins, retaining profiles and assignments without granting access to a reused name', async (t) => {
