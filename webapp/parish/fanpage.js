@@ -1,4 +1,5 @@
 import { esc, icon } from './views.js';
+import { displayTimestamp } from './dates.js';
 
 const endpoint = '/api/parish/fanpage/settings';
 function progress(state) {
@@ -6,7 +7,7 @@ function progress(state) {
   if (lastError) return lastError;
   if (syncing) return `Đang đọc lịch sử Fanpage… Đã kiểm tra ${scanned} bài. Bạn có thể đóng cửa sổ này.`;
   if (!lastSync) return '';
-  const when = new Date(lastSync).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+  const when = displayTimestamp(lastSync, { seconds: true });
   return `Cập nhật lúc ${when}. Đang hiển thị ${count} bài công khai trong ${checked} bài đã kiểm tra.`;
 }
 function panel(state) {

@@ -10,6 +10,7 @@ import {
 } from './catalog.js';
 import { cropImage } from './crop.js';
 import { createPreview } from './preview.js';
+import { dateField, bindDateFields, setDateField } from '../parish/dates.js';
 
 const dialog = document.createElement('dialog');
 dialog.id = 'album-editor';
@@ -43,7 +44,7 @@ dialog.innerHTML = `
       <fieldset class="event-panel" hidden>
         <h3></h3>
         <label>Tên sự kiện<input id="event-name" maxlength="64" placeholder="Nhập tên sự kiện" required /></label>
-        <label>Ngày tổ chức (không bắt buộc)<input type="date" id="event-date" max="9999-12-31" /></label>
+        ${dateField({ id: 'event-date', label: 'Ngày tổ chức (không bắt buộc)' })}
         <p class="hint event-info"></p>
         <button type="button" class="danger" id="delete-event">Xóa chủ đề</button>
       </fieldset>
@@ -94,6 +95,7 @@ dialog.innerHTML = `
   </div>
 </form>`;
 document.body.append(dialog);
+bindDateFields(dialog);
 const $ = (q) => dialog.querySelector(q);
 const form = $('form'),
   title = $('[name=title]'),
@@ -399,7 +401,7 @@ target.onchange = () => {
   }
   select((section === 'photos' ? photos : scenes).find((p) => p.key === target.value));
 };
-for (const input of [title, accent, caption, $('#event-name'), $('#event-date')]) input.oninput = changed;
+for (const input of [title, accent, caption, $('#event-name'), $('#event-date'), $('#event-date-text')]) input.oninput = changed;
 photoGroup.onchange = changed;
 newGroup.onchange = refreshPreview;
 $('.pick').onclick = () => {
@@ -600,7 +602,7 @@ function eventPanel(event) {
   panel('event');
   $('.event-panel h3').textContent = event ? 'Sửa chủ đề' : 'Tạo chủ đề sự kiện';
   $('#event-name').value = event?.name || '';
-  $('#event-date').value = event?.date || '';
+  setDateField($('#event-date'), event?.date);
   $('#delete-event').hidden = !event;
   const n = event ? visiblePhotos().length : 0;
   $('#delete-event').disabled = !!n;

@@ -1,3 +1,4 @@
+import { dateField } from './dates.js';
 import {
   teams,
   canManageTasks,
@@ -18,8 +19,10 @@ import {
 
 const text = (label, key, value = '', placeholder = '', max = 200, required = false) =>
   `<label>${label}<input name="${key}" value="${esc(value)}" placeholder="${placeholder}" maxlength="${max}" ${required ? 'required' : ''}></label>`;
-const date = (val = '', required = false) =>
-  `<label>${required ? 'Ngày lễ' : 'Thời hạn'}<input type="date" min="1900-01-01" max="2200-12-31" name="date" value="${val}" ${required ? 'required' : ''}></label>`;
+const date = (value, required = false) => dateField({
+  id: 'assignment-date', name: 'date', label: required ? 'Ngày lễ' : 'Thời hạn',
+  value, required, min: '1900-01-01', max: '2200-12-31',
+});
 const note = (val = '') =>
   `<label>Ghi chú<textarea rows="3" maxlength="3000" name="note" placeholder="Thông tin cần lưu ý…">${esc(val)}</textarea></label>`;
 function footer(id, save) {
@@ -242,7 +245,7 @@ export function detail(r, write, user) {
 export function textMass(r) {
   return [
     r.title,
-    (r.time || 'Chưa có giờ lễ') + ' · ' + r.date.split('-').reverse().join('/'),
+    (r.time || 'Chưa có giờ lễ') + ' · ' + shortDate(r.date),
     r.place,
     '',
     ...roles.map(([key, label]) => label + ' – ' + (r[key] || 'Chưa phân công')),

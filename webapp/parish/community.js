@@ -1,4 +1,5 @@
 import { wallHeader, publicPage, postText, attachment, tagPicker, tagged } from './wall.js';
+import { displayTimestamp as fmt, displayDate } from './dates.js';
 import {
   esc, icon, action, empty, shortDate, teamTags, states, readingLink, taskActions, canManageTasks, openSwapFor,
 } from './views.js';
@@ -14,17 +15,8 @@ const statuses = {
   changed: 'Lịch đã thay đổi',
   expired: 'Đã qua giờ lễ',
 };
-const fmt = (ms) =>
-  new Date(ms).toLocaleString('vi-VN', {
-    timeZone: 'Asia/Ho_Chi_Minh',
-    hour: '2-digit',
-    minute: '2-digit',
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  });
 const open = (p) => ['open', 'pending'].includes(p.status);
-const label = (r) => r.date.split('-').reverse().join('/') + (r.time ? ' · ' + r.time : '') + ' · ' + r.title;
+const label = (r) => displayDate(r.date) + (r.time ? ' · ' + r.time : '') + ' · ' + r.title;
 const slotText = (x, next) =>
   `<div class="duty"><strong>${esc(label(x))}</strong><span>${readingLink(x.date, x.field, slots[x.field], x.massId)} · ${esc(x.name)}${next ? ' → <b>' + esc(next) + '</b>' : ''}</span></div>`;
 function swapSummary(p) {

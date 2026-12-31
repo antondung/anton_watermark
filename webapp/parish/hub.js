@@ -3,6 +3,7 @@ import {
   batchSize, publicStories, storyCards, feedFooter,
 } from './wall.js';
 import { pageAt, publicLinks, publicPages, siteOrigin } from './public.js';
+import { bindDateFields, setDateField } from './dates.js';
 import { accountsPage, accountRows, accountSettings, addProfileForm, profileData, grantOf } from './admin.js';
 import {
   communityPage,
@@ -723,7 +724,10 @@ function draw() {
   }[s.page](s);
   if (!s.user && Object.hasOwn(publicPages, s.page) && (s.page !== 'community' || s.wall === 'public'))
     main.insertAdjacentHTML('beforeend', publicLinks(s.page));
-  if (s.page === 'readings') mountReader(s);
+  if (s.page === 'readings') {
+    bindDateFields(main);
+    mountReader(s);
+  }
   mountWall(main);
   watchFeed();
   if (onWall()) refreshFanpage();
@@ -766,7 +770,7 @@ function openReadings(day, massId = '', key = 'readers', daily = false) {
   if (s.page !== 'readings') route('readings');
   else if ($('readingDate')) {
     // WebKit may commit the date on pointer-down. Keep the day buttons mounted for the click.
-    if ($('readingDate').value !== day) $('readingDate').value = day;
+    if ($('readingDate').value !== day) setDateField($('readingDate'), day);
     $('dailyReadings').innerHTML = dailyReadings(s);
     $('dailyServices').innerHTML = dailyServices(s);
     mountReader(s);
@@ -904,6 +908,7 @@ function modal(title, html, r) {
   dialog.innerHTML = `<header><h2 id="sheetTitle">${esc(title)}</h2>${action('close', '', 'x', 'bare', 'aria-label="Đóng"')}</header>
  <div role="alert" id="formError" hidden></div>${html}`;
   dialog.setAttribute('aria-labelledby', 'sheetTitle');
+  bindDateFields(dialog);
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
   if (!matchMedia('(pointer: coarse)').matches)
@@ -1794,7 +1799,7 @@ export function startParish({ enterWorkflow, showToast, workers }) {
     if (e.target.id === 'readingMass') return openReadings(s.readingDay, e.target.value, s.readingSection);
     if (e.target.id === 'readingPart') return openReadings(s.readingDay, selectedMass(s)?.id, e.target.value);
     if (e.target.id === 'readingDate') {
-      if (!validReadingDate(e.target.value)) e.target.value = s.readingDay;
+      if (!validReadingDate(e.target.value)) setDateField(e.target, s.readingDay);
       else if (e.target.value !== s.readingDay) openReadings(e.target.value);
       return;
     }
@@ -1805,7 +1810,7 @@ export function startParish({ enterWorkflow, showToast, workers }) {
     }
   };
   main.oninput = (e) => {
-    if (e.target.id === 'readingDate') return openReadings(e.target.value);
+    if (e.target.closest('.reading-date .vn-date')) return openReadings($('readingDate').value);
     if (e.target.id === 'accountQueryList') {
       s.accountQuery = e.target.value;
       $('allAccounts').innerHTML = accountRows(s);

@@ -1,0 +1,89 @@
+.vn-date {
+  min-width: 0;
+}
+.vn-format {
+  margin-left: 4px;
+  color: #586863;
+  font-size: 11px;
+  font-weight: 450;
+  white-space: nowrap;
+}
+#album-editor .vn-date label {
+  display: block;
+}
+.list-head .vn-format {
+  display: block;
+  margin: 2px 0 0;
+}
+.vn-entry {
+  position: relative;
+}
+.vn-date label + .vn-entry {
+  margin-top: 6px;
+}
+:is(#hubDialog, #album-editor, #entryScreen) .vn-entry .vn-text {
+  box-sizing: border-box;
+  width: 100%;
+  padding-inline: 9px 40px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.vn-picker {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 40px;
+  display: grid;
+  place-items: center;
+  color: var(--primary, #155b59);
+  overflow: hidden;
+  border-radius: 9px;
+}
+.vn-picker svg {
+  width: 19px;
+  height: 19px;
+}
+.vn-picker:hover {
+  background: #155b5910;
+}
+.vn-picker:focus-within {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+:is(#hubDialog, #album-editor, #entryScreen) .vn-picker input[type="date"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+}
+.vn-picker input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.vn-date small[role=alert]:not([hidden]) {
+  display: block;
+  margin-top: 5px;
+  font-size: 12px;
+  color: #a43b2e;
+}
+@media (max-width: 400px) {
+  #hubDialog .pair:has(.vn-date) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .reading-date {
+    grid-template-columns: 40px minmax(0, 1fr) 40px;
+  }
+  .hub .reading-date .white-btn {
+    grid-column: 1/-1;
+    width: 100%;
+  }
+}

@@ -1,4 +1,5 @@
 import { $, drag, icon, notify, download, escapeHtml as esc } from './ui.js';
+import { displayTimestamp } from '../parish/dates.js';
 import {
   active,
   byLayer,
@@ -599,7 +600,7 @@ async function refreshProjects() {
   $('drafts').replaceChildren(
     new Option('Đang mở · ' + ui.project.name, draftId),
     ...choices.map(
-      (entry) => new Option(entry.name + ' · ' + new Date(entry.time).toLocaleString('vi-VN'), entry.id),
+      (entry) => new Option(entry.name + ' · ' + displayTimestamp(entry.time, { seconds: true, local: true }), entry.id),
     ),
   );
   $('drafts').onchange();

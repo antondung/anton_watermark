@@ -1,8 +1,8 @@
 import { action, icon, esc, empty, findText } from './views.js';
+import { dateField, displayDate as dateLabel, displayTimestamp } from './dates.js';
 const fb = 'https://www.facebook.com/profile.php?id=61576388163787&locale=vi_VN';
 const tiktok = 'https://www.tiktok.com/@gioitrethuongthuy2211';
 export const photoSrc = (id) => '/api/parish/photos/' + id;
-const dateLabel = (value) => value.split('-').reverse().join('/');
 const brandLinks = `<div class="networks"><a href="/portfolio/" target="_blank" rel="noopener" class="portfolio-link">${icon('images')}Album ${icon('arrow-up-right')}</a>
 <a href="${fb}" target="_blank" rel="noopener noreferrer"><b class="fb-logo">f</b>Facebook ${icon('arrow-up-right')}</a>
 <a href="${tiktok}" target="_blank" rel="noopener noreferrer"><b class="tt-logo">♪</b>TikTok ${icon('arrow-up-right')}</a></div>`;
@@ -72,9 +72,7 @@ export function mountWall(root) {
   }
 }
 function fanpageCard(p) {
-  const date = new Date(p.created).toLocaleString('vi-VN', {
-    hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh',
-  });
+  const date = displayTimestamp(p.created);
   return `<article id="post-${esc(p.id)}" class="panel post social-post fb-story">
     <div class="post-meta"><img class="wall-avatar" src="./assets/icon-192.png" alt="">
     <div class="post-author"><strong>Giới Trẻ Cecilia Giáo Xứ Thượng Thụy</strong><small>${date}</small></div>
@@ -286,7 +284,7 @@ export function storyForm(s, type, p = {}) {
    pub
      ? `<label class="event-check"><input type="checkbox" name="includeEvent" ${event ? 'checked' : ''}>${icon('calendar-plus')}Thêm thông tin sự kiện</label>
  <fieldset id="eventFields" ${event ? '' : 'disabled hidden'}><label>Tên sự kiện<input name="eventTitle" value="${esc(event?.title)}" maxlength="150" required></label>
- <div class="pair"><label>Ngày<input type="date" name="eventDate" value="${esc(event?.date)}" required></label><label>Giờ<input type="time" name="eventTime" value="${esc(event?.time)}"></label></div>
+ <div class="pair">${dateField({ id: 'story-date', label: 'Ngày', name: 'eventDate', value: event?.date, required: true })}<label>Giờ<input type="time" name="eventTime" value="${esc(event?.time)}"></label></div>
  <label>Địa điểm<input name="eventPlace" maxlength="200" value="${esc(event?.place)}"></label></fieldset>`
      : tagPicker(s, p.tags)
  }

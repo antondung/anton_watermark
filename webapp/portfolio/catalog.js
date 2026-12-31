@@ -1,4 +1,5 @@
 import { albumCards } from '../parish/public.js';
+import { displayDate } from '../parish/dates.js';
 
 // Stable keys keep edits attached to the same image even when the gallery is reordered.
 export const topics = ['Giáng Sinh', 'Thánh giá', 'Thánh lễ', 'Cầu nguyện', 'Bác ái', 'Bên nhau'];
@@ -150,7 +151,7 @@ export function albumGroups(library) {
   return [...library.events, ...topics.map((name, index) => ({ id: String(index), name }))];
 }
 export function groupLabel(group) {
-  return group.date ? group.name + ' · ' + group.date.split('-').reverse().join('/') : group.name;
+  return group.date ? group.name + ' · ' + displayDate(group.date) : group.name;
 }
 export function galleryPhotos({ library = defaultLibrary(), entries: overrides = {} }) {
   return library.order.map((key) => {

@@ -1,3 +1,4 @@
+import { dateField } from './dates.js';
 import { action, canEditMass, esc, hasPassage, icon, longDate, parts, songKeys, shortDate } from './views.js';
 import { tagged, tagPicker } from './wall.js';
 
@@ -98,7 +99,7 @@ export function readingsPage(s) {
  <section class="readings-layout">
    <div class="panel scripture"><div class="reading-date">
     ${action('reading-shift', '', 'chevron-left', 'bare', 'data-dir="-1" aria-label="Ngày trước"')}
-    <input type="date" id="readingDate" min="1000-01-01" max="9999-12-31" value="${s.readingDay}" aria-label="Ngày bài đọc">
+    ${dateField({ id: 'readingDate', label: 'Ngày bài đọc', value: s.readingDay, min: '1000-01-01', required: true, compact: true })}
     ${action('reading-shift', '', 'chevron-right', 'bare', 'data-dir="1" aria-label="Ngày sau"')}
     ${action('reading-today', 'Hôm nay', '', 'white-btn')}
    </div><div id="dailyReadings">${dailyReadings(s)}</div></div>

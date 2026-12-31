@@ -1134,8 +1134,10 @@ body {
 }
 .deadline b {
   display: block;
-  color: #a23b27;
   font-size: 11px;
+}
+.deadline.urgent b {
+  color: #a23b27;
 }
 .todo {
   --accent: #566162;

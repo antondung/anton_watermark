@@ -1,4 +1,5 @@
 import { publicPages, albumCards } from './public.js';
+import { displayDate } from './dates.js';
 
 export const teams = {
   media: ['Truyền thông', 'megaphone'],
@@ -43,10 +44,7 @@ export const longDate = (d) =>
   Number(d.slice(5, 7)) +
   ' năm ' +
   d.slice(0, 4);
-export const shortDate = (d) =>
-  d
-    ? d.slice(8) + '/' + d.slice(5, 7) + (d.slice(0, 4) === today().slice(0, 4) ? '' : '/' + d.slice(0, 4))
-    : 'Chưa hẹn';
+export const shortDate = (d) => displayDate(d) || 'Chưa hẹn';
 export const plain = (s) =>
   s
     .normalize('NFD')
@@ -71,7 +69,6 @@ export const filterItem = (r, q) =>
       ...(r.songs || []),
       ...(r.teams || []).map((t) => teams[t][0]),
       shortDate(r.date),
-      r.date?.split('-').reverse().join('/'),
     ].join(' '),
     q,
   );
@@ -87,10 +84,13 @@ export const addTask = () => action('new-task', 'Tạo công việc', 'plus', 's
 export const addMass = (style = 'solid') => action('new-mass', 'Thêm lịch lễ', 'calendar-plus', style);
 export const empty = (name, label, support = '') =>
   `<div class="vacant">${icon(name)}<b>${label}</b>${support}</div>`;
-const due = (d) => (d === today() ? 'Hôm nay' : d === move(today(), 1) ? 'Ngày mai' : shortDate(d));
+const relativeDay = (d, now = today()) => (d === now ? 'Hôm nay' : d === move(now, 1) ? 'Ngày mai' : '');
 const deadline = (r) => {
-  const urgent = r.status !== 'done' && r.date && r.date <= today();
-  return `<span class="deadline ${urgent ? 'urgent' : ''}">${urgent && r.date < today() ? '<b>Quá hạn</b>' : ''}${due(r.date)}</span>`;
+  const now = today();
+  const urgent = r.status !== 'done' && r.date && r.date <= now;
+  const hint = urgent && r.date < now ? 'Quá hạn' : relativeDay(r.date, now);
+  const title = r.date ? ` title="${longDate(r.date)}"` : '';
+  return `<span class="deadline ${urgent ? 'urgent' : ''}"${title}>${hint ? '<b>' + hint + '</b>' : ''}${shortDate(r.date)}</span>`;
 };
 const taskCheck = (r) =>
   `<button data-action="check" data-id="${r.id}" class="check" role="checkbox" aria-checked="${r.status === 'done'}" aria-label="Hoàn thành ${esc(r.title)}"><span>${r.status === 'done' ? icon('check') : ''}</span></button>`;
@@ -142,7 +142,7 @@ export function taskList(list, brief = false, write = false) {
       brief ? 'Chưa có công việc cần làm' : 'Chưa có công việc phù hợp',
       write ? addTask() : '',
     );
-  return `<div class="task-list ${brief ? 'brief' : ''} ${write ? 'manageable' : ''}"><div class="list-head"><span>Công việc</span><span>Ban phụ trách</span>${brief ? '' : '<span>Trạng thái</span>'}<span>Thời hạn</span>${write ? '<span>Thao tác</span>' : ''}</div>${list.map((r) => taskRow(r, brief, write)).join('')}</div>`;
+  return `<div class="task-list ${brief ? 'brief' : ''} ${write ? 'manageable' : ''}"><div class="list-head"><span>Công việc</span><span>Ban phụ trách</span>${brief ? '' : '<span>Trạng thái</span>'}<span>Thời hạn<small class="vn-format">DD/MM/YYYY</small></span>${write ? '<span>Thao tác</span>' : ''}</div>${list.map((r) => taskRow(r, brief, write)).join('')}</div>`;
 }
 export const chooseDate = (d, body, active, cls = '') =>
   `<button class="date-cell ${cls}" data-action="day" data-day="${d}" aria-pressed="${d === active}" aria-label="${longDate(d)}" ${d === today() ? 'aria-current="date"' : ''}>${body}</button>`;
@@ -318,7 +318,7 @@ function personalPanel(state, items, full = false) {
     ${shown.map((row) => {
       const { date } = row.item;
       const label = !date ? 'Chưa có thời hạn'
-        : (date === today() || date === move(today(), 1) ? due(date) : weekdays[dateObj(date).getUTCDay()]) + ' · ' + shortDate(date);
+        : (relativeDay(date) || weekdays[dateObj(date).getUTCDay()]) + ' · ' + shortDate(date);
       const heading = date === previous ? '' : `<h3>${label}</h3>`;
       previous = date;
       return heading + personalRow(row, state.posts);
