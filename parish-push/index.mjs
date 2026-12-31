@@ -232,6 +232,9 @@ function send(subscription, event, keys) {
 }
 const inFlight = new Set();
 const streams = new Map();
+export function closeAccountStreams(id) {
+  for (const res of streams.get(id) || []) res.end('data: refresh\n\n');
+}
 // Signals only. The browser re-fetches its own inbox with the current session.
 export function watchReminders(res, user) {
   if (!user) throw error(401, 'Vui lòng đăng nhập lại.');

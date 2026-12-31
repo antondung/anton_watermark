@@ -20,13 +20,15 @@ Mọi người xem được **Tổng quan**, **Lịch lễ** và **Bảng tin �
 | Đăng và sửa tin công khai, sử dụng công cụ ảnh, video và AI | Không | Không | Không | Có | Có |
 | Xem danh sách thành viên theo nhóm và chức vụ | Không | Có | Có | Có | Có |
 | Thêm, sửa và xóa hồ sơ thành viên | Không | Không | Có | Có | Có |
-| Gắn, duyệt, phân quyền, khóa, đặt lại mật khẩu và xem tình trạng thông báo của các tài khoản | Không | Không | Không | Không | Có |
+| Gắn, duyệt, phân quyền, khóa, xóa tài khoản, đặt lại mật khẩu và xem tình trạng thông báo | Không | Không | Không | Không | Có |
 
 1. [Đăng ký](https://gioitrethuongthuy.duwn.id.vn/#register) bằng họ tên và tên đăng nhập riêng. Sau khi đăng ký, gửi tên đăng nhập cho quản trị viên. Hệ thống không tự gắn theo họ tên.
 2. Tài khoản Điều hành đầu tiên là **quản trị gốc** và luôn giữ toàn quyền. Chỉ tài khoản này có thể vào **Quản lý tài khoản**, chọn một tài khoản Điều hành đang hoạt động, kiểm tra tên đăng nhập rồi chọn **Cấp quyền quản trị cao nhất** hoặc **Thu hồi quyền quản trị cao nhất** và xác nhận. Quản trị viên được cấp có toàn quyền sử dụng website, quản lý tài khoản thành viên và kết nối Fanpage. Quyền quản trị gắn với tài khoản kể cả khi gỡ hồ sơ, không chuyển sang người được gắn thay. Khi thu hồi, các quyền thông thường có hiệu lực trở lại. Muốn khóa hoặc đặt lại mật khẩu của quản trị viên khác, cần thu hồi quyền quản trị cao nhất trước.
-3. Vào **Quản lý tài khoản → Chờ duyệt**, chọn đúng tài khoản, mở hồ sơ cần gắn và xác nhận quyền. Nếu chưa có hồ sơ, có thể duyệt trực tiếp bằng cách chọn **Thành viên**, **Ban Điều hành** hoặc **Điều hành · Truyền thông** rồi bấm **Lưu quyền**. Chọn **Chờ duyệt** để thu hồi quyền trực tiếp.
+3. Vào **Quản lý tài khoản → Trạng thái → Chờ duyệt**, chọn đúng tài khoản, mở hồ sơ cần gắn và xác nhận quyền. Nếu chưa có hồ sơ, có thể duyệt trực tiếp bằng cách chọn **Thành viên**, **Ban Điều hành** hoặc **Điều hành · Truyền thông** rồi bấm **Lưu quyền**. Chọn **Chờ duyệt** để thu hồi quyền trực tiếp.
 4. Sau khi gắn, quyền theo hồ sơ thay thế quyền trực tiếp. Chọn **Ban Điều hành** kèm ban Truyền thông để cấp quyền đăng tin công khai và dùng công cụ ảnh, video. Hồ sơ có ghi chú “Thành viên ban truyền thông” cũng được nhận diện là thuộc ban này.
 5. Để đặt lại mật khẩu hoặc khóa tài khoản, mở tài khoản ở **Quản lý tài khoản**. Thao tác này kết thúc các phiên cũ của tài khoản đó. Mỗi người có thể tự đổi mật khẩu từ ảnh đại diện bằng mật khẩu hiện tại.
+6. Có thể kết hợp **Trạng thái**, **Thông báo đẩy** và **Hồ sơ thành viên** với tìm tên hoặc @tài khoản. Chọn **Bỏ lọc** để xem lại tất cả.
+7. Quản trị gốc và các quản trị cao nhất có thể chọn **Xóa tài khoản**, nhập lại tên đăng nhập rồi bấm **Xóa vĩnh viễn**. Không thể tự xóa hoặc xóa tài khoản đang giữ quyền quản trị cao nhất. Thao tác xóa sẽ kết thúc các phiên và ngừng nhắc lịch cho tài khoản đó. Hồ sơ, chức vụ và nội dung cũ vẫn được giữ. Các phân công còn hiệu lực trở về hồ sơ với quyền thành viên. Hãy gắn tài khoản mới và kiểm tra quyền để tiếp tục nhận thông báo. Với tài khoản chưa gắn hồ sơ, cần chọn lại người nhận nhắc lịch.
 
 Trang kiểm tra thay đổi mỗi 20 giây và khi quay lại cửa sổ. Nếu hai người cùng sửa một mục, lần lưu sau sẽ bị chặn để giữ nội dung đã lưu trước. Sao chép phần vừa nhập trước khi đóng và mở lại mục đó.
 

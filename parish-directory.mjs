@@ -45,6 +45,39 @@ function renameSwapSlots(posts, mass, field, account, name) {
 }
 
 export const memberOps = ['linkMember', 'addProfile', 'updateProfile', 'removeProfile', 'grantAccount', 'setOwner'];
+// Preserve the roster and visible names. A replacement login can be linked to the
+// same person later, without inheriting any permissions from the deleted login.
+export function detachLogin(state, cmd, user) {
+  if (!user?.primary || cmd.id === user.id) throw denied();
+  if (state.revision !== cmd.revision) throw error(409, 'Dữ liệu đã thay đổi. Hãy mở lại tài khoản để kiểm tra.');
+  const person = directory(state).find((p) => p.accountId === cmd.id);
+  if (person) {
+    linkMember(state, {
+      op: 'linkMember', person: person.id, version: person.version, previous: cmd.id, accountId: '',
+      previousAccess: person.access, access: 'member',
+    }, user);
+  }
+  if (state.directGrants) delete state.directGrants[cmd.id];
+  // linkMember transfers outstanding work to the profile. Drop any remaining
+  // delivery IDs, including broadcasts and assignments made without a profile.
+  for (const item of state.items) {
+    if (item.kind === 'task') {
+      if (item.assignedAt) delete item.assignedAt[cmd.id];
+      if (!item.assignees?.includes(cmd.id)) continue;
+      item.assignees = item.assignees.filter((id) => id !== cmd.id);
+    } else {
+      const fields = Object.keys(item.links || {}).filter((f) => item.links[f] === cmd.id);
+      if (!fields.length) continue;
+      for (const field of fields) delete item.links[field];
+    }
+    item.version++;
+  }
+  for (const sections of Object.values(state.readingMentions || {})) {
+    for (const [part, tags] of Object.entries(sections))
+      sections[part] = tags.filter((t) => t.recipient !== cmd.id);
+  }
+}
+
 export function linkMember(state, cmd, user) {
   if (!user?.verified || user.team !== 'board') throw denied();
   if (!user.primary && !['addProfile', 'updateProfile', 'removeProfile'].includes(cmd.op)) throw denied();

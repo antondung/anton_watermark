@@ -1,8 +1,8 @@
 import { photoRequest, cleanPhotos } from './parish-photos.mjs';
 import { albumCards } from './webapp/parish/public.js';
-import { assignmentPeople, linkMember, memberOps, directoryView } from './parish-directory.mjs';
+import { assignmentPeople, detachLogin, linkMember, memberOps, directoryView } from './parish-directory.mjs';
 import { importDirectory, parishFile as file } from './parish-records.mjs';
-import { accountList, activeMembers } from './parish-auth.mjs';
+import { accountList, activeMembers, deleteLogin } from './parish-auth.mjs';
 import {
   changeCommunity,
   memberTags,
@@ -21,6 +21,7 @@ import {
   labels,
   instantDuties,
   watchReminders,
+  closeAccountStreams,
 } from './parish-push/index.mjs';
 import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
@@ -241,6 +242,7 @@ async function body(req, album = false) {
       'logout',
       'addUser',
       'saveUser',
+      'deleteUser',
       ...memberOps,
       'importDirectory',
       'password',
@@ -311,20 +313,24 @@ export async function parishApi(req, res) {
     if (deviceOps.includes(cmd?.op) && !user?.verified) throw denied();
     if (cmd?.op === 'importDirectory') {
       importDirectory(cmd.rows, user);
-    } else if (['create', 'update', 'delete', ...memberOps].includes(cmd?.op) || communityOps.includes(cmd?.op)) {
+    } else if (['create', 'update', 'delete', 'deleteUser', ...memberOps].includes(cmd?.op) || communityOps.includes(cmd?.op)) {
       const recordAssignments = trackReadings(state.items);
       const deletedPages = readingsApi && state.items.find(r => r.id === cmd.id)?.passages;
       const oldPhotos = ['editPost', 'removePost'].includes(cmd.op)
         ? state.posts?.find((p) => p.id === cmd.post)?.photos || []
         : [];
-      if (memberOps.includes(cmd.op)) {
-        linkMember(state, cmd, user);
+      if (memberOps.includes(cmd.op) || cmd.op === 'deleteUser') {
+        if (cmd.op === 'deleteUser') detachLogin(state, cmd, user);
+        else linkMember(state, cmd, user);
         markChanged(state);
       } else if (communityOps.includes(cmd.op)) changeCommunity(state, cmd, user);
       else change(state, cmd, user);
       recordAssignments(cmd.op === 'volunteer');
       state.revision++;
-      store(file, state);
+      if (cmd.op === 'deleteUser') {
+        deleteLogin(ctx, cmd, () => store(file, state));
+        closeAccountStreams(cmd.id);
+      } else store(file, state);
       if (deletedPages) readingsApi.discardFiles(deletedPages);
       if (['publish', 'editPost', 'removePost'].includes(cmd.op)) {
         const after = cmd.op === 'publish' ? state.posts[0] : state.posts.find((p) => p.id === cmd.post);

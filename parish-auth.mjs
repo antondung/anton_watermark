@@ -169,6 +169,24 @@ function issue(ctx, user) {
 }
 const conflict = () => error(409, 'Thông tin tài khoản vừa thay đổi. Hãy tải lại trang.');
 const expired = () => error(401, 'Vui lòng đăng nhập lại.');
+// Recheck the live session and grants immediately before the two synchronous file writes.
+export function deleteLogin(ctx, cmd, saveParish) {
+  const users = readUsers();
+  const me = actor(ctx, users);
+  if (!me || me.id !== cmd.actor) throw expired();
+  if (!publicUser(me, users).primary) throw denied();
+  const target = users.find((u) => u.id === cmd.id);
+  if (!target || target === users[0] || target === me || publicUser(target, users).primary) throw denied();
+  if (target.version !== cmd.version || target.username !== cmd.username) throw conflict();
+  revoke(target.id);
+  store(usersFile, users.filter((u) => u !== target));
+  try {
+    saveParish();
+  } catch (err) {
+    store(usersFile, users);
+    throw err;
+  }
+}
 export async function authorize(ctx, cmd) {
   const users = readUsers();
   let me = actor(ctx, users);

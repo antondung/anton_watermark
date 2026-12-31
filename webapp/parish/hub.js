@@ -4,7 +4,9 @@ import {
 } from './wall.js';
 import { pageAt, publicLinks, publicPages, siteOrigin } from './public.js';
 import { bindDateFields, setDateField } from './dates.js';
-import { accountsPage, accountRows, accountSettings, addProfileForm, profileData, grantOf } from './admin.js';
+import {
+  accountsPage, accountRows, accountSettings, addProfileForm, profileData, grantOf, canDeleteAccount, deleteAccountForm,
+} from './admin.js';
 import {
   communityPage,
   postCard,
@@ -88,6 +90,7 @@ const studioButtons = Array.from(document.querySelectorAll('#railNav [data-enter
 const studios = Object.fromEntries(studioButtons.map((b) => [b.dataset.enterMode, b.textContent.trim()]));
 const main = $('entryScreen'),
   dialog = $('hubDialog');
+const accountDefaults = { accountFilter: 'all', pushFilter: 'all', profileFilter: 'all', accountQuery: '' };
 const s = {
   day: today(),
   readingDay: today(),
@@ -108,9 +111,7 @@ const s = {
   wall: 'public',
   tagPeople: [],
   candidates: [],
-  accountFilter: 'all',
-  pushFilter: 'all',
-  accountQuery: '',
+  ...accountDefaults,
   posts: [],
   fanpagePosts: [],
   wallLimit: batchSize,
@@ -210,9 +211,7 @@ function apply(result) {
     Object.assign(s, { filter: '', status: '', scope: 'all', q: '', day: today(), tasks: [], masses: [] });
     s.channel = 'all';
     s.wall = 'public';
-    s.accountQuery = '';
-    s.accountFilter = 'all';
-    s.pushFilter = 'all';
+    Object.assign(s, accountDefaults);
     s.rosterQuery = '';
     s.personalFilter = 'all';
     s.personalExpanded = false;
@@ -1126,13 +1125,19 @@ function handleAction(b) {
     case 'password':
       modal('Đổi mật khẩu', passwordView());
       break;
-    case 'account-filter':
-      s.accountFilter = mode;
+    case 'reset-accounts':
+      Object.assign(s, accountDefaults);
       draw();
       break;
     case 'admin-account': {
       const u = s.accounts.find((u) => u.id === b.dataset.user);
       if (u && s.user?.primary) modal('Quản lý tài khoản', accountSettings(s, u), u);
+      break;
+    }
+    case 'review-delete-account': {
+      const u = editing;
+      if (!canDeleteAccount(s.user, u)) return;
+      modal('Xóa tài khoản', deleteAccountForm(s, u), { ...u, revision: s.revision });
       break;
     }
     case 'review-owner': {
@@ -1468,6 +1473,12 @@ async function submit(event) {
     updateAccessHint();
     return;
   }
+  if (form.id === 'deleteAccountForm' && canDeleteAccount(s.user, editing)) {
+    const username = form.elements.username.value.trim().replace(/^@/, '').toLowerCase();
+    if (username !== editing.username) return showError('Tên đăng nhập chưa khớp. Hãy kiểm tra lại tài khoản cần xóa.');
+    const { id, version, revision } = editing;
+    return mutate({ op: 'deleteUser', id, username, version, revision }, 'Đã xóa tài khoản @' + username + '.');
+  }
   if (form.id === 'ownerForm' && s.user?.founder && editing) {
     const { id, version, username, primary } = editing;
     return mutate({ op: 'setOwner', id, version, username, enabled: !primary },
@@ -1791,8 +1802,8 @@ export function startParish({ enterWorkflow, showToast, workers }) {
     if (e.target.id === 'query') searchResults(e.target.value.trim());
   };
   main.onchange = (e) => {
-    if (e.target.id === 'pushFilter') {
-      s.pushFilter = e.target.value;
+    if (['accountFilter', 'pushFilter', 'profileFilter'].includes(e.target.id)) {
+      s[e.target.id] = e.target.value;
       $('allAccounts').innerHTML = accountRows(s);
       return;
     }
