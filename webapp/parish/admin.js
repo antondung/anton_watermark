@@ -8,6 +8,20 @@ const roleLabels = {
   board: 'Ban Điều hành',
   media: 'Điều hành · Truyền thông',
 };
+export function reviewLinkForm(person, account, access, media) {
+  const current = roleLabels[grantOf(account)];
+  const after = account.primary ? roleLabels.owner : access === 'board'
+    ? (media ? roleLabels.media : roleLabels.board) : roleLabels.member;
+  return `<form id="quickLinkForm"><div class="sheet">
+    <div class="link-review">
+      <div><small>Hồ sơ thành viên</small><strong>${esc(person.name)}</strong></div>
+      <div><small>Tài khoản đăng nhập</small><strong>${esc(account.name)}</strong><b>@${esc(account.username)}</b></div>
+    </div>
+    <p>Sau khi gắn, tài khoản sẽ có quyền <strong>${after}</strong>${current === after ? '' : ` (hiện tại là ${current})`}.</p>
+    <p class="notice">Kiểm tra đúng tên đăng nhập trước khi xác nhận. Tài khoản này sẽ nhận công việc và nhắc lịch của thành viên.</p>
+  </div><footer>${action('close', 'Hủy', '', 'white-btn')}
+    <button class="solid" type="submit">Xác nhận gắn</button></footer></form>`;
+}
 function pushStatus(u) {
   const count = u.pushDevices || 0;
   return `<span class="device-status${count ? ' enabled' : ''}">${icon('bell')}${count ? 'Đã bật thông báo · ' + count + ' thiết bị' : 'Chưa bật thông báo'}</span>`;

@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { accountRows, canDeleteAccount } from '../webapp/parish/admin.js';
 import { membersPage } from '../webapp/parish/members.js';
+import { accountMatcher } from '../webapp/parish/account-matches.js';
 import { startDirectory } from './directory-fixture.mjs';
 
 test('account filters combine push registration, profile links, status and Vietnamese name search', () => {
@@ -45,12 +46,41 @@ test('unlinked profiles are distinct from unlinked logins and shown once across 
   assert.match(html, /Chưa gắn tài khoản \(2\)/);
   assert.equal(html.match(/data-person="a"/g).length, 1);
   assert.match(html, /data-person="c"/);
-  assert.doesNotMatch(html, /data-person="b"|@other/);
+  assert.doesNotMatch(html, /data-person="b"|class="member-row"/);
+  assert.equal(html.match(/@other/g).length, 1);
   const search = membersPage({ ...s, rosterQuery: 'ha my' });
   assert.match(search, /data-person="a"/);
-  assert.doesNotMatch(search, /data-person="c"|@other/);
+  assert.doesNotMatch(search, /data-person="c"|class="member-row"/);
+  assert.match(search, /@other/);
   for (const team of ['board', 'member'])
     assert.doesNotMatch(membersPage({ ...s, user: { team } }), /roster-filter|link-person|@other/);
+});
+
+test('account suggestions rank Vietnamese names, keep duplicate logins distinct and exclude unavailable accounts', () => {
+  const person = { id: 'person-a', name: 'Maria Nguyễn Hà My', accountId: '' };
+  const accounts = [
+    ['short', 'Hà My'], ['exact2', 'Maria Nguyễn Hà My'], ['plain', 'maria nguyen ha my'],
+    ['exact1', 'MARIA  NGUYỄN HÀ MY'], ['taken', person.name], ['locked', person.name],
+    ['other', 'Maria Nguyễn Hà Vy'], ['single', 'My'],
+  ].map(([username, name]) => ({ username, name, id: username, disabled: username === 'locked' }));
+  const state = { user: { primary: true }, accounts, directory: [person, { accountId: 'taken' }] };
+  const matches = accountMatcher(state);
+  assert.deepEqual(matches(person).map((m) => m.account.id), ['exact1', 'exact2', 'plain']);
+  assert.deepEqual(matches({ ...person, accountId: 'taken' }), []);
+  assert.deepEqual(accountMatcher({ ...state, user: { team: 'board' } })(person), []);
+  const similar = (name, target) =>
+    accountMatcher({ ...state, accounts: [{ id: 'free', name: target }] })({ name }).length;
+  assert.equal(similar('Giuse Lê Thành Đô', 'le thanh do'), 1);
+  assert.equal(similar('Maria Nguyễn Hà My (lớn)', 'Hà My'), 1);
+  assert.equal(similar('Gioan Baotixita Trần Minh Đức', 'Tran Minh Duc'), 1);
+  assert.equal(similar('Teresa Nguyễn Thủy Tiên', 'Nguyễn Lê Thủy Tiên'), 1);
+  assert.equal(similar('Nguyễn Tấn Dũng', 'Nguyễn Dũng'), 1);
+  assert.equal(similar('Nguyễn Thị Hương', 'Nguyen Thi Huongg'), 1);
+  assert.equal(similar('Nguyễn Hoàng Anh', 'Nguyen Hoagn Anh'), 1);
+  assert.equal(similar(person.name, 'Maria Nguyễn Hà Vy'), 0);
+  assert.equal(similar(person.name, 'My'), 0);
+  assert.equal(similar('Trần Văn An', 'Nguyễn Văn An'), 0);
+  assert.equal(similar('Nguyễn Ngọc Anh', 'Nguyễn Ngọc Lan'), 0);
 });
 
 test('only owners can delete logins, retaining profiles and assignments without granting access to a reused name', async (t) => {
@@ -67,10 +97,21 @@ test('only owners can delete logins, retaining profiles and assignments without 
   const { directory: [person] } = await api(owner, {
     op: 'addProfile', profile: { kind: 'music', name: 'Person', positions: { media: '' } },
   });
-  await api(owner, {
+  const account = (await api(owner)).accounts.find((u) => u.id === reader.id);
+  const link = {
     op: 'linkMember', person: person.id, previous: '', version: 1, accountId: reader.id,
-    previousAccess: 'member', access: 'board',
-  });
+    previousAccess: 'member', access: 'board', expectedAccount: account,
+  };
+  await api(owner, { ...link, expectedAccount: { ...account, verified: true } }, 409);
+  await api(owner, { ...link, expectedAccount: { ...account, version: 0 } }, 409);
+  await api(board, link, 403);
+  await api(owner, link);
+  await api(admin, link, 409);
+  const extra = (await api(owner, {
+    op: 'addProfile', profile: { kind: 'member', name: 'Person', positions: {} },
+  })).directory.at(-1);
+  await api(admin, { ...link, person: extra.id }, 409);
+  assert.equal((await api(owner)).directory.at(-1).accountId, '');
   await api(second, { op: 'login', username: 'reader', password });
   const task = { kind: 'task', status: 'todo', title: 'Test', teams: ['media'], date: '2099-01-02', assignees: [reader.id] };
   await api(owner, { op: 'create', item: task });
@@ -120,6 +161,7 @@ test('only owners can delete logins, retaining profiles and assignments without 
   assert.ok(!user.primary && !user.verified && !user.media);
   await api(owner, { ...cmd, revision: view.revision }, 403);
   const locked = await api(owner, { op: 'saveUser', id: board.id, version: 1, disabled: true });
+  await api(admin, { ...link, person: extra.id, accountId: board.id }, 400);
   const deleted = await api(owner, { ...cmd, id: board.id, username: 'board', version: 2, revision: locked.revision });
   assert.ok(!deleted.accounts.some((a) => a.id === board.id));
   assert.ok(!saved('trial.json').directGrants[board.id]);

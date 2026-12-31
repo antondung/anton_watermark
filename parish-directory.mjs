@@ -155,6 +155,9 @@ export function linkMember(state, cmd, user) {
     if (!nextAccount || nextAccount.disabled) throw error(400, 'Tài khoản không còn hoạt động.');
     if (people.some((p) => p.id !== person.id && p.accountId === cmd.accountId))
       throw error(409, 'Tài khoản này đã gắn với thành viên khác.');
+    if (cmd.expectedAccount && ['username', 'name', 'version', 'primary', 'verified', 'team', 'media']
+      .some((key) => cmd.expectedAccount[key] !== nextAccount[key]))
+      throw error(409, 'Tài khoản hoặc quyền đã thay đổi. Hãy mở lại danh sách gợi ý.');
   }
   if (cmd.profile) editProfile(state, person.id, { ...cmd.profile, name });
   // Media access used to follow department labels. Preserve the last approved

@@ -1,4 +1,5 @@
 import { profileFields, profilesWithoutAccount } from './admin.js';
+import { accountMatcher } from './account-matches.js';
 import { action, icon, esc, badge, groups, findText } from './views.js';
 const nameInput = (value = '') =>
   `<label>Họ và tên<input name="name" value="${esc(value)}" maxlength="100" autocomplete="name" required></label>`;
@@ -56,7 +57,7 @@ export function peopleForAssignment(s) {
       .map((p) => ({ id: p.id, name: p.name, description: notes(p) || roleLabel(p) })),
   ];
 }
-function personRow(p, s, team, showLink = false) {
+function personRow(p, s, team, showLink = false, hasMatches = false) {
   const edit = s.user.team === 'board';
   const account = s.user.primary && s.accounts.find((u) => p.accountId === u.id);
   const sub = showLink ? [roleLabel(p), notes(p)].filter(Boolean).join(' · ') : team ? p.positions[team] : notes(p);
@@ -69,9 +70,20 @@ function personRow(p, s, team, showLink = false) {
   return `${edit ? `<button type="button" class="roster-person" data-action="profile" data-person="${esc(p.id)}">` : '<div class="roster-person">'}
  <span class="person-icon">${esc(initials)}</span>
  <span class="person-text"><strong>${esc(p.name)}</strong>${sub ? `<small>${esc(sub)}</small>` : ''}${account ? `<small class="account-label">@${esc(account.username)} · ${account.disabled ? 'Đã khóa' : account.primary ? 'Quản trị cao nhất' : account.team === 'board' ? 'Ban Điều hành' : 'Thành viên'}</small>` : ''}</span>
- ${showLink ? '<span class="link-person">Gắn tài khoản</span>' : ''}
+ ${showLink ? `<span class="link-person">${hasMatches ? 'Tìm khác' : 'Gắn tài khoản'}</span>` : ''}
  ${account ? `<span class="person-linked" title="${account.disabled ? 'Đã khóa' : '@' + esc(account.username)}">${icon(account.disabled ? 'lock-keyhole' : 'circle-check')}</span>` : ''}
  ${edit ? icon('chevron-right') + '</button>' : '</div>'}`;
+}
+function unlinkedRow(p, s, matches) {
+  const suggestions = matches.map(({ account, score }) =>
+    `<button type="button" class="suggested-login" data-action="review-link" data-profile="${esc(p.id)}" data-user="${esc(account.id)}">
+      <span class="person-text"><strong>${esc(account.name)}</strong><small>@${esc(account.username)}</small></span>
+      <span class="match-label">${score === 100 ? 'Trùng tên' : 'Gần giống'}</span>
+      <span class="match-link">Gắn</span>
+    </button>`).join('');
+  return `<div class="unlinked-person">${personRow(p, s, null, true, !!matches.length)}
+    ${suggestions ? `<div class="login-suggestions"><b>Gợi ý tài khoản</b>${suggestions}</div>` : ''}
+  </div>`;
 }
 const regular = (p) => p.kind === 'member' && !Object.keys(p.positions).length;
 const head = (symbol, name, count) => `<h3>${icon(symbol)}${name}<span class="group-total">${count}</span></h3>`;
@@ -82,11 +94,12 @@ export function rosterList(s) {
   const edit = s.user.team === 'board';
   const query = s.rosterQuery.trim();
   if (s.user.primary && s.rosterUnlinked) {
+    const suggest = accountMatcher(s);
     const people = profilesWithoutAccount(s).filter((p) =>
       findText([p.name, notes(p), roleLabel(p)].join(' '), query));
     const empty = query ? 'Không tìm thấy hồ sơ phù hợp.' : 'Tất cả hồ sơ đã được gắn tài khoản.';
     return `<section class="panel roster"><div class="roster-head">${head('users-round', 'Thành viên chưa gắn tài khoản', people.length)}</div>
-      <div id="rosterRows">${people.map((p) => personRow(p, s, null, true)).join('') || `<p class="void">${empty}</p>`}</div></section>`;
+      <div id="rosterRows">${people.map((p) => unlinkedRow(p, s, suggest(p))).join('') || `<p class="void">${empty}</p>`}</div></section>`;
   }
   const add = (group, label) => edit
     ? action('add-profile', 'Thêm', 'plus', 'soft add-to-group', `data-group="${group}" aria-label="Thêm vào ${label}"`)
@@ -153,7 +166,13 @@ export function profileForm(p, s) {
       (u.id === p.accountId ||
         (!locked && !u.disabled && (!u.primary || s.user.primary) && (u.id !== s.user.id || u.primary))),
   );
-  const order = (u) => (u.id === p.accountId ? 0 : findText(u.name, p.name) || findText(p.name, u.name) ? 1 : 2);
+  const suggestions = accountMatcher(s)(p).map((m) => m.account.id);
+  const order = (u) => {
+    if (u.id === p.accountId) return -1;
+    const index = suggestions.indexOf(u.id);
+    if (index !== -1) return index;
+    return findText(u.name, p.name) || findText(p.name, u.name) ? 3 : 4;
+  };
   available.sort((a, b) => order(a) - order(b) || a.name.localeCompare(b.name, 'vi'));
   const level = linked?.primary ? 'board' : p.access;
   return `<form id="profileForm"><div class="sheet">${nameInput(p.name)}

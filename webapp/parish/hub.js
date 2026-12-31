@@ -6,7 +6,9 @@ import { pageAt, publicLinks, publicPages, siteOrigin } from './public.js';
 import { bindDateFields, setDateField } from './dates.js';
 import {
   accountsPage, accountRows, accountSettings, addProfileForm, profileData, grantOf, canDeleteAccount, deleteAccountForm,
+  reviewLinkForm,
 } from './admin.js';
+import { accountMatcher } from './account-matches.js';
 import {
   communityPage,
   postCard,
@@ -1183,6 +1185,15 @@ function handleAction(b) {
     case 'import-directory':
       if (s.user?.primary && !s.directory.length) modal('Nhập danh sách thành viên', directoryForm());
       break;
+    case 'review-link': {
+      if (!s.user?.primary || !s.rosterUnlinked) return;
+      const person = s.directory.find((p) => p.id === b.dataset.profile);
+      const account = person && accountMatcher(s)(person).find((m) => m.account.id === b.dataset.user)?.account;
+      if (!account) return notify('Gợi ý đã thay đổi. Hãy kiểm tra lại danh sách.');
+      const access = account.primary ? 'board' : person.access;
+      modal('Gắn tài khoản', reviewLinkForm(person, account, access, inMediaTeam(person)), { person, account, access });
+      break;
+    }
     case 'profile': {
       if (s.user?.team !== 'board') return;
       const person = s.directory.find((p) => p.id === b.dataset.person);
@@ -1476,6 +1487,14 @@ async function submit(event) {
   const form = event.target;
   if (busy) return;
   if (form.id === 'passageForm' || form.id === 'readingTagForm') return publishReading(form);
+  if (form.id === 'quickLinkForm' && s.user?.primary) {
+    const { person, account, access } = editing;
+    const { username, name, version, primary, verified, team, media } = account;
+    return mutate({
+      ...linkCommand(person, account.id, person.name, access),
+      expectedAccount: { username, name, version, primary, verified, team, media },
+    }, 'Đã gắn @' + username + ' với ' + person.name + '.');
+  }
   if (form.id === 'chooseProfile') {
     const u = editing,
       person = s.directory.find((p) => p.id === form.elements.person.value);
